@@ -975,7 +975,7 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
   transform: none !important;
 }
 .reader-inline-stats.is-floating.is-expanded {
-  width: min(380px, calc(100vw - 24px)) !important;
+  width: 46px !important;
 }
 .reader-inline-stats.is-floating .reader-stats-float-toggle {
   display: inline-flex;
@@ -988,44 +988,55 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
   border-radius: 50%;
   background: var(--panel, #fff);
   color: var(--muted, #667085);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink, #252a35) 16%, transparent);
+  box-shadow: none !important;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
 .reader-inline-stats.is-floating .reader-stats-float-toggle svg { width: 19px; height: 19px; }
+.reader-inline-stats.is-floating.is-dragging .reader-stats-float-toggle { cursor: grabbing; }
 .reader-inline-stats.is-floating .reader-inline-stats-panel[hidden] { display: none !important; }
 .reader-inline-stats.is-floating .reader-inline-stats-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 100%;
-  max-height: min(68dvh, 560px);
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(62dvh, 500px);
   overflow: hidden;
   border: 1px solid var(--line, #dce2ee);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--panel, #fff);
   color: var(--ink, #252a35);
-  box-shadow: 0 12px 34px color-mix(in srgb, var(--ink, #252a35) 18%, transparent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink, #252a35) 12%, transparent);
 }
+.reader-inline-stats.is-floating[data-panel-align="left"] .reader-inline-stats-panel { right: auto; left: 0; }
+.reader-inline-stats.is-floating.opens-down .reader-inline-stats-panel { top: calc(100% + 8px); bottom: auto; }
 .reader-inline-stats-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 48px;
-  padding: 6px 8px 6px 14px;
+  min-height: 40px;
+  padding: 4px 6px 4px 10px;
   border-bottom: 1px solid var(--line, #dce2ee);
 }
-.reader-inline-stats-panel-head > strong { font-size: 14px; font-weight: 650; }
+.reader-inline-stats-panel-head > strong { font-size: 13px; font-weight: 650; }
 .reader-inline-stats-panel-head .reader-inline-stats-actions { gap: 1px; }
 .reader-inline-stats.is-expanded .reader-inline-stats-panel-head .reader-inline-stats-actions { flex: 0 0 auto; width: auto; }
 .reader-inline-stats-panel-head .reader-inline-action { flex-basis: 30px; width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
 .reader-inline-stats-panel-head .reader-inline-action:hover { color: var(--ink, #252a35); }
-.reader-inline-stats-panel-body { min-height: 0; padding: 10px 12px 13px; overflow: auto; overscroll-behavior: contain; }
+.reader-inline-stats-panel-body { min-height: 0; padding: 8px 9px 10px; overflow: auto; overscroll-behavior: contain; }
 .reader-inline-stats-panel-body .reader-inline-stats-expanded { display: block !important; }
-.reader-inline-stats-panel-body .reader-inline-stats-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0; }
-.reader-inline-stats-panel-body .reader-inline-stats-history { margin-top: 12px; }
+.reader-inline-stats-panel-body .reader-inline-stats-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 0; }
+.reader-inline-stats-panel-body .reader-inline-stats-summary > div { gap: 2px; padding: 6px 7px; border-radius: 7px; }
+.reader-inline-stats-panel-body .reader-inline-stats-history { margin-top: 8px; }
 @media (max-width: 760px) {
   .reader-inline-stats.is-floating { bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
-  .reader-inline-stats.is-floating .reader-inline-stats-panel { max-height: min(66dvh, 560px); }
+  .reader-inline-stats.is-floating .reader-inline-stats-panel { max-height: min(60dvh, 460px); }
 }
 @media (max-width: 420px) {
   .reader-inline-stats-panel-body .reader-inline-stats-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

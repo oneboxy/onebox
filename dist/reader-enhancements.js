@@ -1,12 +1,13 @@
 (() => {
 'use strict';
 const CORE=window.OneBoxReaderEnhancementCore;
-const STATS_KEY='onebox.reader-stats', OPDS_KEY='onebox.reader-opds';
+const STATS_KEY='onebox.reader-stats', OPDS_KEY='onebox.reader-opds', STATS_POSITION_KEY='onebox.reader-stats-position';
 let importer=null, currentBook='', lastTick=0, lastActivity=0, lastPersist=0, stats=CORE.normalizeStats(read(STATS_KEY,{})), sources=read(OPDS_KEY,[]);
 const DEVICE_KEY='onebox.reader-device-id';
 function readerDeviceId(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=window.crypto?.randomUUID?.()||('device-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));localStorage.setItem(DEVICE_KEY,id)}return id}
 const DEVICE_ID=readerDeviceId();
 let activeUrl='', feedItems=[], nextUrl='', prevUrl='', feedTitle='', opdsBusy=false, statsExpanded=false;
+let statsDrag=null, suppressStatsToggleClick=false;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'')}catch{return fallback}}
 function language(){return (localStorage.getItem('onebox.language')||document.documentElement.lang||'zh').startsWith('en')?'en':'zh'}
 function tx(zh,en){return language()==='en'?en:zh}
@@ -16,6 +17,19 @@ function getBookName(id){try{return(JSON.parse(localStorage.getItem('onebox.libr
 function duration(sec){const s=Math.max(0,Math.floor(sec||0));if(s<60)return s+' '+tx('秒','sec');const m=Math.floor(s/60);if(m<60)return m+' '+tx('分钟','min');const h=Math.floor(m/60);return h+' '+tx('小时','hr')+' '+m%60+' '+tx('分钟','min')}
 function compactDuration(sec){const s=Math.max(0,Math.floor(sec||0));if(s<60)return s+tx('秒','s');const m=Math.floor(s/60);if(m<60)return m+tx('分','m');const h=Math.floor(m/60),remaining=m%60;return h+tx('时','h')+(remaining?remaining+tx('分','m'):'')}
 function statsHeatmapMarkup(aggregate=CORE.aggregateStats(stats)){const weeks=52,days=CORE.recentWeekDays(new Date(),weeks),squares=days.map(day=>{const value=aggregate.days[day]||0,level=value===0?0:value<300?1:value<1200?2:value<3600?3:4;return '<i data-level="'+level+'"></i>'}).join('');return '<div class="reader-stats-heatmap" style="--reader-weeks:'+weeks+'">'+squares+'</div>'}
+function clampReaderStatsPosition(left,top){const size=46;return{left:Math.max(8,Math.min(Math.max(8,window.innerWidth-size-8),left)),top:Math.max(8,Math.min(Math.max(8,window.innerHeight-size-8),top))}}
+function setReaderStatsPosition(card,left,top){const rect=card.getBoundingClientRect(),position={left:Math.max(8,Math.min(Math.max(8,window.innerWidth-rect.width-8),left)),top:Math.max(8,Math.min(Math.max(8,window.innerHeight-rect.height-8),top))};card.classList.add('is-user-positioned');card.style.setProperty('left',position.left+'px','important');card.style.setProperty('top',position.top+'px','important');card.style.setProperty('right','auto','important');card.style.setProperty('bottom','auto','important');return position}
+function saveReaderStatsPosition(left,top){const position=clampReaderStatsPosition(left,top),maxLeft=Math.max(8,window.innerWidth-54),maxTop=Math.max(8,window.innerHeight-54);try{localStorage.setItem(STATS_POSITION_KEY,JSON.stringify({x:maxLeft===8?0:(position.left-8)/(maxLeft-8),y:maxTop===8?0:(position.top-8)/(maxTop-8)}))}catch{}}
+function applySavedReaderStatsPosition(card){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(STATS_POSITION_KEY)||'null')}catch{}
+  if(!saved||!Number.isFinite(Number(saved.x))||!Number.isFinite(Number(saved.y))){card.classList.remove('is-user-positioned','opens-down');card.dataset.panelAlign='right';['left','top','right','bottom'].forEach(key=>card.style.removeProperty(key));return}
+  const maxLeft=Math.max(8,window.innerWidth-54),maxTop=Math.max(8,window.innerHeight-54),anchorLeft=8+Math.max(0,Math.min(1,Number(saved.x)))*(maxLeft-8),anchorTop=8+Math.max(0,Math.min(1,Number(saved.y)))*(maxTop-8);
+  setReaderStatsPosition(card,anchorLeft,anchorTop);
+  if(!statsExpanded){card.classList.remove('opens-down');card.dataset.panelAlign='left';return}
+  const panel=card.querySelector('.reader-inline-stats-panel'),rect=panel?.getBoundingClientRect()||{width:0,height:0},buttonSize=46,gap=8,upSpace=anchorTop-8,downSpace=window.innerHeight-anchorTop-buttonSize-8,opensDown=upSpace<rect.height+gap&&downSpace>upSpace;
+  card.classList.toggle('opens-down',opensDown);
+  card.dataset.panelAlign=anchorLeft+rect.width<=window.innerWidth-8?'left':'right';
+}
 function dayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function start(bookId){stop();currentBook=String(bookId||'');lastTick=Date.now();lastActivity=lastTick}
 function stop(){tick(true);currentBook='';lastTick=0}
@@ -29,7 +43,7 @@ function statsMarkup(){
   const shelfCount=(()=>{try{const books=JSON.parse(localStorage.getItem('onebox.library')||'[]');return Array.isArray(books)?books.length:0}catch{return 0}})();
   const isList=localStorage.getItem('onebox.reader-layout')==='list';
   const layoutIcon=isList?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/><path d="M5 6h.01M5 12h.01M5 18h.01"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>';
-  const expandIcon=statsExpanded?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 16 3-3 3 3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m15 14-3 3-3-3"/></svg>';
+  const expandIcon=statsExpanded?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m15 14-3 3-3-3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 16 3-3 3 3"/></svg>';
   const importIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg>';
   const sourceIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3.5-1.5 6.2-.8 8 1.2 1.8-2 4.5-2.7 8-1.2v13c-3.5-1.5-6.2-.8-8 1.2-1.8-2-4.5-2.7-8-1.2zM12 7v13"/></svg>';
   const metric=(title,value)=>'<div><small>'+esc(title)+'</small><strong>'+esc(value)+'</strong></div>';
@@ -53,11 +67,41 @@ function syncReaderStatsFloat(){
   if(!card)return;
   if(inlineCard)document.body.append(card);
   card.classList.add('is-floating');
+  applySavedReaderStatsPosition(card);
 }
 const readerStatsPortalObserver=new MutationObserver(()=>requestAnimationFrame(syncReaderStatsFloat));
 readerStatsPortalObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-tool']});
+window.addEventListener('resize',()=>requestAnimationFrame(syncReaderStatsFloat),{passive:true});
 window.addEventListener('onebox:reader-stats-updated',()=>{const current=document.querySelector('.reader-inline-stats');if(current){current.outerHTML=statsMarkup();requestAnimationFrame(syncReaderStatsFloat)}});
+document.addEventListener('pointerdown',event=>{
+  const toggle=event.target.closest('.reader-stats-float-toggle');
+  if(!toggle||event.button!==0||statsExpanded)return;
+  const card=toggle.closest('.reader-inline-stats'),rect=toggle.getBoundingClientRect();
+  if(!card)return;
+  statsDrag={card,toggle,pointerId:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false};
+  try{toggle.setPointerCapture(event.pointerId)}catch{}
+});
+document.addEventListener('pointermove',event=>{
+  const drag=statsDrag;
+  if(!drag||drag.pointerId!==event.pointerId||!drag.card.isConnected)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+  drag.moved=true;drag.card.classList.add('is-dragging');
+  setReaderStatsPosition(drag.card,drag.left+dx,drag.top+dy);
+  event.preventDefault();
+});
+function finishReaderStatsDrag(event){
+  const drag=statsDrag;
+  if(!drag||drag.pointerId!==event.pointerId)return;
+  statsDrag=null;drag.card.classList.remove('is-dragging');
+  if(!drag.moved)return;
+  const rect=drag.toggle.getBoundingClientRect();saveReaderStatsPosition(rect.left,rect.top);
+  suppressStatsToggleClick=true;setTimeout(()=>{suppressStatsToggleClick=false},500);
+}
+document.addEventListener('pointerup',finishReaderStatsDrag);
+document.addEventListener('pointercancel',finishReaderStatsDrag);
 document.addEventListener('click',event=>{
+  if(suppressStatsToggleClick){event.preventDefault();event.stopImmediatePropagation();suppressStatsToggleClick=false;return}
   const toggle=event.target.closest('[data-reader-stats-toggle]');
   if(toggle){
     statsExpanded=!statsExpanded;const current=document.querySelector('.reader-inline-stats');if(current){current.outerHTML=statsMarkup();requestAnimationFrame(syncReaderStatsFloat)}
