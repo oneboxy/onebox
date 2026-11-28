@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1033';
+const APP_VERSION = '2.18.1034';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -1853,7 +1853,7 @@ const state = {
   activeWeatherId: initialWeatherCards[0]?.id || null, weatherLoading: false, weatherError: '', weatherRequest: 0,
   weatherViewTab: 'today', weatherLocationDialogOpen: false,
   weatherSearchQuery: '', weatherSearchTerm: '', weatherSearchLoading: false, weatherSearchError: '', weatherSearchRequest: 0, weatherSearchResults: [],
-  lunarDialogDate: null, lastCalendarTap: { key: '', at: 0 },
+  calendarLunarDetailDate: null, lastCalendarTap: { key: '', at: 0 },
   translation: { source: 'auto', target: 'zh', input: '', result: '', loading: false, error: '' },
   translationHistory: parseStored(STORAGE.translationHistory, []),
   translationHistoryOpen: storedTranslationHistoryOpen,
@@ -9207,6 +9207,7 @@ function setCalendarMonth(year, month) {
   const day = Math.min(selectedDay, new Date(year, month + 1, 0).getDate());
   state.month = new Date(year, month, 1);
   state.selectedDate = dateKey(new Date(year, month, day));
+  state.calendarLunarDetailDate = null;
   render();
 }
 function calendarPickerYearPages() {
@@ -9270,6 +9271,7 @@ function calendar() {
     const left = String(a.time || '00:00:00'); const right = String(b.time || '00:00:00');
     return right.localeCompare(left) || Number(b.createdAt || 0) - Number(a.createdAt || 0);
   }); } catch (error) { console.error('Selected calendar events failed:', error); }
+  const lunarDetail = state.calendarLunarDetailDate ? calendarLunarDetailMarkup(state.calendarLunarDetailDate) : '';
   let cells = '';
   for (let index = 0; index < cellCount; index += 1) {
     const number = index - start + 1;
@@ -9305,7 +9307,7 @@ function calendar() {
   return heading(t('calendar'), t('calendarDesc')) +
     '<div class="calendar-layout"><div class="calendar-card"><div class="calendar-top"><button type="button" class="calendar-nav-btn" data-month="-1" aria-label="' + (isEnglish ? 'Previous month' : '上个月') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="calendar-month"><div class="calendar-month-pickers">' + monthPickers + '</div><button type="button" class="calendar-today" data-today aria-label="' + escapeHtml(t('today')) + '" title="' + escapeHtml(t('today')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h.01M16 14h.01M8 18h.01M16 18h.01"/><circle class="calendar-today-marker" cx="12" cy="16" r="2.2"/></svg></button></div><button type="button" class="calendar-nav-btn" data-month="1" aria-label="' + (isEnglish ? 'Next month' : '下个月') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>' +
     '<div class="calendar-grid">' + weekdays.map((day) => '<div class="dow">' + day + '</div>').join('') + cells + '</div></div>' +
-   '<aside class="agenda-panel"><div class="subhead"><h3>' + (isEnglish ? 'Schedule' : '日程安排') + '<span class="agenda-count-text">' + agendaCountText + '</span></h3><button type="button" class="calendar-add-event" data-open-event-dialog aria-label="' + escapeHtml(t('addEvent')) + '" title="' + escapeHtml(t('addEvent')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M12 14v4M10 16h4"/></svg></button></div><div class="event-list">' + eventList + '</div></aside></div>';
+   '<aside class="agenda-panel"><div class="subhead"><h3>' + (isEnglish ? 'Schedule' : '日程安排') + '<span class="agenda-count-text">' + agendaCountText + '</span></h3><button type="button" class="calendar-add-event" data-open-event-dialog aria-label="' + escapeHtml(t('addEvent')) + '" title="' + escapeHtml(t('addEvent')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M12 14v4M10 16h4"/></svg></button></div>' + lunarDetail + '<div class="event-list">' + eventList + '</div></aside></div>';
 }
 function saveEvents() { saveStored(STORAGE.events, state.events); }
 function deleteCalendarEventById(eventId) {
@@ -9424,9 +9426,7 @@ function renderEventDialog(eventId = '') {
   dialog.hidden = false;
 }
 function closeEventDialog() { const dialog = $('#eventDialog'); if (dialog) dialog.hidden = true; calendarEventEditingId = ''; }
-function renderLunarDialog(key) {
-  const dialog = $('#lunarDialog');
-  if (!dialog) return;
+function calendarLunarDetailMarkup(key) {
   const date = dateFromKey(key);
   const meta = calendarMeta(key);
   const lunar = meta.lunar;
@@ -9455,11 +9455,8 @@ function renderLunarDialog(key) {
     ? '<div class="lunar-dialog-facts">' + facts.map(([label, value]) => '<div><small>' + escapeHtml(label) + '</small><strong>' + escapeHtml(value) + '</strong></div>').join('') + '</div>'
     : '';
   const adviceMarkup = '<div class="lunar-dialog-advice"><div><span class="lunar-dialog-advice-label">' + (isEnglish ? 'Do' : '宜') + '</span><p>' + escapeHtml(almanac.suit.join('、')) + '</p></div><div><span class="lunar-dialog-advice-label lunar-dialog-advice-avoid">' + (isEnglish ? 'Avoid' : '忌') + '</span><p>' + escapeHtml(almanac.avoid.join('、')) + '</p></div></div>';
-  dialog.innerHTML = '<div class="dialog-card lunar-dialog-card" role="dialog" aria-modal="true" aria-labelledby="lunarDialogTitle"><div class="lunar-dialog-head"><div class="lunar-dialog-date-line"><h2 id="lunarDialogTitle">' + escapeHtml(title) + '</h2><p>' + escapeHtml(weekday) + '（' + escapeHtml(lunarAside) + '）</p></div><button class="lunar-dialog-close" type="button" data-close-lunar-dialog aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="lunar-dialog-body">' + markerMarkup + adviceMarkup + factsMarkup + '</div></div>';
-  dialog.hidden = false;
-  state.lunarDialogDate = key;
+  return '<section class="calendar-lunar-detail" aria-label="' + escapeHtml(title) + '"><div class="calendar-lunar-detail-head"><div class="lunar-dialog-date-line"><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(weekday) + '（' + escapeHtml(lunarAside) + '）</p></div><button class="lunar-dialog-close" type="button" data-close-calendar-lunar-detail aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="lunar-dialog-body">' + markerMarkup + adviceMarkup + factsMarkup + '</div></section>';
 }
-function closeLunarDialog() { const dialog = $('#lunarDialog'); if (dialog) dialog.hidden = true; state.lunarDialogDate = null; }
 
 // Weather --------------------------------------------------------------------
 const weatherCode = (code) => {
@@ -16910,21 +16907,23 @@ workspace.addEventListener('click', async (event) => {
   const deleteCalcHistory = event.target.closest('[data-delete-calc-history]');
   if (deleteCalcHistory) { state.calcHistory = state.calcHistory.filter((item) => String(item.id || item.at || item.expression) !== deleteCalcHistory.dataset.deleteCalcHistory); saveCalculator(); return render(); }
   if (event.target.closest('[data-clear-calc-history]')) { state.calcHistory = []; saveCalculator(); return render(); }
+  if (event.target.closest('[data-close-calendar-lunar-detail]')) { state.calendarLunarDetailDate = null; return render(); }
   if (event.target.closest('[data-open-event-dialog]')) return renderEventDialog();
   const calendarPicker = event.target.closest('[data-calendar-picker]');
   if (calendarPicker) return renderCalendarPickerDialog(calendarPicker.dataset.calendarPicker, true);
   const month = event.target.closest('[data-month]');
   if (month) return setCalendarMonth(state.month.getFullYear(), state.month.getMonth() + Number(month.dataset.month));
-  if (event.target.closest('[data-today]')) { state.month = new Date(today.getFullYear(), today.getMonth(), 1); state.selectedDate = dateKey(today); return render(); }
+  if (event.target.closest('[data-today]')) { state.month = new Date(today.getFullYear(), today.getMonth(), 1); state.selectedDate = dateKey(today); state.calendarLunarDetailDate = null; return render(); }
   const day = event.target.closest('[data-date]');
   if (day) {
     const now = Date.now();
     const repeated = state.lastCalendarTap.key === day.dataset.date && now - state.lastCalendarTap.at < 650;
     state.lastCalendarTap = { key: day.dataset.date, at: now };
+    if (repeated) state.calendarLunarDetailDate = day.dataset.date;
+    else if (state.selectedDate !== day.dataset.date) state.calendarLunarDetailDate = null;
     state.selectedDate = day.dataset.date;
     if (day.dataset.outside === 'true') { const date = dateFromKey(day.dataset.date); state.month = new Date(date.getFullYear(), date.getMonth(), 1); }
     render();
-    if (repeated) renderLunarDialog(day.dataset.date);
     return;
   }
   const weatherIconName = event.target.closest('[data-weather-icon-name]');
@@ -17057,10 +17056,6 @@ document.addEventListener('click', (event) => {
   const navigationPage = state.section === 'navigation' || (state.section === 'tools' && state.tool === 'navigation');
   if (!navigationPage || event.target.closest('#workspace[data-tool="navigation"] [data-navigation-item], #workspace[data-tool="navigation"] [data-open-navigation-add], #navigationDialog')) return;
   clearNavigationActionCards();
-});
-workspace.addEventListener('dblclick', (event) => {
-  const day = event.target.closest('[data-date]');
-  if (day && state.section === 'tools' && state.tool === 'calendar') { event.preventDefault(); renderLunarDialog(day.dataset.date); }
 });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !state.devTools.formatOutputFullscreen || state.devTools.active !== 'json-format') return;
@@ -17293,10 +17288,6 @@ $('#eventDialog').addEventListener('submit', (event) => {
   if (event.target.id !== 'eventForm') return;
   event.preventDefault();
   saveCalendarEventFromDialog();
-});
-
-$('#lunarDialog').addEventListener('click', (event) => {
-  if (event.target === $('#lunarDialog') || event.target.closest('[data-close-lunar-dialog]')) closeLunarDialog();
 });
 
 function applyReaderDialogChoice(choice) {
