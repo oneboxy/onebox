@@ -10074,9 +10074,6 @@ html.ios-safari-browser.reader-focus.reader-safari-surface .reader-reference-she
 .lunar-dialog-date-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .lunar-dialog-date-line h2 { overflow: hidden; margin: 0; color: var(--ink); font-size: 15px; line-height: 1.35; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .lunar-dialog-date-line p { flex: 0 0 auto; margin: 0; color: var(--muted); font-size: 10px; line-height: 1.4; white-space: nowrap; }
-.lunar-dialog-close { display: grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lunar-dialog-close svg { width: 18px; height: 18px; }
-.lunar-dialog-close:hover, .lunar-dialog-close:active { background: transparent; box-shadow: none; color: var(--ink); }
 .lunar-dialog-body { display: grid; gap: 13px; padding: 14px 17px 17px; }
 .lunar-dialog-facts small { color: var(--muted); font-size: 11px; }
 .lunar-dialog-markers { display: flex; flex-wrap: wrap; gap: 6px; }
