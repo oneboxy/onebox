@@ -17108,12 +17108,12 @@ body.dev-tools-fullscreen .dev-tools-page.dev-is-fullscreen {
 }
 @media (max-width: 420px) {
   #homeSourceDialog .home-source-options {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: 340px) {
   #homeSourceDialog .home-source-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -22281,4 +22281,48 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
 }
 #workspace[data-tool="calendar"] .calendar-lunar-detail .lunar-dialog-facts {
   gap: 6px;
+}
+
+
+/* Keep the home source picker at four columns on narrow screens too. */
+@media (max-width: 600px) {
+  #homeSourceDialog .home-source-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 6px;
+  }
+  #homeSourceDialog .home-source-option {
+    min-height: 56px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 3px;
+  }
+  #homeSourceDialog .home-source-option-mark {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+  }
+  #homeSourceDialog .home-source-option-mark .feed-source-mark {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+  }
+  #homeSourceDialog .home-source-option-copy { width: 100%; }
+  #homeSourceDialog .home-source-option-copy strong {
+    display: -webkit-box;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  #homeSourceDialog .home-source-option-action {
+    top: 3px;
+    right: 3px;
+    transform: none;
+  }
+  #homeSourceDialog .home-source-option-action:hover,
+  #homeSourceDialog .home-source-option-action:focus-visible { transform: scale(1.08); }
 }
