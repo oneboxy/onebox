@@ -54,7 +54,10 @@
     resize: none !important;
     user-select: none !important;
     -webkit-user-select: none !important;
+    transition: transform .2s ease;
   }
+  body.dev-tools-fullscreen .dev-mode-floating-nav.is-edge-hidden[data-edge="left"] { transform: translateX(calc(-100% + 8px)) !important; }
+  body.dev-tools-fullscreen .dev-mode-floating-nav.is-edge-hidden[data-edge="right"] { transform: translateX(calc(100% - 8px)) !important; }
   body.dev-tools-fullscreen .dev-mode-floating-nav:not(.is-expanded) {
     width: 44px !important;
     height: 44px !important;

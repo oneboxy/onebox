@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1028';
+const APP_VERSION = '2.18.1029';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -216,12 +216,15 @@ const parseStored = (key, fallback) => {
 const HOME_SOURCE_FLOATING_POSITION_KEY = 'onebox-home-source-floating-position';
 let homeSourceFloatingDrag = null;
 let suppressHomeSourceFloatingClick = false;
+let homeSourceFloatingIdleTimer = 0;
 function setHomeSourceFloatingPosition(left, top) {
   const button = homeSourceAddFloatingButton;
   const rect = button.getBoundingClientRect();
-  const maxLeft = Math.max(12, window.innerWidth - rect.width - 12);
+  const edgeDocked = Boolean(button.dataset.edge);
+  const minLeft = edgeDocked ? 0 : 12;
+  const maxLeft = Math.max(minLeft, window.innerWidth - rect.width - (edgeDocked ? 0 : 12));
   const maxTop = Math.max(12, window.innerHeight - rect.height - 24);
-  button.style.left = Math.min(maxLeft, Math.max(12, left)) + 'px';
+  button.style.left = Math.min(maxLeft, Math.max(minLeft, left)) + 'px';
   button.style.top = Math.min(maxTop, Math.max(12, top)) + 'px';
   button.style.right = 'auto';
   button.style.bottom = 'auto';
@@ -232,7 +235,10 @@ function restoreHomeSourceFloatingPosition() {
   const rect = homeSourceAddFloatingButton.getBoundingClientRect();
   const maxLeft = Math.max(12, window.innerWidth - rect.width - 12);
   const maxTop = Math.max(12, window.innerHeight - rect.height - 24);
-  setHomeSourceFloatingPosition(12 + Number(saved.x) * Math.max(0, maxLeft - 12), 12 + Number(saved.y) * Math.max(0, maxTop - 12));
+  const left = saved.edge === 'left' ? 0 : saved.edge === 'right' ? Math.max(0, window.innerWidth - rect.width) : 12 + Number(saved.x) * Math.max(0, maxLeft - 12);
+  homeSourceAddFloatingButton.dataset.edge = saved.edge || '';
+  setHomeSourceFloatingPosition(left, 12 + Number(saved.y) * Math.max(0, maxTop - 12));
+  homeSourceAddFloatingButton.classList.toggle('is-edge-hidden', Boolean(saved.hidden && saved.edge));
 }
 function saveHomeSourceFloatingPosition() {
   const rect = homeSourceAddFloatingButton.getBoundingClientRect();
@@ -244,8 +250,26 @@ function saveHomeSourceFloatingPosition() {
     localStorage.setItem(HOME_SOURCE_FLOATING_POSITION_KEY, JSON.stringify({
       x: maxLeft === 12 ? 0 : (left - 12) / (maxLeft - 12),
       y: maxTop === 12 ? 0 : (top - 12) / (maxTop - 12),
+      edge: homeSourceAddFloatingButton.dataset.edge || '',
+      hidden: homeSourceAddFloatingButton.classList.contains('is-edge-hidden'),
     }));
   } catch {}
+}
+function hideHomeSourceFloatingButton(edge) {
+  const rect = homeSourceAddFloatingButton.getBoundingClientRect();
+  homeSourceAddFloatingButton.dataset.edge = edge;
+  setHomeSourceFloatingPosition(edge === 'left' ? 0 : Math.max(0, window.innerWidth - rect.width), rect.top);
+  homeSourceAddFloatingButton.classList.add('is-edge-hidden');
+  saveHomeSourceFloatingPosition();
+}
+function scheduleHomeSourceFloatingAutoHide() {
+  window.clearTimeout(homeSourceFloatingIdleTimer);
+  if (state.section !== 'home' || homeSourceAddFloatingButton.hidden || homeSourceAddFloatingButton.classList.contains('is-edge-hidden') || document.body.classList.contains('has-open-modal')) return;
+  homeSourceFloatingIdleTimer = window.setTimeout(() => {
+    if (state.section !== 'home' || document.body.classList.contains('has-open-modal')) return;
+    const rect = homeSourceAddFloatingButton.getBoundingClientRect();
+    hideHomeSourceFloatingButton(rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right');
+  }, 7000);
 }
 const DEV_TOOL_FLOATING_POSITION_KEY = 'onebox-dev-tools-floating-position';
 const DEV_TOOL_FLOATING_EXPANDED_KEY = 'onebox-dev-tools-floating-expanded';
@@ -253,6 +277,7 @@ const DEV_TOOL_ORDER_KEY = 'onebox-dev-tools-floating-order';
 let devToolFloatingExpanded = localStorage.getItem(DEV_TOOL_FLOATING_EXPANDED_KEY) === 'true';
 let devToolFloatingDrag = null;
 let suppressDevToolFloatingClick = false;
+let devToolFloatingIdleTimer = 0;
 function getVisibleDevToolOrder() {
   const defaults = DEV_TOOL_IDS.filter((id) => id !== 'unit-convert');
   const saved = parseStored(DEV_TOOL_ORDER_KEY, []);
@@ -262,9 +287,11 @@ function getVisibleDevToolOrder() {
 }
 function setDevToolFloatingPosition(nav, left, top) {
   const rect = nav.getBoundingClientRect();
-  const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+  const edgeDocked = Boolean(nav.dataset.edge);
+  const minLeft = edgeDocked ? 0 : 8;
+  const maxLeft = Math.max(minLeft, window.innerWidth - rect.width - (edgeDocked ? 0 : 8));
   const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-  nav.style.left = Math.min(maxLeft, Math.max(8, left)) + 'px';
+  nav.style.left = Math.min(maxLeft, Math.max(minLeft, left)) + 'px';
   nav.style.top = Math.min(maxTop, Math.max(8, top)) + 'px';
   nav.style.right = 'auto';
   nav.style.bottom = 'auto';
@@ -277,9 +304,11 @@ function restoreDevToolFloatingPosition(nav) {
   const collapsedSize = 44;
   const maxLeft = Math.max(8, window.innerWidth - collapsedSize - 8);
   const maxTop = Math.max(8, window.innerHeight - collapsedSize - 8);
-  const left = 8 + Number(saved.x) * Math.max(0, maxLeft - 8);
+  const left = saved.edge === 'left' ? 0 : saved.edge === 'right' ? Math.max(0, window.innerWidth - collapsedSize) : 8 + Number(saved.x) * Math.max(0, maxLeft - 8);
   const collapsedTop = 8 + Number(saved.y) * Math.max(0, maxTop - 8);
+  nav.dataset.edge = saved.edge || '';
   setDevToolFloatingPosition(nav, left, devToolFloatingExpanded ? collapsedTop + collapsedSize - navRect.height : collapsedTop);
+  nav.classList.toggle('is-edge-hidden', Boolean(saved.hidden && saved.edge && !devToolFloatingExpanded));
 }
 function syncDevToolFloatingNavLocation(nav = document.querySelector('.dev-mode-floating-nav')) {
   if (!nav) return;
@@ -307,9 +336,33 @@ function saveDevToolFloatingPosition(nav) {
     localStorage.setItem(DEV_TOOL_FLOATING_POSITION_KEY, JSON.stringify({
       x: maxLeft === 8 ? 0 : (left - 8) / (maxLeft - 8),
       y: maxTop === 8 ? 0 : (top - 8) / (maxTop - 8),
+      edge: nav.dataset.edge || '',
+      hidden: nav.classList.contains('is-edge-hidden'),
     }));
   } catch {}
 }
+function hideDevToolFloatingNav(nav, edge) {
+  const rect = nav.getBoundingClientRect();
+  nav.dataset.edge = edge;
+  setDevToolFloatingPosition(nav, edge === 'left' ? 0 : Math.max(0, window.innerWidth - rect.width), rect.top);
+  nav.classList.add('is-edge-hidden');
+  saveDevToolFloatingPosition(nav);
+}
+function scheduleDevToolFloatingAutoHide() {
+  window.clearTimeout(devToolFloatingIdleTimer);
+  const nav = document.querySelector('.dev-mode-floating-nav');
+  if (!window.matchMedia('(max-width: 760px)').matches || state.section !== 'tools' || state.tool !== 'dev' || !nav || devToolFloatingExpanded || nav.classList.contains('is-edge-hidden')) return;
+  devToolFloatingIdleTimer = window.setTimeout(() => {
+    const current = document.querySelector('.dev-mode-floating-nav');
+    if (!current || state.section !== 'tools' || state.tool !== 'dev' || devToolFloatingExpanded) return;
+    const rect = current.getBoundingClientRect();
+    hideDevToolFloatingNav(current, rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right');
+  }, 7000);
+}
+['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach((type) => document.addEventListener(type, () => {
+  scheduleHomeSourceFloatingAutoHide();
+  scheduleDevToolFloatingAutoHide();
+}, { passive: true, capture: true }));
 document.addEventListener('pointerdown', (event) => {
   const nav = event.target.closest?.('.dev-mode-floating-nav');
   if (!nav || !window.matchMedia('(max-width: 760px)').matches || event.button !== 0) return;
@@ -384,7 +437,12 @@ function finishDevToolFloatingDrag(event) {
   if (drag.mode === 'reorder') {
     const order = [...drag.nav.querySelectorAll('.dev-mode-option[data-dev-mode]')].map((button) => button.dataset.devMode);
     localStorage.setItem(DEV_TOOL_ORDER_KEY, JSON.stringify(order));
-  } else if (drag.mode === 'move') saveDevToolFloatingPosition(drag.nav);
+  } else if (drag.mode === 'move') {
+    const rect = drag.nav.getBoundingClientRect();
+    const edge = rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
+    if (rect.left <= 24 || rect.right >= window.innerWidth - 24) hideDevToolFloatingNav(drag.nav, edge);
+    else { drag.nav.dataset.edge = ''; saveDevToolFloatingPosition(drag.nav); }
+  }
   suppressDevToolFloatingClick = true;
   window.setTimeout(() => { suppressDevToolFloatingClick = false; }, 500);
 }
@@ -399,12 +457,25 @@ document.addEventListener('click', (event) => {
     suppressDevToolFloatingClick = false;
     return;
   }
+  if (nav.classList.contains('is-edge-hidden')) {
+    const edge = nav.dataset.edge;
+    nav.classList.remove('is-edge-hidden');
+    nav.dataset.edge = '';
+    const rect = nav.getBoundingClientRect();
+    setDevToolFloatingPosition(nav, edge === 'left' ? 8 : Math.max(8, window.innerWidth - rect.width - 8), rect.top);
+    saveDevToolFloatingPosition(nav);
+    scheduleDevToolFloatingAutoHide();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
   if (!document.body.classList.contains('dev-tools-fullscreen')) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   if (event.target.closest('[data-dev-tool-menu-toggle]')) {
     const previousRect = nav.getBoundingClientRect();
     devToolFloatingExpanded = !devToolFloatingExpanded;
+    window.clearTimeout(devToolFloatingIdleTimer);
     localStorage.setItem(DEV_TOOL_FLOATING_EXPANDED_KEY, String(devToolFloatingExpanded));
     if (devToolFloatingExpanded) {
       const firstMode = getVisibleDevToolOrder()[0];
@@ -424,6 +495,7 @@ document.addEventListener('click', (event) => {
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m15 14-3 3-3-3"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 16 3-3 3 3"/></svg>';
     if (devToolFloatingExpanded) render();
+    else scheduleDevToolFloatingAutoHide();
     requestAnimationFrame(() => {
       const currentNav = document.querySelector('.dev-mode-floating-nav');
       if (!currentNav) return;
@@ -475,7 +547,10 @@ function finishHomeSourceFloatingDrag(event) {
   homeSourceFloatingDrag = null;
   homeSourceAddFloatingButton.classList.remove('is-dragging');
   if (!drag.moved) return;
-  saveHomeSourceFloatingPosition();
+  const rect = homeSourceAddFloatingButton.getBoundingClientRect();
+  const edge = rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
+  if (rect.left <= 24 || rect.right >= window.innerWidth - 24) hideHomeSourceFloatingButton(edge);
+  else { homeSourceAddFloatingButton.dataset.edge = ''; saveHomeSourceFloatingPosition(); }
   suppressHomeSourceFloatingClick = true;
   window.setTimeout(() => { suppressHomeSourceFloatingClick = false; }, 500);
 }
@@ -486,6 +561,17 @@ homeSourceAddFloatingButton.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
     suppressHomeSourceFloatingClick = false;
+    return;
+  }
+  if (homeSourceAddFloatingButton.classList.contains('is-edge-hidden')) {
+    const edge = homeSourceAddFloatingButton.dataset.edge;
+    homeSourceAddFloatingButton.classList.remove('is-edge-hidden');
+    homeSourceAddFloatingButton.dataset.edge = '';
+    const rect = homeSourceAddFloatingButton.getBoundingClientRect();
+    setHomeSourceFloatingPosition(edge === 'left' ? 12 : Math.max(12, window.innerWidth - rect.width - 12), rect.top);
+    saveHomeSourceFloatingPosition();
+    scheduleHomeSourceFloatingAutoHide();
+    event.preventDefault();
     return;
   }
   openHomeSourceDialog();
@@ -4126,7 +4212,10 @@ function renderHomeSourceNav() {
   homeSourceAddFloatingButton.hidden = state.section !== 'home';
   homeSourceAddFloatingButton.setAttribute('aria-label', t('homeSourceManage'));
   homeSourceAddFloatingButton.title = (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
-  if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
+  if (!homeSourceAddFloatingButton.hidden) {
+    restoreHomeSourceFloatingPosition();
+    scheduleHomeSourceFloatingAutoHide();
+  } else window.clearTimeout(homeSourceFloatingIdleTimer);
   const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
   const previousScrollLeft = previousTabs?.scrollLeft || 0;
   homeSourceNav.innerHTML = state.section === 'home' ? '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div><button class="feed-source-scroll-button" data-feed-source-scroll="toggle" data-scroll-direction="right" type="button" hidden aria-label="' + escapeHtml(t('feedTabNext')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg></button></div>' : '';
@@ -14397,7 +14486,8 @@ function render() {
   document.body.classList.toggle('dev-tools-fullscreen', developerFullscreen);
   document.body.classList.toggle('dev-history-open', developerFullscreen && state.devTools.historyOpen === true);
   const devFloatingNav = developerFullscreen ? workspace.querySelector('.dev-mode-floating-nav') : null;
-  if (devFloatingNav) requestAnimationFrame(() => syncDevToolFloatingNavLocation(devFloatingNav));
+  if (devFloatingNav) requestAnimationFrame(() => { syncDevToolFloatingNavLocation(devFloatingNav); scheduleDevToolFloatingAutoHide(); });
+  else window.clearTimeout(devToolFloatingIdleTimer);
   renderHomeSourceNav();
   document.documentElement.classList.toggle('reader-focus', state.section === 'tools' && state.tool === 'reader' && state.readerMode === 'reading' && state.readerImmersive);
   syncReaderSafariSurface();

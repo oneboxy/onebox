@@ -974,6 +974,8 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
   box-shadow: none !important;
   transform: none !important;
 }
+.reader-inline-stats.is-floating.is-edge-hidden[data-edge="left"] { transform: translateX(calc(-100% + 8px)) !important; transition: transform .2s ease; }
+.reader-inline-stats.is-floating.is-edge-hidden[data-edge="right"] { transform: translateX(calc(100% - 8px)) !important; transition: transform .2s ease; }
 .reader-inline-stats.is-floating.is-expanded {
   width: 46px !important;
 }

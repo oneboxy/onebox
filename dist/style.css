@@ -7188,6 +7188,11 @@ html[data-theme-mode="dark-gray"] .key {
   stroke-linejoin: round;
   stroke-width: 1.8;
 }
+#homeSourceAddFloatingButton.is-edge-hidden {
+  transition: left .2s ease, top .2s ease, transform .2s ease;
+}
+#homeSourceAddFloatingButton.is-edge-hidden[data-edge="left"] { transform: translateX(calc(-100% + 8px)) !important; }
+#homeSourceAddFloatingButton.is-edge-hidden[data-edge="right"] { transform: translateX(calc(100% - 8px)) !important; }
 #homeSourceDialog {
   z-index: 85;
   display: flex;
