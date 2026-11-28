@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1025';
+const APP_VERSION = '2.18.1026';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -17061,8 +17061,8 @@ workspace.addEventListener('input', (event) => {
     }
   }
 });
-// The compact reader stats bar is portaled to <body> while it floats, so its
-// actions no longer bubble through workspace's delegated click handler.
+// The floating reader overview is portaled to <body>, so its actions no longer
+// bubble through workspace's delegated click handler.
 document.addEventListener('click', (event) => {
   const statsCard = event.target.closest('.reader-inline-stats');
   if (!statsCard || statsCard.parentElement !== document.body || state.section !== 'tools' || state.tool !== 'reader') return;

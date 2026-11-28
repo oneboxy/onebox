@@ -948,6 +948,88 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
 
 /* Keep the source picker compact and flat, like the calendar detail dialog. */
 .reader-opds-dialog { height: auto; min-height: 0; box-shadow: 0 12px 36px rgba(0, 0, 0, .16); }
+
+/* Reader overview lives in the same compact floating-control pattern as the
+   developer tools. The overview opens above its trigger without taking space
+   away from the bookshelf. */
+.reader-inline-stats.is-floating {
+  position: fixed !important;
+  z-index: 90 !important;
+  right: max(14px, env(safe-area-inset-right)) !important;
+  bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)) !important;
+  top: auto !important;
+  left: auto !important;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 46px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.reader-inline-stats.is-floating.is-expanded {
+  width: min(380px, calc(100vw - 24px)) !important;
+}
+.reader-inline-stats.is-floating .reader-stats-float-toggle {
+  display: inline-flex;
+  flex: 0 0 46px;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  border: 1px solid var(--line, #dce2ee);
+  border-radius: 50%;
+  background: var(--panel, #fff);
+  color: var(--muted, #667085);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink, #252a35) 16%, transparent);
+}
+.reader-inline-stats.is-floating .reader-stats-float-toggle svg { width: 19px; height: 19px; }
+.reader-inline-stats.is-floating .reader-inline-stats-panel[hidden] { display: none !important; }
+.reader-inline-stats.is-floating .reader-inline-stats-panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: min(68dvh, 560px);
+  overflow: hidden;
+  border: 1px solid var(--line, #dce2ee);
+  border-radius: 16px;
+  background: var(--panel, #fff);
+  color: var(--ink, #252a35);
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--ink, #252a35) 18%, transparent);
+}
+.reader-inline-stats-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--line, #dce2ee);
+}
+.reader-inline-stats-panel-head > strong { font-size: 14px; font-weight: 650; }
+.reader-inline-stats-panel-head .reader-inline-stats-actions { gap: 1px; }
+.reader-inline-stats.is-expanded .reader-inline-stats-panel-head .reader-inline-stats-actions { flex: 0 0 auto; width: auto; }
+.reader-inline-stats-panel-head .reader-inline-action { flex-basis: 30px; width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
+.reader-inline-stats-panel-head .reader-inline-action:hover { color: var(--ink, #252a35); }
+.reader-inline-stats-panel-body { min-height: 0; padding: 10px 12px 13px; overflow: auto; overscroll-behavior: contain; }
+.reader-inline-stats-panel-body .reader-inline-stats-expanded { display: block !important; }
+.reader-inline-stats-panel-body .reader-inline-stats-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0; }
+.reader-inline-stats-panel-body .reader-inline-stats-history { margin-top: 12px; }
+@media (max-width: 760px) {
+  .reader-inline-stats.is-floating { bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
+  .reader-inline-stats.is-floating .reader-inline-stats-panel { max-height: min(66dvh, 560px); }
+}
+@media (max-width: 420px) {
+  .reader-inline-stats-panel-body .reader-inline-stats-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .reader-opds-dialog > header { padding: 13px 17px 9px; border-bottom: 0; }
 .reader-opds-dialog > header strong { font-size: 15px; font-weight: 600; }
 .reader-opds-dialog > header button {

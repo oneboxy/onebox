@@ -32,46 +32,44 @@ function statsMarkup(){
   const expandIcon=statsExpanded?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 16 3-3 3 3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m15 14-3 3-3-3"/></svg>';
   const importIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg>';
   const sourceIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3.5-1.5 6.2-.8 8 1.2 1.8-2 4.5-2.7 8-1.2v13c-3.5-1.5-6.2-.8-8 1.2-1.8-2-4.5-2.7-8-1.2zM12 7v13"/></svg>';
-  const compact='<div class="reader-inline-stats-compact"><div><small>'+tx('书架','Books')+'</small><strong>'+shelfCount+tx('本','')+'</strong></div><div><small>'+tx('今日','Today')+'</small><strong>'+compactDuration(aggregate.days[today]||0)+'</strong></div></div>';
   const metric=(title,value)=>'<div><small>'+esc(title)+'</small><strong>'+esc(value)+'</strong></div>';
-  const expanded='<div class="reader-inline-stats-expanded" aria-hidden="'+(!statsExpanded)+'"><div class="reader-inline-stats-summary">'+metric(tx('书架','Books'),shelfCount+tx('本',''))+metric(tx('天数','Days'),activeDays+'')+metric(tx('时长','Time'),duration(aggregate.total))+metric(tx('今日','Today'),duration(aggregate.days[today]||0))+'</div><div class="reader-inline-stats-history">'+statsHeatmapMarkup(aggregate)+'</div></div>';
+  const expanded='<div class="reader-inline-stats-expanded"><div class="reader-inline-stats-summary">'+metric(tx('书架','Books'),shelfCount+tx('本',''))+metric(tx('天数','Days'),activeDays+'')+metric(tx('时长','Time'),duration(aggregate.total))+metric(tx('今日','Today'),duration(aggregate.days[today]||0))+'</div><div class="reader-inline-stats-history">'+statsHeatmapMarkup(aggregate)+'</div></div>';
+  const toggleLabel=tx(statsExpanded?'收起阅读概览':'展开阅读概览',statsExpanded?'Close reading overview':'Open reading overview');
+  const toggle='<button type="button" class="reader-inline-action reader-stats-expand-toggle reader-stats-float-toggle" data-reader-stats-toggle aria-expanded="'+statsExpanded+'" aria-label="'+toggleLabel+'" title="'+toggleLabel+'">'+expandIcon+'</button>';
+  const actions='<button type="button" class="reader-inline-action" data-open-reader-file aria-label="'+tx('导入书籍','Import book')+'" title="'+tx('导入书籍','Import book')+'">'+importIcon+'</button><button type="button" class="reader-inline-action" data-reader-opds aria-label="'+tx('书源','Sources')+'" title="'+tx('书源','Sources')+'">'+sourceIcon+'</button><button type="button" class="reader-inline-action reader-layout-toggle" data-reader-layout-toggle aria-label="'+tx('切换布局','Switch layout')+'" title="'+tx('切换布局','Switch layout')+'">'+layoutIcon+'</button><button type="button" class="reader-inline-action reader-stats-expand-toggle" data-reader-stats-toggle aria-expanded="'+statsExpanded+'" aria-label="'+toggleLabel+'" title="'+toggleLabel+'">'+expandIcon+'</button>';
   requestAnimationFrame(syncReaderStatsFloat);
-  return '<section class="reader-inline-stats'+(statsExpanded?' is-expanded':'')+'" aria-label="'+tx('阅读统计','Reading statistics')+'"><div class="reader-inline-stats-head">'+compact+'<div class="reader-inline-stats-actions"><button type="button" class="reader-inline-action" data-open-reader-file aria-label="'+tx('导入书籍','Import book')+'" title="'+tx('导入书籍','Import book')+'">'+importIcon+'</button><button type="button" class="reader-inline-action" data-reader-opds aria-label="'+tx('书源','Sources')+'" title="'+tx('书源','Sources')+'">'+sourceIcon+'</button><button type="button" class="reader-inline-action reader-layout-toggle" data-reader-layout-toggle aria-label="'+tx('切换布局','Switch layout')+'" title="'+tx('切换布局','Switch layout')+'">'+layoutIcon+'</button><button type="button" class="reader-inline-action reader-stats-expand-toggle" data-reader-stats-toggle aria-expanded="'+statsExpanded+'" aria-label="'+tx(statsExpanded?'收起统计':'展开统计',statsExpanded?'Collapse statistics':'Expand statistics')+'" title="'+tx(statsExpanded?'收起统计':'展开统计',statsExpanded?'Collapse statistics':'Expand statistics')+'">'+expandIcon+'</button></div></div>'+expanded+'</section>';
+  return '<section class="reader-inline-stats'+(statsExpanded?' is-expanded':'')+'" aria-label="'+tx('阅读统计','Reading statistics')+'">'+toggle+'<div class="reader-inline-stats-panel" role="dialog" aria-modal="false" aria-label="'+tx('阅读概览','Reading overview')+'" '+(statsExpanded?'':'hidden')+'><header class="reader-inline-stats-panel-head"><strong>'+tx('阅读概览','Reading overview')+'</strong><div class="reader-inline-stats-actions">'+actions+'</div></header><div class="reader-inline-stats-panel-body">'+expanded+'</div></div></section>';
 }
 function syncReaderStatsFloat(){
   const workspace=document.querySelector('#workspace');
   const inlineCard=workspace?.dataset.tool==='reader'?workspace.querySelector('.reader-inline-stats'):null;
   const portalCard=document.querySelector('body > .reader-inline-stats');
   let card=inlineCard||portalCard;
-  let spacer=document.querySelector('#reader-inline-stats-spacer');
   if(!workspace||workspace.dataset.tool!=='reader'){
-    portalCard?.remove();spacer?.remove();return;
+    portalCard?.remove();document.querySelector('#reader-inline-stats-spacer')?.remove();statsExpanded=false;return;
   }
-  if(inlineCard&&portalCard&&portalCard!==inlineCard){portalCard.remove();spacer?.remove();spacer=null}
-  if(!card){spacer?.remove();return}
-  const rect=card.getBoundingClientRect();
-  if(inlineCard){
-    if(!spacer){spacer=document.createElement('div');spacer.id='reader-inline-stats-spacer';spacer.className='reader-inline-stats-spacer';inlineCard.after(spacer)}
-    const flowStyle=getComputedStyle(inlineCard);
-    spacer.dataset.readerFlowMargins=(parseFloat(flowStyle.marginTop)||0)+(parseFloat(flowStyle.marginBottom)||0);
-    document.body.append(card);
-  }
-  if(spacer){
-    const flowMargins=window.matchMedia('(min-width: 761px)').matches?0:(parseFloat(spacer.dataset.readerFlowMargins)||0);
-    spacer.style.height=(rect.height+flowMargins)+'px';spacer.classList.add('is-active')
-  }
+  document.querySelector('#reader-inline-stats-spacer')?.remove();
+  if(inlineCard&&portalCard&&portalCard!==inlineCard)portalCard.remove();
+  if(!card)return;
+  if(inlineCard)document.body.append(card);
   card.classList.add('is-floating');
 }
 const readerStatsPortalObserver=new MutationObserver(()=>requestAnimationFrame(syncReaderStatsFloat));
 readerStatsPortalObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-tool']});
-document.addEventListener('scroll',syncReaderStatsFloat,{passive:true,capture:true});
-window.addEventListener('scroll',syncReaderStatsFloat,{passive:true});
-window.addEventListener('resize',syncReaderStatsFloat,{passive:true});
 window.addEventListener('onebox:reader-stats-updated',()=>{const current=document.querySelector('.reader-inline-stats');if(current){current.outerHTML=statsMarkup();requestAnimationFrame(syncReaderStatsFloat)}});
 document.addEventListener('click',event=>{
   const toggle=event.target.closest('[data-reader-stats-toggle]');
-  if(!toggle)return;
-  statsExpanded=!statsExpanded;const current=document.querySelector('.reader-inline-stats');if(current){current.outerHTML=statsMarkup();requestAnimationFrame(syncReaderStatsFloat)}
+  if(toggle){
+    statsExpanded=!statsExpanded;const current=document.querySelector('.reader-inline-stats');if(current){current.outerHTML=statsMarkup();requestAnimationFrame(syncReaderStatsFloat)}
+    return;
+  }
+  if(statsExpanded&&!event.target.closest('.reader-inline-stats')){
+    statsExpanded=false;const current=document.querySelector('.reader-inline-stats');if(current){current.outerHTML=statsMarkup();requestAnimationFrame(syncReaderStatsFloat)}
+  }
+});
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!statsExpanded)return;
+  statsExpanded=false;const current=document.querySelector('.reader-inline-stats');if(current){current.outerHTML=statsMarkup();requestAnimationFrame(syncReaderStatsFloat)}
 });
 
 function modalShell(title,body,dialogClass=''){closeModal();const node=document.createElement('div');node.className='reader-extra-overlay';node.dataset.readerExtraOverlay='';node.innerHTML='<section class="reader-extra-dialog '+dialogClass+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><strong>'+esc(title)+'</strong><button type="button" data-extra-close aria-label="'+tx('关闭','Close')+'"><svg class="lucide lucide-x" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></header><div class="reader-extra-body">'+body+'</div></section>';document.body.append(node);return node}
