@@ -354,28 +354,28 @@
 #workspace[data-tool="calendar"] .calendar-agenda-divider > span {
   flex: 1;
   min-width: 0;
-  border-top: 1px dashed color-mix(in srgb, var(--line) 65%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
 }
 #workspace[data-tool="calendar"] .calendar-agenda-toggle {
   display: grid;
-  flex: 0 0 28px;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
   padding: 0;
   place-items: center;
-  border: 0 !important;
-  border-radius: 50%;
-  background: transparent !important;
-  color: var(--muted);
+  border: 1px solid var(--line) !important;
+  border-radius: 10px;
+  background: var(--panel) !important;
+  color: var(--ink);
   box-shadow: none !important;
 }
 #workspace[data-tool="calendar"] .calendar-agenda-toggle:hover,
 #workspace[data-tool="calendar"] .calendar-agenda-toggle:active,
 #workspace[data-tool="calendar"] .calendar-agenda-toggle:focus-visible {
-  border: 0 !important;
-  background: transparent !important;
+  border: 1px solid var(--line) !important;
+  background: var(--panel-2) !important;
   color: var(--ink);
   box-shadow: none !important;
 }
@@ -397,5 +397,129 @@
     border-top: 0;
   }
   #workspace[data-tool="calendar"] .agenda-panel::before { display: none; }
-  #workspace[data-tool="calendar"] .calendar-agenda-divider { height: 24px; margin-bottom: 3px; }
+  #workspace[data-tool="calendar"] .calendar-agenda-divider { height: 30px; margin-bottom: 2px; }
+}
+
+/* The agenda controls now sit inside their own content wrapper. Keep the
+   add action on the title row and show a clear, compact calendar glyph. */
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead h3 {
+  display: flex;
+  min-width: 0;
+  min-height: 32px;
+  align-items: center;
+  margin: 0;
+  padding: 0 !important;
+  font-size: 15px;
+  line-height: 1.2;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event {
+  position: static !important;
+  display: grid !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+  place-items: center;
+  border: 1px solid var(--line) !important;
+  border-radius: 11px !important;
+  background: var(--panel) !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event:hover,
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event:focus-visible {
+  background: var(--panel-2) !important;
+  color: var(--ink) !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event > svg {
+  display: block !important;
+  width: 19px !important;
+  height: 19px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* Flatten the selected-day almanac into a compact section of the agenda. */
+#workspace[data-tool="calendar"] .calendar-lunar-detail {
+  margin: 6px 0 10px;
+  overflow: visible;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+#workspace[data-tool="calendar"] .calendar-lunar-detail-head { padding: 2px 0 0; }
+#workspace[data-tool="calendar"] .calendar-lunar-detail .lunar-dialog-date-line { gap: 2px 7px; }
+#workspace[data-tool="calendar"] .calendar-lunar-detail .lunar-dialog-body { gap: 7px; padding: 7px 0 10px; }
+#workspace[data-tool="calendar"] .calendar-lunar-detail .lunar-dialog-advice { gap: 4px; }
+#workspace[data-tool="calendar"] .calendar-lunar-detail .lunar-dialog-facts { gap: 8px; }
+
+/* Match the Reader and Developer floating triggers to the home add control. */
+.reader-inline-stats.is-floating,
+.reader-inline-stats.is-floating.is-expanded { width: 44px !important; }
+.reader-inline-stats.is-floating .reader-stats-float-toggle {
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line, #dce2ee);
+  border-radius: 14px;
+  background: var(--panel, #fff);
+  color: var(--ink, #252a35);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18) !important;
+}
+@media (max-width: 760px) {
+  .reader-inline-stats.is-floating,
+  .reader-inline-stats.is-floating.is-expanded { width: 40px !important; }
+  .reader-inline-stats.is-floating .reader-stats-float-toggle {
+    flex-basis: 40px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    border-radius: 13px;
+  }
+  body.dev-tools-fullscreen .dev-mode-floating-nav:not(.is-expanded) {
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 1px !important;
+    border-radius: 13px !important;
+  }
+  body.dev-tools-fullscreen .dev-mode-floating-toggle,
+  body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option {
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+    background: var(--panel) !important;
+    box-shadow: none !important;
+  }
+  body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active {
+    background: var(--panel-2) !important;
+    color: var(--ink) !important;
+  }
+  body.dev-tools-fullscreen .dev-mode-floating-nav:not(.is-expanded) .dev-mode-floating-toggle {
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+  }
+  body.dev-tools-fullscreen .dev-mode-floating-nav.is-expanded .dev-mode-floating-toggle {
+    border-radius: 12px !important;
+    background: var(--panel-2) !important;
+  }
 }
