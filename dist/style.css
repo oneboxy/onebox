@@ -22291,32 +22291,33 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
     gap: 8px 6px;
   }
   #homeSourceDialog .home-source-option {
-    min-height: 56px;
-    flex-direction: column;
+    min-height: 42px;
+    flex-direction: row;
     justify-content: center;
-    gap: 4px;
-    padding: 6px 3px;
+    gap: 3px;
+    padding: 4px 19px 4px 4px;
   }
   #homeSourceDialog .home-source-option-mark {
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
   }
   #homeSourceDialog .home-source-option-mark .feed-source-mark {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
   }
-  #homeSourceDialog .home-source-option-copy { width: 100%; }
+  #homeSourceDialog .home-source-option-copy {
+    width: auto;
+    flex: 1 1 auto;
+    justify-content: flex-start;
+  }
   #homeSourceDialog .home-source-option-copy strong {
-    display: -webkit-box;
+    display: block;
     width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: center;
-    line-height: 1.15;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    font-size: 8px;
+    white-space: nowrap;
+    text-align: left;
   }
   #homeSourceDialog .home-source-option-action {
     top: 3px;
