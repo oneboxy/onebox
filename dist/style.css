@@ -22270,3 +22270,14 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
   .dev-tools-page.dev-is-fullscreen .dev-mode-option { transition: none; }
   .dev-tools-page.dev-is-fullscreen .dev-current-tool.dev-mode-enter { animation: none; }
 }
+
+/* On desktop, let the calculator sit directly on the page instead of inside
+   the generic framed workspace. Keep the workspace padding for alignment. */
+@media (min-width: 761px) {
+  #workspace[data-tool="calculator"] {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
