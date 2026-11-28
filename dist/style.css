@@ -8655,7 +8655,7 @@ main:has(#toolNav[hidden]):has(#workspace[data-tool="navigation"]) { padding-top
   #toolNav .tool-tabs .tab.active {
     flex: 1 1 0;
     min-width: 0;
-    gap: 0;
+    gap: 2px;
     padding-inline: 0;
     font-size: 12px;
     white-space: nowrap;
