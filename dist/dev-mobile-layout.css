@@ -342,3 +342,60 @@
   body.dev-tools-fullscreen .dev-mode-floating-toggle,
   body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option { flex-basis: 36px !important; width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; }
 }
+
+/* Compact calendar agenda divider and inline collapse control. */
+#workspace[data-tool="calendar"] .calendar-agenda-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  margin: 0 0 5px;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-divider > span {
+  flex: 1;
+  min-width: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--line) 65%, transparent);
+}
+#workspace[data-tool="calendar"] .calendar-agenda-toggle {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50%;
+  background: transparent !important;
+  color: var(--muted);
+  box-shadow: none !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-toggle:hover,
+#workspace[data-tool="calendar"] .calendar-agenda-toggle:active,
+#workspace[data-tool="calendar"] .calendar-agenda-toggle:focus-visible {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ink);
+  box-shadow: none !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-content[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  #workspace[data-tool="calendar"] .calendar-layout { row-gap: 8px; }
+  #workspace[data-tool="calendar"] .agenda-panel {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  #workspace[data-tool="calendar"] .agenda-panel::before { display: none; }
+  #workspace[data-tool="calendar"] .calendar-agenda-divider { height: 24px; margin-bottom: 3px; }
+}
