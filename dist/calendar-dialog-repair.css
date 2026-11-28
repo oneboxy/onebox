@@ -65,6 +65,11 @@
   overflow: visible;
 }
 
+#workspace[data-tool="calendar"] .calendar-today svg .calendar-today-marker {
+  fill: var(--primary) !important;
+  stroke: none !important;
+}
+
 #workspace[data-tool="calendar"] .agenda-panel > .subhead > .calendar-add-event,
 #workspace[data-tool="calendar"] .agenda-panel > .subhead > .calendar-add-event:hover,
 #workspace[data-tool="calendar"] .agenda-panel > .subhead > .calendar-add-event:active,
