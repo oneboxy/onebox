@@ -22281,3 +22281,12 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
     box-shadow: none;
   }
 }
+
+@media (max-width: 600px) {
+  #workspace[data-tool="navigation"] .navigation-grid { row-gap: 8px; }
+  #workspace[data-tool="navigation"] .navigation-card,
+  #workspace[data-tool="navigation"] .navigation-card-main,
+  #workspace[data-tool="navigation"] .navigation-add-card,
+  #workspace[data-tool="navigation"] .navigation-empty-add-card { min-height: 88px; }
+  #workspace[data-tool="navigation"] .navigation-card-main { gap: 4px; }
+}
