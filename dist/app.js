@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1046';
+const APP_VERSION = '2.18.1047';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -1827,7 +1827,7 @@ const state = {
   library: normalizeReaderLibrary(storedLibrary),
   readerBookId: null, readerUrl: '', readerAssetUrls: [], readerContent: '', readerHint: '', readerToc: [], readerDialog: '', readerChromeHidden: false, readerImmersive: false, readerMode: 'library', readerReadingMode: 'scroll', readerPage: 0, readerSelectedText: '', readerSelection: null, readerAnnotationDraft: null, readerSelectionInput: 'mouse', readerLayout: storedReaderLayout === 'list' ? 'list' : 'grid', annotationBookId: null,
   readerPreferences: { theme: ['paper', 'sepia', 'green', 'dark'].includes(storedReaderPreferences.theme) ? storedReaderPreferences.theme : 'paper', fontSize: Number.isFinite(Number(storedReaderPreferences.fontSize)) ? Math.min(26, Math.max(15, Number(storedReaderPreferences.fontSize))) : 18, fontFamily: ['system', 'serif', 'mono'].includes(storedReaderPreferences.fontFamily) ? storedReaderPreferences.fontFamily : 'system', lineHeight: Number.isFinite(Number(storedReaderPreferences.lineHeight)) ? Math.min(2.2, Math.max(1.35, Number(storedReaderPreferences.lineHeight))) : 1.8, paragraphSpacing: Number.isFinite(Number(storedReaderPreferences.paragraphSpacing)) ? Math.min(28, Math.max(6, Number(storedReaderPreferences.paragraphSpacing))) : 14, letterSpacing: Number.isFinite(Number(storedReaderPreferences.letterSpacing)) ? Math.min(2, Math.max(0, Number(storedReaderPreferences.letterSpacing))) : 0, pageAnimation: ['slide', 'none'].includes(storedReaderPreferences.pageAnimation) ? storedReaderPreferences.pageAnimation : 'slide', readingMode: storedReaderPreferences.readingMode === 'pages' ? 'pages' : 'scroll', fullscreenOnOpen: storedReaderPreferences.fullscreenOnOpen === true },
-  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', hasNew: false, loading: false, errors: {}, stale: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
+  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', categoryPage: null, hasNew: false, loading: false, errors: {}, stale: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
   navigation: normalizeNavigation(storedNavigation), navigationLocation: storedNavigationLocation, navigationShowNames: storedNavigationShowNames, navigationDialog: null, navigationFolderDraft: null,
   ticketWalletOpen: initialTicketWalletOpen, ticketWalletView: 'tickets', ticketWalletCardLayout: storedTicketWalletCardLayout, ticketWalletTypeFilter: normalizeTicketWalletFilter(storedTicketWalletTypeFilter), ticketWalletSelectedId: '', ticketWalletDisplayOrder: Array.isArray(storedTicketWalletDisplayOrder) ? storedTicketWalletDisplayOrder.filter((id) => typeof id === 'string') : [], ticketWalletEditorOpen: false, ticketWalletEditorStage: 'choose', ticketWalletEditingId: '', ticketWalletDraft: null, ticketWalletMemoryDraft: null, ticketWalletRecognition: { status: 'idle', progress: 0, message: '' },
   ticketWallet: storedTicketWallet, ticketWalletMemories: storedTicketMemories,
@@ -2188,6 +2188,8 @@ function selectSection(section) {
   if (section === 'navigation' && state.navigationLocation === 'tools') return selectTool('navigation');
   if (section !== 'mine') { state.ticketWalletOpen = false; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null; state.settingsPageOpen = false; state.minePage = ''; }
   else if (state.settingsPageOpen || state.ticketWalletOpen || state.minePage) { state.ticketWalletOpen = false; state.settingsPageOpen = false; state.minePage = ''; }
+  const wasHomeCategoryPage = Boolean(state.homeFeed.categoryPage);
+  if (wasHomeCategoryPage) state.homeFeed.categoryPage = null;
   const previousTool = state.tool;
   if (section === 'tools') {
     if (state.navigationLocation === 'tools' && cloudModuleEnabled('navigation')) state.tool = 'navigation';
@@ -2195,7 +2197,7 @@ function selectSection(section) {
       state.tool = Object.keys(TOOL_DEFS).find((id) => id !== 'navigation' && id !== 'track' && !HIDDEN_TOOL_TABS.has(id) && cloudModuleEnabled(toolModuleKey(id))) || 'calculator';
     }
   }
-  const unchanged = state.section === section && state.tool === previousTool;
+  const unchanged = state.section === section && state.tool === previousTool && !wasHomeCategoryPage;
   state.section = section;
   if (section === 'home') state.homeFeed.hasNew = false;
   if (state.tool !== previousTool) saveActiveToolPreference();
@@ -3128,7 +3130,7 @@ function feedReactionActionsMarkup(id) {
   const reaction = state.homeFeedActivity[id]?.reaction || '';
   return '<span class="feed-item-reactions" role="group" aria-label="' + escapeHtml(t('feedArticleFeedback')) + '"><button class="feed-reaction-button ' + (reaction === 'like' ? 'is-active is-like' : '') + '" type="button" data-feed-reaction="like" aria-label="' + escapeHtml(t('feedLike')) + '" title="' + escapeHtml(t('feedLike')) + '" aria-pressed="' + (reaction === 'like') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v10H4V10h3Zm3 10h7.2a2 2 0 0 0 1.96-1.6l1.4-7A2 2 0 0 0 18.6 9H14l.65-3.1A2.4 2.4 0 0 0 12.3 3L8 10v10Z"/></svg></button><button class="feed-reaction-button ' + (reaction === 'dislike' ? 'is-active is-dislike' : '') + '" type="button" data-feed-reaction="dislike" aria-label="' + escapeHtml(t('feedDislike')) + '" title="' + escapeHtml(t('feedDislike')) + '" aria-pressed="' + (reaction === 'dislike') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V4h3v10h-3Zm-3-10H6.8a2 2 0 0 0-1.96 1.6l-1.4 7A2 2 0 0 0 5.4 15H10l-.65 3.1A2.4 2.4 0 0 0 11.7 21l4.3-7V4Z"/></svg></button></span>';
 }
-function renderFeedItem(item, extraClass = '') {
+function renderFeedItem(item, extraClass = '', inCategoryPage = false) {
   const source = feedSource(item);
   const rawThumbnail = usableFeedImage(item.thumbnail, source);
   const thumbnail = feedImageUrl(rawThumbnail) || rawThumbnail;
@@ -3137,7 +3139,8 @@ function renderFeedItem(item, extraClass = '') {
   const categoryLabel = ithomeCategory?.label || item.categoryLabel || source.defaultCategory || '';
   const safeCategoryClass = ['rank', 'deep-read', 'original', 'review', 'network', 'science'].includes(item.categoryClass) ? item.categoryClass : feedCategoryClass(categoryLabel, source);
   const categoryBadgeClass = ithomeCategory ? ithomeCategory.id : safeCategoryClass;
-  const categoryBadge = categoryLabel ? '<span class="feed-item-category' + (categoryBadgeClass ? ' is-' + categoryBadgeClass : '') + '">' + escapeHtml(categoryLabel) + '</span>' : '';
+  const categoryAction = inCategoryPage ? ' data-category-page-select="' + escapeHtml(categoryLabel) + '"' : ' data-feed-category-open data-category-source="' + escapeHtml(source.id) + '" data-category-label="' + escapeHtml(categoryLabel) + '"';
+  const categoryBadge = categoryLabel ? '<button class="feed-item-category' + (categoryBadgeClass ? ' is-' + categoryBadgeClass : '') + '" type="button"' + categoryAction + ' aria-label="' + escapeHtml((state.language === 'en' ? 'More from ' : '查看') + categoryLabel) + '">' + escapeHtml(categoryLabel) + '</button>' : '';
   const meta = '<div class="feed-item-meta' + (categoryBadge ? ' has-ithome-category' : '') + '"><span class="feed-source-tag ' + source.className + '"><b><img src="' + escapeHtml(source.icon) + '" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.style.display=\'inline\'"><span class="feed-source-fallback">' + escapeHtml(source.badge) + '</span></b>' + escapeHtml(source.name) + '</span><time datetime="' + escapeHtml(new Date(feedItemTimestamp(item) || Date.now()).toISOString()) + '">' + escapeHtml(feedDate(item)) + '</time>' + categoryBadge + feedReactionActionsMarkup(item.id) + '</div>';
   const read = Boolean(state.homeFeedRead[item.id]);
   return '<article class="feed-item ' + (extraClass ? escapeHtml(extraClass) + ' ' : '') + (thumbnail ? 'has-media ' : '') + (read ? 'is-read' : '') + '" data-feed-id="' + escapeHtml(item.id) + '" data-feed-link="' + escapeHtml(item.link) + '" tabindex="0" role="link"><div class="feed-item-body"><h2>' + escapeHtml(item.title) + '</h2>' + (item.description ? '<p>' + escapeHtml(item.description) + '</p>' : '') + '</div>' + (image ? '<div class="feed-item-side">' + image + '</div>' : '') + meta + '</article>';
@@ -4175,14 +4178,15 @@ function closeHomeSourceDialog() {
   state.homeSourceDialogOpen = false;
 }
 function renderHomeSourceNav() {
-  homeSourceNav.hidden = state.section !== 'home';
-  homeSourceAddFloatingButton.hidden = state.section !== 'home';
+  const categoryPageOpen = Boolean(state.homeFeed.categoryPage);
+  homeSourceNav.hidden = state.section !== 'home' || categoryPageOpen;
+  homeSourceAddFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
   homeSourceAddFloatingButton.setAttribute('aria-label', t('homeSourceManage'));
   homeSourceAddFloatingButton.title = (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
   const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
   const previousScrollLeft = previousTabs?.scrollLeft || 0;
-  homeSourceNav.innerHTML = state.section === 'home' ? '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div><button class="feed-source-scroll-button" data-feed-source-scroll="toggle" data-scroll-direction="right" type="button" hidden aria-label="' + escapeHtml(t('feedTabNext')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg></button></div>' : '';
+  homeSourceNav.innerHTML = state.section === 'home' && !categoryPageOpen ? '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div><button class="feed-source-scroll-button" data-feed-source-scroll="toggle" data-scroll-direction="right" type="button" hidden aria-label="' + escapeHtml(t('feedTabNext')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg></button></div>' : '';
   const nextTabs = homeSourceNav.querySelector('.feed-source-tabs');
   if (nextTabs) {
     nextTabs.scrollLeft = Math.min(previousScrollLeft, Math.max(0, nextTabs.scrollWidth - nextTabs.clientWidth));
@@ -4190,7 +4194,35 @@ function renderHomeSourceNav() {
     requestAnimationFrame(updateHomeFeedOverflowControls);
   }
 }
+function homeCategorySourceItems(sourceId) {
+  if (sourceId === 'ithome') {
+    const cached = mergeITHomeCategoryItems();
+    return cached.length ? cached : (state.homeFeed.sources.ithome?.items || []);
+  }
+  return (state.homeFeed.sources[sourceId]?.items || []).filter((item) => !isStaleGeneratedLocalFeedItem(item));
+}
+function homeCategoryLabel(item, source = feedSource(item)) {
+  if (source.id === 'ithome') return ITHOME_CATEGORIES.find((category) => category.id === item.category)?.label || ITHOME_CATEGORIES[0].label;
+  return item.categoryLabel || item.category || source.defaultCategory || '';
+}
+function renderHomeCategoryPage() {
+  const page = state.homeFeed.categoryPage;
+  const source = RSS_SOURCES.find((entry) => entry.id === page?.sourceId);
+  if (!page || !source) { state.homeFeed.categoryPage = null; return renderHome(); }
+  const loadedItems = homeCategorySourceItems(source.id)
+    .filter((item) => feedSource(item).id === source.id)
+    .sort((a, b) => (feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0));
+  const labels = [...new Set(loadedItems.map((item) => homeCategoryLabel(item, source)).filter((label) => label && label !== '全部'))];
+  if (page.selectedCategory && page.selectedCategory !== '全部' && !labels.includes(page.selectedCategory)) page.selectedCategory = '全部';
+  const selected = page.selectedCategory || '全部';
+  const tabs = ['全部', ...labels].map((label) => '<button type="button" class="home-category-tab' + (selected === label ? ' is-active' : '') + '" role="tab" aria-selected="' + (selected === label) + '" data-category-page-select="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>').join('');
+  const items = selected === '全部' ? loadedItems : loadedItems.filter((item) => homeCategoryLabel(item, source) === selected);
+  const feed = items.length ? '<div class="feed-list">' + items.map((item) => renderFeedItem(item, '', true)).join('') + '</div>' : '<p class="empty feed-empty">' + (state.language === 'en' ? 'No loaded articles in this category' : '当前已加载内容中暂无此分类文章') + '</p>';
+  const backLabel = state.language === 'en' ? 'Back to home' : '返回首页';
+  return '<div class="home-page feed-home home-category-page"><section class="feed-panel"><header class="home-category-header"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>' + escapeHtml(source.name) + '</span></button></header><div class="home-category-tabs" role="tablist" aria-label="' + escapeHtml((state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '')) + '">' + tabs + '</div>' + feed + '</section></div>';
+}
 function renderHome() {
+  if (state.homeFeed.categoryPage) return renderHomeCategoryPage();
   const isFootprint = state.homeFeed.active === 'footprint';
   const sourceItems = isFootprint ? recentFeedItems() : state.homeFeed.active === 'ithome'
     ? (() => {
@@ -16327,6 +16359,39 @@ workspace.addEventListener('click', async (event) => {
     return;
   }
   if (Date.now() < reorderSuppressClickUntil || Date.now() < pageSwipeSuppressClickUntil) { event.preventDefault(); return; }
+  const categoryBack = event.target.closest('[data-home-category-back]');
+  if (categoryBack && state.homeFeed.categoryPage) {
+    event.preventDefault(); event.stopPropagation();
+    const returnPosition = state.homeFeed.categoryPage.returnPosition;
+    state.homeFeed.categoryPage = null;
+    render();
+    restoreHomeFeedPosition(returnPosition);
+    return;
+  }
+  const categorySelection = event.target.closest('[data-category-page-select]');
+  if (categorySelection && state.homeFeed.categoryPage) {
+    event.preventDefault(); event.stopPropagation();
+    const preservedPosition = { top: appScrollTop() };
+    state.homeFeed.categoryPage.selectedCategory = categorySelection.dataset.categoryPageSelect || '全部';
+    render();
+    requestAnimationFrame(() => scrollAppTo(Math.max(0, Number(preservedPosition.top) || 0), 'instant'));
+    return;
+  }
+  const categoryOpen = event.target.closest('[data-feed-category-open]');
+  if (categoryOpen && state.section === 'home') {
+    event.preventDefault(); event.stopPropagation();
+    const sourceId = categoryOpen.dataset.categorySource || state.homeFeed.active;
+    const source = RSS_SOURCES.find((entry) => entry.id === sourceId);
+    if (!source) return;
+    state.homeFeed.categoryPage = {
+      sourceId,
+      selectedCategory: categoryOpen.dataset.categoryLabel || '全部',
+      returnPosition: captureHomeFeedPosition(),
+    };
+    render();
+    scrollAppTo(0, 'instant');
+    return;
+  }
   if (event.target.closest('[data-mine-page-back]')) { closeMineSubpage(); return; }
   if (state.minePage === 'pet') {
     const outfit = event.target.closest('[data-pet-outfit]');
