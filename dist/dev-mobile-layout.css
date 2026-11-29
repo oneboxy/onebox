@@ -704,6 +704,12 @@
   font-family: inherit;
   cursor: pointer;
 }
+#workspace[data-tool="home"] .home-category-tab.is-active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--panel));
+  color: var(--primary);
+  font-weight: 700;
+}
 @media (max-width: 760px) {
   #workspace[data-tool="home"] .home-category-page { padding: 6px 0 20px; }
   #workspace[data-tool="home"] .home-category-page .feed-panel { min-height: calc(100dvh - var(--app-header-height) - 12px); }

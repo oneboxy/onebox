@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1056';
+const APP_VERSION = '2.18.1057';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -3162,7 +3162,7 @@ function renderFeedItem(item, extraClass = '', inCategoryPage = false) {
   const thumbnail = feedImageUrl(rawThumbnail) || rawThumbnail;
   const image = rawThumbnail ? '<span class="feed-item-media"><img class="feed-item-image" src="' + escapeHtml(thumbnail) + '" data-fallback="' + escapeHtml(rawThumbnail) + '" alt="" loading="lazy" onerror="if(this.dataset.fallback&&this.getAttribute(\'src\')!==this.dataset.fallback){this.src=this.dataset.fallback;return;}var media=this.closest(\'.feed-item-media\');if(media)media.remove();var side=this.closest(\'.feed-item-side\');if(side&&!side.children.length)side.remove();var article=this.closest(\'.feed-item\');if(article)article.classList.remove(\'has-media\');"></span>' : '';
   const ithomeCategory = source.id === 'ithome' ? ITHOME_CATEGORIES.find((category) => category.id === item.category) || ITHOME_CATEGORIES[0] : null;
-  const categoryLabel = ithomeCategory?.label || item.categoryLabel || source.defaultCategory || '';
+  const categoryLabel = homeCategoryLabel(item, source);
   const safeCategoryClass = ['rank', 'deep-read', 'original', 'review', 'network', 'science'].includes(item.categoryClass) ? item.categoryClass : feedCategoryClass(categoryLabel, source);
   const categoryBadgeClass = ithomeCategory ? ithomeCategory.id : safeCategoryClass;
   const categoryAction = inCategoryPage ? ' data-category-page-select="' + escapeHtml(categoryLabel) + '"' : ' data-feed-category-open data-category-source="' + escapeHtml(source.id) + '" data-category-label="' + escapeHtml(categoryLabel) + '"';
@@ -4256,6 +4256,17 @@ function renderHomeCategoryPage() {
   const feed = items.length ? '<div class="feed-list">' + items.map((item) => renderFeedItem(item, '', true)).join('') + '</div>' : '<p class="empty feed-empty">' + (state.language === 'en' ? 'No loaded articles in this category' : '当前已加载内容中暂无此分类文章') + '</p>';
   const backLabel = state.language === 'en' ? 'Back to home' : '返回首页';
   return '<div class="home-page feed-home home-category-page"><section class="feed-panel"><div class="home-category-nav"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel + ' · ' + source.name) + '" title="' + escapeHtml(backLabel) + '">' + homeTabMarkMarkup(source, 'home-category-source-mark') + '</button><div class="home-category-tabs" role="tablist" aria-label="' + escapeHtml((state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '')) + '">' + tabs + '</div></div>' + feed + '</section></div>';
+}
+function scrollSelectedHomeCategoryTabIntoView() {
+  if (state.section !== 'home' || !state.homeFeed.categoryPage) return;
+  const tabs = workspace.querySelector('.home-category-tabs');
+  const selected = tabs?.querySelector('.home-category-tab.is-active');
+  if (!tabs || !selected) return;
+  const tabsRect = tabs.getBoundingClientRect();
+  const selectedRect = selected.getBoundingClientRect();
+  const selectedCenter = selectedRect.left - tabsRect.left + tabs.scrollLeft + selectedRect.width / 2;
+  const maxScroll = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+  tabs.scrollLeft = Math.min(maxScroll, Math.max(0, selectedCenter - tabs.clientWidth / 2));
 }
 function renderHome() {
   if (state.homeFeed.categoryPage) return renderHomeCategoryPage();
@@ -14506,6 +14517,7 @@ function render() {
   workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
   document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
   workspace.innerHTML = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
+  if (state.section === 'home' && state.homeFeed.categoryPage) requestAnimationFrame(scrollSelectedHomeCategoryTabIntoView);
   $('#settingsBtn').hidden = !cloudModuleEnabled('settings');
   injectCloudContent();
   workspace.setAttribute('aria-busy', 'false');
