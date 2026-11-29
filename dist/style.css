@@ -7229,11 +7229,18 @@ html[data-theme-mode="dark-gray"] .key {
   cursor: pointer;
   touch-action: manipulation;
 }
+#homeSourceTopFloatingButton {
+  bottom: calc(120px + env(safe-area-inset-bottom));
+  cursor: pointer;
+  touch-action: manipulation;
+}
 #homeSourceAddFloatingButton:hover,
 #homeSourceAddFloatingButton:active,
 #homeSourceAddFloatingButton.is-dragging,
 #homeSourceRefreshFloatingButton:hover,
-#homeSourceRefreshFloatingButton:active {
+#homeSourceRefreshFloatingButton:active,
+#homeSourceTopFloatingButton:hover,
+#homeSourceTopFloatingButton:active {
   transform: none;
 }
 #homeSourceAddFloatingButton.is-dragging {
@@ -7458,6 +7465,7 @@ body.has-open-modal main {
   .home-source-floating-add { right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 36px; height: 36px; border-radius: 11px; }
   .home-source-floating-add svg { width: 17px; height: 17px; }
   #homeSourceRefreshFloatingButton { bottom: calc(130px + env(safe-area-inset-bottom)); }
+  #homeSourceTopFloatingButton { bottom: calc(174px + env(safe-area-inset-bottom)); }
   #homeSourceDialog {
     align-items: flex-end;
     padding: 12px 10px calc(10px + env(safe-area-inset-bottom));

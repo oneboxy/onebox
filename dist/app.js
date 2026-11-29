@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1058';
+const APP_VERSION = '2.18.1059';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -188,6 +188,14 @@ homeSourceRefreshFloatingButton.hidden = true;
 homeSourceRefreshFloatingButton.setAttribute('aria-label', '刷新首页信息');
 homeSourceRefreshFloatingButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg>';
 document.body.appendChild(homeSourceRefreshFloatingButton);
+const homeSourceTopFloatingButton = document.createElement('button');
+homeSourceTopFloatingButton.id = 'homeSourceTopFloatingButton';
+homeSourceTopFloatingButton.className = 'home-source-floating-add home-source-floating-top';
+homeSourceTopFloatingButton.type = 'button';
+homeSourceTopFloatingButton.hidden = true;
+homeSourceTopFloatingButton.setAttribute('aria-label', '返回顶部');
+homeSourceTopFloatingButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 7-7 7 7M12 4v16"/></svg>';
+document.body.appendChild(homeSourceTopFloatingButton);
 function syncModalPageScrollLock() {
   const candidates = document.querySelectorAll('.dialog:not([hidden]), [aria-modal="true"]');
   const hasOpenModal = [...candidates].some((modal) => {
@@ -228,10 +236,12 @@ function setHomeSourceFloatingPosition(left, top) {
   const button = homeSourceAddFloatingButton;
   const rect = button.getBoundingClientRect();
   const refreshRect = homeSourceRefreshFloatingButton.getBoundingClientRect();
+  const refreshHeight = Number.parseFloat(getComputedStyle(homeSourceRefreshFloatingButton).height) || refreshRect.height || rect.height;
+  const topButtonHeight = Number.parseFloat(getComputedStyle(homeSourceTopFloatingButton).height) || rect.height;
   const gap = 8;
   const minLeft = 18;
   const maxLeft = Math.max(minLeft, window.innerWidth - rect.width - 18);
-  const minTop = 12 + refreshRect.height + gap;
+  const minTop = 12 + topButtonHeight + gap + refreshHeight + gap;
   const maxTop = Math.max(minTop, window.innerHeight - rect.height - 24);
   const nextLeft = Math.min(maxLeft, Math.max(minLeft, left));
   const nextTop = Math.min(maxTop, Math.max(minTop, top));
@@ -240,29 +250,35 @@ function setHomeSourceFloatingPosition(left, top) {
   button.style.right = 'auto';
   button.style.bottom = 'auto';
   homeSourceRefreshFloatingButton.style.left = nextLeft + 'px';
-  homeSourceRefreshFloatingButton.style.top = (nextTop - refreshRect.height - gap) + 'px';
+  homeSourceRefreshFloatingButton.style.top = (nextTop - refreshHeight - gap) + 'px';
   homeSourceRefreshFloatingButton.style.right = 'auto';
   homeSourceRefreshFloatingButton.style.bottom = 'auto';
+  homeSourceTopFloatingButton.style.left = nextLeft + 'px';
+  homeSourceTopFloatingButton.style.top = (nextTop - refreshHeight - gap - topButtonHeight - gap) + 'px';
+  homeSourceTopFloatingButton.style.right = 'auto';
+  homeSourceTopFloatingButton.style.bottom = 'auto';
 }
 function restoreHomeSourceFloatingPosition() {
   const saved = parseStored(HOME_SOURCE_FLOATING_POSITION_KEY, null);
   if (!saved || !Number.isFinite(Number(saved.x)) || !Number.isFinite(Number(saved.y))) return;
   const rect = homeSourceAddFloatingButton.getBoundingClientRect();
+  const refreshHeight = Number.parseFloat(getComputedStyle(homeSourceRefreshFloatingButton).height) || rect.height;
+  const topButtonHeight = Number.parseFloat(getComputedStyle(homeSourceTopFloatingButton).height) || rect.height;
   const maxLeft = Math.max(18, window.innerWidth - rect.width - 18);
-  const maxTop = Math.max(12, window.innerHeight - rect.height - 24);
+  const minTop = 12 + topButtonHeight + 8 + refreshHeight + 8;
+  const maxTop = Math.max(minTop, window.innerHeight - rect.height - 24);
   const left = 18 + Number(saved.x) * Math.max(0, maxLeft - 18);
-  // Preserve the previous anchor when possible; setHomeSourceFloatingPosition
-  // moves the pair down only when the new upper refresh button would clip.
-  const top = 12 + Number(saved.y) * Math.max(0, maxTop - 12);
+  const top = minTop + Number(saved.y) * Math.max(0, maxTop - minTop);
   homeSourceAddFloatingButton.dataset.edge = '';
   setHomeSourceFloatingPosition(left, top);
   homeSourceAddFloatingButton.classList.remove('is-edge-hidden');
 }
 function saveHomeSourceFloatingPosition() {
   const rect = homeSourceAddFloatingButton.getBoundingClientRect();
-  const refreshRect = homeSourceRefreshFloatingButton.getBoundingClientRect();
+  const refreshHeight = Number.parseFloat(getComputedStyle(homeSourceRefreshFloatingButton).height) || rect.height;
+  const topButtonHeight = Number.parseFloat(getComputedStyle(homeSourceTopFloatingButton).height) || rect.height;
   const maxLeft = Math.max(18, window.innerWidth - rect.width - 18);
-  const minTop = 12 + refreshRect.height + 8;
+  const minTop = 12 + topButtonHeight + 8 + refreshHeight + 8;
   const maxTop = Math.max(minTop, window.innerHeight - rect.height - 24);
   const left = Math.min(maxLeft, Math.max(18, rect.left));
   const top = Math.min(maxTop, Math.max(minTop, rect.top));
@@ -569,6 +585,10 @@ homeSourceAddFloatingButton.addEventListener('click', (event) => {
 homeSourceRefreshFloatingButton.addEventListener('click', () => {
   if (state.section !== 'home' || state.homeFeed.categoryPage) return;
   loadHomeFeeds(true);
+});
+homeSourceTopFloatingButton.addEventListener('click', () => {
+  if (state.section !== 'home' || state.homeFeed.categoryPage) return;
+  scrollAppTo(0, 'smooth');
 });
 window.addEventListener('resize', restoreHomeSourceFloatingPosition, { passive: true });
 function readOpenModePreference() {
@@ -3761,6 +3781,10 @@ function mascotPlayTrick() {
 function mascotTopActionActive() {
   return state.section === 'home' && appScrollTop() > 84;
 }
+function syncHomeSourceTopFloatingButton() {
+  const threshold = 320;
+  homeSourceTopFloatingButton.hidden = state.section !== 'home' || Boolean(state.homeFeed.categoryPage) || appScrollTop() < threshold;
+}
 function syncMascotContext() {
   const root = mascotRuntime.root;
   const button = mascotRuntime.button;
@@ -3781,6 +3805,7 @@ function syncMascotContext() {
   mascotSyncPanelSide();
 }
 function updateMascotScrollState() {
+  syncHomeSourceTopFloatingButton();
   const scrollingHome = state.section === 'home';
   if (scrollingHome) {
     mascotReveal();
@@ -4208,10 +4233,13 @@ function renderHomeSourceNav() {
   homeSourceNav.hidden = state.section !== 'home' || categoryPageOpen;
   homeSourceAddFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
   homeSourceRefreshFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
+  syncHomeSourceTopFloatingButton();
   homeSourceAddFloatingButton.setAttribute('aria-label', t('homeSourceManage'));
   homeSourceAddFloatingButton.title = (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
   homeSourceRefreshFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
   homeSourceRefreshFloatingButton.title = (state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
+  homeSourceTopFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Back to top' : '返回顶部');
+  homeSourceTopFloatingButton.title = (state.language === 'en' ? 'Back to top' : '返回顶部');
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
   const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
   const previousScrollLeft = previousTabs?.scrollLeft || 0;
