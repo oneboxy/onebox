@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1050';
+const APP_VERSION = '2.18.1051';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -4226,8 +4226,7 @@ function renderHomeCategoryPage() {
   const items = selected ? loadedItems.filter((item) => homeCategoryLabel(item, source) === selected) : loadedItems;
   const feed = items.length ? '<div class="feed-list">' + items.map((item) => renderFeedItem(item, '', true)).join('') + '</div>' : '<p class="empty feed-empty">' + (state.language === 'en' ? 'No loaded articles in this category' : '当前已加载内容中暂无此分类文章') + '</p>';
   const backLabel = state.language === 'en' ? 'Back to home' : '返回首页';
-  const backIcon = '<svg class="home-category-return-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
-  return '<div class="home-page feed-home home-category-page"><section class="feed-panel"><div class="home-category-nav"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel + ' · ' + source.name) + '" title="' + escapeHtml(backLabel) + '">' + backIcon + homeTabMarkMarkup(source, 'home-category-source-mark') + '</button><div class="home-category-tabs" role="tablist" aria-label="' + escapeHtml((state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '')) + '">' + tabs + '</div></div>' + feed + '</section></div>';
+  return '<div class="home-page feed-home home-category-page"><section class="feed-panel"><div class="home-category-nav"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel + ' · ' + source.name) + '" title="' + escapeHtml(backLabel) + '">' + homeTabMarkMarkup(source, 'home-category-source-mark') + '</button><div class="home-category-tabs" role="tablist" aria-label="' + escapeHtml((state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '')) + '">' + tabs + '</div></div>' + feed + '</section></div>';
 }
 function renderHome() {
   if (state.homeFeed.categoryPage) return renderHomeCategoryPage();
@@ -15084,6 +15083,9 @@ function pageSwipeIndex(items) {
 function pageSwipeTarget(event) {
   const main = event.target.closest('main');
   if (!main || event.pointerType === 'mouse' || pageSwipeAnimationToken) return null;
+  // Keep the global page-swipe gesture out of this source-scoped view so its
+  // horizontal category rail can use native touch scrolling.
+  if (state.section === 'home' && state.homeFeed.categoryPage) return null;
   // A calculator key tap remains a normal click unless the pointer actually
   // moves horizontally; once it becomes a page swipe, suppress the key click.
   if (state.section === 'mine' && state.ticketWalletOpen && (state.ticketWalletSelectedId || ticketWalletMapReturnContext)) return null;
