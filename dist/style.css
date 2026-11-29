@@ -7132,8 +7132,8 @@ html[data-theme-mode="dark-gray"] .key {
   place-items: center;
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom));
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -7155,9 +7155,16 @@ html[data-theme-mode="dark-gray"] .key {
   color: var(--ink);
   background: var(--panel-2);
 }
+#homeSourceRefreshFloatingButton {
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  cursor: pointer;
+  touch-action: manipulation;
+}
 #homeSourceAddFloatingButton:hover,
 #homeSourceAddFloatingButton:active,
-#homeSourceAddFloatingButton.is-dragging {
+#homeSourceAddFloatingButton.is-dragging,
+#homeSourceRefreshFloatingButton:hover,
+#homeSourceRefreshFloatingButton:active {
   transform: none;
 }
 #homeSourceAddFloatingButton.is-dragging {
@@ -7171,8 +7178,8 @@ html[data-theme-mode="dark-gray"] .key {
   outline-offset: 3px;
 }
 .home-source-floating-add svg {
-  width: 21px;
-  height: 21px;
+  width: 19px;
+  height: 19px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -7379,8 +7386,9 @@ body.has-open-modal main {
 @media (max-width: 600px) {
   #homeSourceNav .feed-source-panel { padding-right: 0; }
   #homeSourceNav .feed-source-scroll-button[data-feed-source-scroll="next"] { right: 0; }
-  .home-source-floating-add { right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 40px; height: 40px; border-radius: 13px; }
-  .home-source-floating-add svg { width: 18px; height: 18px; }
+  .home-source-floating-add { right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 36px; height: 36px; border-radius: 11px; }
+  .home-source-floating-add svg { width: 17px; height: 17px; }
+  #homeSourceRefreshFloatingButton { bottom: calc(130px + env(safe-area-inset-bottom)); }
   #homeSourceDialog {
     align-items: flex-end;
     padding: 12px 10px calc(10px + env(safe-area-inset-bottom));

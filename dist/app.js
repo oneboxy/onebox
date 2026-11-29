@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1053';
+const APP_VERSION = '2.18.1054';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -180,6 +180,14 @@ homeSourceAddFloatingButton.hidden = true;
 homeSourceAddFloatingButton.setAttribute('aria-label', '添加信息源');
 homeSourceAddFloatingButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a1.99 1.99 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.831z"/><path d="M16 17h6M19 14v6M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 .825.178M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l2.116-.962"/></svg>';
 document.body.appendChild(homeSourceAddFloatingButton);
+const homeSourceRefreshFloatingButton = document.createElement('button');
+homeSourceRefreshFloatingButton.id = 'homeSourceRefreshFloatingButton';
+homeSourceRefreshFloatingButton.className = 'home-source-floating-add home-source-floating-refresh';
+homeSourceRefreshFloatingButton.type = 'button';
+homeSourceRefreshFloatingButton.hidden = true;
+homeSourceRefreshFloatingButton.setAttribute('aria-label', '刷新首页信息');
+homeSourceRefreshFloatingButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg>';
+document.body.appendChild(homeSourceRefreshFloatingButton);
 function syncModalPageScrollLock() {
   const candidates = document.querySelectorAll('.dialog:not([hidden]), [aria-modal="true"]');
   const hasOpenModal = [...candidates].some((modal) => {
@@ -219,13 +227,22 @@ let suppressHomeSourceFloatingClick = false;
 function setHomeSourceFloatingPosition(left, top) {
   const button = homeSourceAddFloatingButton;
   const rect = button.getBoundingClientRect();
+  const refreshRect = homeSourceRefreshFloatingButton.getBoundingClientRect();
+  const gap = 8;
   const minLeft = 18;
   const maxLeft = Math.max(minLeft, window.innerWidth - rect.width - 18);
-  const maxTop = Math.max(12, window.innerHeight - rect.height - 24);
-  button.style.left = Math.min(maxLeft, Math.max(minLeft, left)) + 'px';
-  button.style.top = Math.min(maxTop, Math.max(12, top)) + 'px';
+  const minTop = 12 + refreshRect.height + gap;
+  const maxTop = Math.max(minTop, window.innerHeight - rect.height - 24);
+  const nextLeft = Math.min(maxLeft, Math.max(minLeft, left));
+  const nextTop = Math.min(maxTop, Math.max(minTop, top));
+  button.style.left = nextLeft + 'px';
+  button.style.top = nextTop + 'px';
   button.style.right = 'auto';
   button.style.bottom = 'auto';
+  homeSourceRefreshFloatingButton.style.left = nextLeft + 'px';
+  homeSourceRefreshFloatingButton.style.top = (nextTop - refreshRect.height - gap) + 'px';
+  homeSourceRefreshFloatingButton.style.right = 'auto';
+  homeSourceRefreshFloatingButton.style.bottom = 'auto';
 }
 function restoreHomeSourceFloatingPosition() {
   const saved = parseStored(HOME_SOURCE_FLOATING_POSITION_KEY, null);
@@ -234,20 +251,25 @@ function restoreHomeSourceFloatingPosition() {
   const maxLeft = Math.max(18, window.innerWidth - rect.width - 18);
   const maxTop = Math.max(12, window.innerHeight - rect.height - 24);
   const left = 18 + Number(saved.x) * Math.max(0, maxLeft - 18);
+  // Preserve the previous anchor when possible; setHomeSourceFloatingPosition
+  // moves the pair down only when the new upper refresh button would clip.
+  const top = 12 + Number(saved.y) * Math.max(0, maxTop - 12);
   homeSourceAddFloatingButton.dataset.edge = '';
-  setHomeSourceFloatingPosition(left, 12 + Number(saved.y) * Math.max(0, maxTop - 12));
+  setHomeSourceFloatingPosition(left, top);
   homeSourceAddFloatingButton.classList.remove('is-edge-hidden');
 }
 function saveHomeSourceFloatingPosition() {
   const rect = homeSourceAddFloatingButton.getBoundingClientRect();
+  const refreshRect = homeSourceRefreshFloatingButton.getBoundingClientRect();
   const maxLeft = Math.max(18, window.innerWidth - rect.width - 18);
-  const maxTop = Math.max(12, window.innerHeight - rect.height - 24);
+  const minTop = 12 + refreshRect.height + 8;
+  const maxTop = Math.max(minTop, window.innerHeight - rect.height - 24);
   const left = Math.min(maxLeft, Math.max(18, rect.left));
-  const top = Math.min(maxTop, Math.max(12, rect.top));
+  const top = Math.min(maxTop, Math.max(minTop, rect.top));
   try {
     localStorage.setItem(HOME_SOURCE_FLOATING_POSITION_KEY, JSON.stringify({
       x: maxLeft === 18 ? 0 : (left - 18) / (maxLeft - 18),
-      y: maxTop === 12 ? 0 : (top - 12) / (maxTop - 12),
+      y: maxTop === minTop ? 0 : (top - minTop) / (maxTop - minTop),
       edge: homeSourceAddFloatingButton.dataset.edge || '',
       hidden: homeSourceAddFloatingButton.classList.contains('is-edge-hidden'),
     }));
@@ -543,6 +565,11 @@ homeSourceAddFloatingButton.addEventListener('click', (event) => {
     return;
   }
   openHomeSourceDialog();
+});
+homeSourceRefreshFloatingButton.addEventListener('click', () => {
+  if (state.section !== 'home' || state.homeFeed.categoryPage) return;
+  toast(state.language === 'en' ? 'Refreshing home…' : '正在刷新首页…');
+  loadHomeFeeds(true);
 });
 window.addEventListener('resize', restoreHomeSourceFloatingPosition, { passive: true });
 function readOpenModePreference() {
@@ -4181,8 +4208,11 @@ function renderHomeSourceNav() {
   const categoryPageOpen = Boolean(state.homeFeed.categoryPage);
   homeSourceNav.hidden = state.section !== 'home' || categoryPageOpen;
   homeSourceAddFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
+  homeSourceRefreshFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
   homeSourceAddFloatingButton.setAttribute('aria-label', t('homeSourceManage'));
   homeSourceAddFloatingButton.title = (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
+  homeSourceRefreshFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
+  homeSourceRefreshFloatingButton.title = (state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
   const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
   const previousScrollLeft = previousTabs?.scrollLeft || 0;
