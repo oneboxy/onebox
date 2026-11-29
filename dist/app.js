@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1055';
+const APP_VERSION = '2.18.1056';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -568,7 +568,6 @@ homeSourceAddFloatingButton.addEventListener('click', (event) => {
 });
 homeSourceRefreshFloatingButton.addEventListener('click', () => {
   if (state.section !== 'home' || state.homeFeed.categoryPage) return;
-  toast(state.language === 'en' ? 'Refreshing home…' : '正在刷新首页…');
   loadHomeFeeds(true);
 });
 window.addEventListener('resize', restoreHomeSourceFloatingPosition, { passive: true });
