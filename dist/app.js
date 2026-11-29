@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1047';
+const APP_VERSION = '2.18.1048';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -4213,13 +4213,14 @@ function renderHomeCategoryPage() {
     .filter((item) => feedSource(item).id === source.id)
     .sort((a, b) => (feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0));
   const labels = [...new Set(loadedItems.map((item) => homeCategoryLabel(item, source)).filter((label) => label && label !== '全部'))];
-  if (page.selectedCategory && page.selectedCategory !== '全部' && !labels.includes(page.selectedCategory)) page.selectedCategory = '全部';
-  const selected = page.selectedCategory || '全部';
-  const tabs = ['全部', ...labels].map((label) => '<button type="button" class="home-category-tab' + (selected === label ? ' is-active' : '') + '" role="tab" aria-selected="' + (selected === label) + '" data-category-page-select="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>').join('');
-  const items = selected === '全部' ? loadedItems : loadedItems.filter((item) => homeCategoryLabel(item, source) === selected);
+  if (page.selectedCategory && !labels.includes(page.selectedCategory)) page.selectedCategory = labels[0] || '';
+  const selected = page.selectedCategory || labels[0] || '';
+  const tabs = labels.map((label) => '<button type="button" class="home-category-tab' + (selected === label ? ' is-active' : '') + '" role="tab" aria-selected="' + (selected === label) + '" data-category-page-select="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>').join('');
+  const items = selected ? loadedItems.filter((item) => homeCategoryLabel(item, source) === selected) : loadedItems;
   const feed = items.length ? '<div class="feed-list">' + items.map((item) => renderFeedItem(item, '', true)).join('') + '</div>' : '<p class="empty feed-empty">' + (state.language === 'en' ? 'No loaded articles in this category' : '当前已加载内容中暂无此分类文章') + '</p>';
   const backLabel = state.language === 'en' ? 'Back to home' : '返回首页';
-  return '<div class="home-page feed-home home-category-page"><section class="feed-panel"><header class="home-category-header"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>' + escapeHtml(source.name) + '</span></button></header><div class="home-category-tabs" role="tablist" aria-label="' + escapeHtml((state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '')) + '">' + tabs + '</div>' + feed + '</section></div>';
+  const backIcon = '<svg class="home-category-return-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  return '<div class="home-page feed-home home-category-page"><section class="feed-panel"><div class="home-category-nav"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel + ' · ' + source.name) + '" title="' + escapeHtml(backLabel) + '">' + homeTabMarkMarkup(source, 'home-category-source-mark') + backIcon + '</button><div class="home-category-tabs" role="tablist" aria-label="' + escapeHtml((state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '')) + '">' + tabs + '</div></div>' + feed + '</section></div>';
 }
 function renderHome() {
   if (state.homeFeed.categoryPage) return renderHomeCategoryPage();
