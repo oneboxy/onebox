@@ -999,6 +999,7 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
 .reader-inline-stats.is-floating .reader-stats-float-toggle svg { width: 19px; height: 19px; }
 .reader-inline-stats.is-floating.is-dragging .reader-stats-float-toggle { cursor: grabbing; }
 .reader-inline-stats.is-floating .reader-inline-stats-panel[hidden] { display: none !important; }
+#workspace[data-tool="reader"] .reader-inline-stats:not(.is-floating) { display: none !important; }
 .reader-inline-stats.is-floating .reader-inline-stats-panel {
   position: absolute;
   right: 0;
