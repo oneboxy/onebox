@@ -608,3 +608,51 @@
   .reader-inline-stats.is-floating.is-expanded,
   .reader-inline-stats.is-floating.is-expanded .reader-inline-stats-panel { animation: none !important; }
 }
+
+/* Final calendar controls override the earlier compact button treatment above. */
+#workspace[data-tool="calendar"] .agenda-panel {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-divider {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-divider > span {
+  border-top: 1px dashed color-mix(in srgb, var(--line) 72%, transparent) !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-toggle,
+#workspace[data-tool="calendar"] .calendar-agenda-toggle:hover,
+#workspace[data-tool="calendar"] .calendar-agenda-toggle:active,
+#workspace[data-tool="calendar"] .calendar-agenda-toggle:focus-visible {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-toggle svg path {
+  stroke-dasharray: 1.2 2;
+}
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event,
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event:hover,
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event:active,
+#workspace[data-tool="calendar"] .calendar-agenda-content > .subhead > .calendar-add-event:focus-visible {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
