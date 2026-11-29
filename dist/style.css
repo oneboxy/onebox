@@ -22288,23 +22288,30 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
 @media (max-width: 600px) {
   #homeSourceDialog .home-source-options {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px 6px;
+    gap: 13px 11px;
   }
   #homeSourceDialog .home-source-option {
-    min-height: 42px;
+    min-height: 37px;
     flex-direction: row;
     justify-content: center;
-    gap: 3px;
-    padding: 4px 19px 4px 4px;
+    gap: 5px;
+    padding: 4px 18px 4px 5px;
+    border-width: 1px;
+    border-color: color-mix(in srgb, var(--line) 48%, transparent);
+    border-radius: 9px;
+  }
+  #homeSourceDialog .home-source-option.is-selected {
+    border-width: 1px;
+    border-color: color-mix(in srgb, var(--ink) 38%, var(--line));
   }
   #homeSourceDialog .home-source-option-mark {
-    flex: 0 0 14px;
-    width: 14px;
-    height: 14px;
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
   }
   #homeSourceDialog .home-source-option-mark .feed-source-mark {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     border-radius: 4px;
   }
   #homeSourceDialog .home-source-option-copy {
@@ -22315,15 +22322,29 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
   #homeSourceDialog .home-source-option-copy strong {
     display: block;
     width: 100%;
-    font-size: 8px;
+    font-size: 9px;
+    font-weight: 600;
     white-space: nowrap;
     text-align: left;
   }
   #homeSourceDialog .home-source-option-action {
-    top: 3px;
-    right: 3px;
-    transform: none;
+    top: 50%;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+    transform: translateY(-50%);
+    color: color-mix(in srgb, var(--success) 72%, var(--muted)) !important;
+  }
+  #homeSourceDialog .home-source-option.is-selected .home-source-option-action {
+    color: color-mix(in srgb, var(--danger) 72%, var(--muted)) !important;
+  }
+  #homeSourceDialog .home-source-option-action svg {
+    width: 11px;
+    height: 11px;
+    stroke-width: 1.8;
   }
   #homeSourceDialog .home-source-option-action:hover,
-  #homeSourceDialog .home-source-option-action:focus-visible { transform: scale(1.08); }
+  #homeSourceDialog .home-source-option-action:focus-visible {
+    transform: translateY(-50%) scale(1.06);
+  }
 }
