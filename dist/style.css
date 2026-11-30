@@ -22309,6 +22309,50 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
   .dev-tools-page.dev-is-fullscreen .dev-mode-option-icon svg { width: 18px; height: 18px; }
   .dev-tools-page.dev-is-fullscreen .dev-mode-option-label { font-size: 7px; }
 }
+
+/* 2.18.58: align the fixed home source rail with the page canvas. Category
+   pages use their own rail, so reclaim the unused home-rail offset there. */
+#homeSourceNav .feed-source-panel {
+  --feed-source-panel-bg: var(--bg);
+  background: transparent !important;
+  box-shadow: none !important;
+}
+main:has(#workspace[data-tool="home"] .home-category-page) {
+  padding-top: calc(var(--app-header-height) + 2px) !important;
+}
+#workspace[data-tool="home"] .home-category-page.feed-home {
+  padding-top: 0 !important;
+}
+#workspace[data-tool="home"] .home-category-page .home-category-back {
+  flex-basis: 40px;
+  width: 40px;
+  height: 44px;
+  margin-left: 4px;
+}
+#workspace[data-tool="home"] .home-category-back .home-category-source-mark {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+#workspace[data-tool="home"] .home-category-tabs {
+  min-height: 46px;
+  gap: 10px;
+  padding-inline: 8px 14px;
+}
+#workspace[data-tool="home"] .home-category-tab {
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+@media (max-width: 760px) {
+  #workspace[data-tool="home"] .home-category-page { padding: 0 0 18px !important; }
+  #workspace[data-tool="home"] .home-category-page .feed-panel { min-height: calc(100dvh - var(--app-header-height) - 2px); }
+  #workspace[data-tool="home"] .home-category-back { flex-basis: 40px; width: 40px; height: 44px; margin-left: 3px; }
+  #workspace[data-tool="home"] .home-category-tabs { min-height: 46px; gap: 9px; padding-inline: 6px 12px; }
+  #workspace[data-tool="home"] .home-category-tab { min-height: 32px; padding: 4px 8px; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .dev-tools-page.dev-is-fullscreen .dev-mode-option { transition: none; }
   .dev-tools-page.dev-is-fullscreen .dev-current-tool.dev-mode-enter { animation: none; }
