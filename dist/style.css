@@ -22324,34 +22324,42 @@ main:has(#workspace[data-tool="home"] .home-category-page) {
   padding-top: 0 !important;
 }
 #workspace[data-tool="home"] .home-category-page .home-category-back {
-  flex-basis: 40px;
-  width: 40px;
-  height: 44px;
+  flex-basis: 38px;
+  width: 38px;
+  height: 42px;
   margin-left: 4px;
 }
 #workspace[data-tool="home"] .home-category-back .home-category-source-mark {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
 }
 #workspace[data-tool="home"] .home-category-tabs {
-  min-height: 46px;
-  gap: 10px;
+  min-height: 42px;
+  gap: 8px;
   padding-inline: 8px 14px;
 }
 #workspace[data-tool="home"] .home-category-tab {
-  min-height: 32px;
-  padding: 4px 9px;
+  min-height: 28px;
+  padding: 3px 7px;
   border-radius: 6px;
-  font-size: 13px;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
   line-height: 1.2;
+}
+#workspace[data-tool="home"] .home-category-tab.is-active {
+  border-color: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 68%, var(--line));
+  background: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 10%, var(--panel));
+  color: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 72%, var(--ink));
 }
 @media (max-width: 760px) {
   #workspace[data-tool="home"] .home-category-page { padding: 0 0 18px !important; }
   #workspace[data-tool="home"] .home-category-page .feed-panel { min-height: calc(100dvh - var(--app-header-height) - 2px); }
-  #workspace[data-tool="home"] .home-category-back { flex-basis: 40px; width: 40px; height: 44px; margin-left: 3px; }
-  #workspace[data-tool="home"] .home-category-tabs { min-height: 46px; gap: 9px; padding-inline: 6px 12px; }
-  #workspace[data-tool="home"] .home-category-tab { min-height: 32px; padding: 4px 8px; font-size: 13px; }
+  #workspace[data-tool="home"] .home-category-back { flex-basis: 36px; width: 36px; height: 40px; margin-left: 3px; }
+  #workspace[data-tool="home"] .home-category-tabs { min-height: 40px; gap: 7px; padding-inline: 6px 12px; }
+  #workspace[data-tool="home"] .home-category-tab { min-height: 28px; padding: 3px 7px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dev-tools-page.dev-is-fullscreen .dev-mode-option { transition: none; }
