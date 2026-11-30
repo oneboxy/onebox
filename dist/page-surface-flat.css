@@ -1487,6 +1487,34 @@ main:has(#workspace[data-tool="mine"]) {
   }
 }
 
+/* Keep Wallet and Track child-page back/title groups aligned with Settings.
+   Pet uses the shared mine-subpage header above. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-breadcrumb {
+  gap: 4px;
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-back {
+  position: relative;
+  left: -3px;
+  transform: translateX(-8px);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-page-title {
+  transform: translateX(-8px);
+}
+#workspace[data-tool="mine"] .track-module .track-page-nav,
+#workspace[data-tool="track"] .track-module .track-page-nav {
+  gap: 4px;
+}
+#workspace[data-tool="mine"] .track-module .track-page-nav .track-back,
+#workspace[data-tool="track"] .track-module .track-page-nav .track-back {
+  position: relative;
+  left: -3px;
+  transform: translateX(-8px);
+}
+#workspace[data-tool="mine"] .track-module .track-page-nav .track-address,
+#workspace[data-tool="track"] .track-module .track-page-nav .track-address {
+  transform: translateX(-8px);
+}
+
 /* On long press, replace the site name with a compact action row below the icon. */
 #workspace[data-tool="navigation"] .navigation-grid > .navigation-site-card.navigation-long-pressed,
 #workspace[data-tool="navigation"] .navigation-grid > .navigation-site-card.navigation-actions-visible {
