@@ -22647,3 +22647,28 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
     margin: 0;
   }
 }
+
+
+/* Account pet frame and progress inherit the active theme. */
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar {
+  --account-tier: #ad7440;
+  display: grid;
+  flex: 0 0 64px;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--account-tier);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--account-tier) 10%, var(--panel));
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar.level-2 { --account-tier: #929ca7; }
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar.level-3 { --account-tier: #c69a28; }
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar.level-4 { --account-tier: #82aab3; }
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar.level-5 { --account-tier: #aa8d4c; }
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar.is-pet-hidden img { width: 36px; height: 36px; object-fit: contain; filter: none; }
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar:focus-visible { outline: 2px solid color-mix(in srgb, var(--account-tier) 45%, transparent); outline-offset: 3px; }
+@media (max-width: 600px) {
+  #workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar { flex-basis: 56px; }
+}

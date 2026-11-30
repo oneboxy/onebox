@@ -1,4 +1,4 @@
-/* Opt-in OneBox cloud data sync. OAuth tokens stay on this device. */
+/* Account-scoped OneBox cloud data sync. OAuth tokens stay on this device. */
 (() => {
   'use strict';
   const API = String(window.ONEBOX_CLOUD_API || window.ONEBOX_READER_SYNC_API || '').replace(/\/+$/, '');
@@ -29,7 +29,7 @@
     calculator: new Set(['onebox.calculator','onebox.dev-tools']),
     ticketWallet: new Set(['onebox.ticket-wallet','onebox.ticket-wallet-display-order','onebox.ticket-wallet-type-filter','onebox.ticket-wallet-memories','onebox.ticket-wallet-deleted']),
   };
-  const ACCOUNT_DATA_KEYS = new Set([...DATA_KEYS, CLOCKS_KEY, FILE_CLOCKS_KEY, FILE_DELETIONS_KEY, PENDING_KEYS_STORAGE, 'onebox.github-sync-selection']);
+  const ACCOUNT_DATA_KEYS = new Set([...DATA_KEYS, CLOCKS_KEY, FILE_CLOCKS_KEY, FILE_DELETIONS_KEY, PENDING_KEYS_STORAGE]);
   let sessionToken = '', sessionExpiresAt = 0, sessionGithubToken = '', syncTimer = 0, syncing = false, syncPromise = null, syncReady = false;
   let remoteApplyDepth = 0, accountSwitchChain = Promise.resolve(), observedAccountLogin = '';
   const pendingKeys = new Set(), pendingFiles = new Set(), pendingFileDeletes = new Map();
@@ -137,7 +137,7 @@
       request.onsuccess = () => {
         const current = request.result && typeof request.result === 'object' ? request.result : {}, values = { ...(current.values || {}) };
         ACCOUNT_DATA_KEYS.forEach((key) => delete values[key]);
-        ACCOUNT_DATA_KEYS.forEach((key) => { const value = localStorage.getItem(key); if (value !== null && (DATA_KEYS.has(key) || key === 'onebox.github-sync-selection')) values[key] = value; });
+        ACCOUNT_DATA_KEYS.forEach((key) => { const value = localStorage.getItem(key); if (value !== null && DATA_KEYS.has(key)) values[key] = value; });
         const auth = localStorage.getItem('onebox.github'); if (auth !== null) values['onebox.github'] = auth;
         store.put({ ...current, version: 1, savedAt: Date.now(), values }, 'app');
       };
@@ -263,10 +263,7 @@
   }
   function migrated() { return accountScopeMatches() && migratedKeys().some((key) => localStorage.getItem(key) === 'true'); }
   function markMigrated() { migratedKeys().forEach((key) => nativeSetItem.call(window.localStorage, key, 'true')); }
-  function syncSelection() {
-    try { const value = JSON.parse(localStorage.getItem('onebox.github-sync-selection') || '{}'); return value && typeof value === 'object' ? value : {}; } catch { return {}; }
-  }
-  function groupEnabled(group) { return syncSelection()[group] !== false; }
+  function groupEnabled(group) { return Object.prototype.hasOwnProperty.call(GROUPS, group); }
   function keyEnabled(key) { return Object.entries(GROUPS).some(([group, keys]) => keys.has(key) && groupEnabled(group)); }
   function selectedKeys() { return [...DATA_KEYS].filter(keyEnabled); }
   function cloudLibraryMetadata(value) {

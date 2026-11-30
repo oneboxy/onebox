@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1072';
+const APP_VERSION = '2.18.1073';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -603,9 +603,8 @@ function readOpenModePreference() {
   }
 }
 const GITHUB_CUSTOM_SYNC_DEFAULTS = Object.freeze({ settings: true, navigation: true, reading: true, messages: true, calendar: true, weather: true, translation: true, calculator: true, ticketWallet: true });
-function normalizeGithubSyncSelection(value) {
-  const source = value && typeof value === 'object' ? value : {};
-  return Object.fromEntries(Object.keys(GITHUB_CUSTOM_SYNC_DEFAULTS).map((key) => [key, source[key] !== false]));
+function normalizeGithubSyncSelection() {
+  return Object.fromEntries(Object.keys(GITHUB_CUSTOM_SYNC_DEFAULTS).map((key) => [key, true]));
 }
 function readGithubSyncSelection() { return normalizeGithubSyncSelection(parseStored(STORAGE.githubSyncSelection, GITHUB_CUSTOM_SYNC_DEFAULTS)); }
 function saveGithubSyncSelection() { saveStored(STORAGE.githubSyncSelection, state.githubSyncSelection); }
@@ -634,10 +633,8 @@ const GITHUB_SYNC_GROUP_FIELDS = Object.freeze({
 function githubSyncCustomGroupForStorageKey(key) {
   return Object.entries(GITHUB_CUSTOM_SYNC_STORAGE_KEYS).find(([, keys]) => keys.has(key))?.[0] || '';
 }
-function githubSyncCustomGroupEnabled(group, selection = state.githubSyncSelection) { return Boolean(group) && selection?.[group] !== false; }
-function githubSyncStorageKeyEnabled(key, selection = state.githubSyncSelection) {
-  return githubSyncCustomGroupEnabled(githubSyncCustomGroupForStorageKey(key), selection);
-}
+function githubSyncCustomGroupEnabled(group) { return Object.prototype.hasOwnProperty.call(GITHUB_CUSTOM_SYNC_DEFAULTS, group); }
+function githubSyncStorageKeyEnabled(key) { return githubSyncCustomGroupEnabled(githubSyncCustomGroupForStorageKey(key)); }
 let persistenceTimer = null;
 let persistentRecovery = null;
 let oneBoxDbPromise = null;
@@ -1020,11 +1017,11 @@ function normalizeDevTools(value) {
 }
 const initialDevTools = normalizeDevTools(storedDevTools);
 const PET_LEVELS = [
-  { level: 1, minPoints: 0, name: { zh: '初识陪伴', en: 'New companion' } },
-  { level: 2, minPoints: 30, name: { zh: '默契伙伴', en: 'Kindred friend' } },
-  { level: 3, minPoints: 100, name: { zh: '活力玩伴', en: 'Playful friend' } },
-  { level: 4, minPoints: 240, name: { zh: '贴心搭档', en: 'Trusted partner' } },
-  { level: 5, minPoints: 500, name: { zh: '闪耀伙伴', en: 'Shining partner' } },
+  { level: 1, minPoints: 0, name: { zh: '黄铜', en: 'Brass' } },
+  { level: 2, minPoints: 30, name: { zh: '白银', en: 'Silver' } },
+  { level: 3, minPoints: 100, name: { zh: '黄金', en: 'Gold' } },
+  { level: 4, minPoints: 240, name: { zh: '白金', en: 'Platinum' } },
+  { level: 5, minPoints: 500, name: { zh: '黑金', en: 'Black gold' } },
 ];
 const PET_OUTFITS = [
   { id: 'original', level: 1, glyph: '🧡', name: { zh: '暖橙围巾', en: 'Warm scarf' } },
@@ -6844,15 +6841,12 @@ function renderTicketWallet() {
 function renderAccountCloudSection() {
   const connected = Boolean(state.github.token && state.github.user);
   const sync = state.githubSync || { active: false, mode: '', progress: 0, message: '', error: '' };
-  const selection = normalizeGithubSyncSelection(state.githubSyncSelection);
   const waiting = Boolean(state.github.deviceCode);
   const agreementChecked = state.githubAgreementAccepted === true;
-  const scopes = [['settings', 'githubOptionSettings'], ['navigation', 'githubOptionNavigation'], ['reading', 'githubOptionReading'], ['messages', 'githubOptionMessages'], ['calendar', 'githubOptionCalendar'], ['weather', 'githubOptionWeather'], ['translation', 'githubOptionTranslation'], ['calculator', 'githubOptionCalculator'], ['ticketWallet', 'githubOptionTicketWallet']];
-  const syncOptions = '<details class="account-cloud-scopes"><summary>' + escapeHtml(t('githubCustomSync')) + '</summary><div class="account-cloud-scope-grid">' + scopes.map(([key, label]) => '<label><input type="checkbox" data-github-sync-option="' + key + '" ' + (selection[key] ? 'checked' : '') + '><span>' + escapeHtml(t(label)) + '</span></label>').join('') + '</div></details>';
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubBackup')) + '</button><button type="button" data-github-download ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubRestore')) + '</button></div>';
   const connectedStatus = '<div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(state.github.user) ? '' : ' is-fallback') + '">' + githubAvatarMarkup(state.github.user) + '</span><strong>GitHub · ' + escapeHtml(state.github.user.login || 'GitHub') + '</strong><span class="account-cloud-connected" aria-label="' + escapeHtml(t('githubConnected')) + '">✓</span><details class="account-cloud-more"><summary aria-label="' + escapeHtml(state.language === 'en' ? 'More account actions' : '更多账号操作') + '">···</summary><button type="button" data-github-logout ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button></details></div>';
   const disconnectedStatus = '<div class="account-cloud-status"><strong>GitHub</strong><span>' + escapeHtml(state.language === 'en' ? 'Not connected' : '未连接') + '</span></div><label class="account-cloud-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>' + (waiting ? '<div class="account-cloud-actions"><button type="button" disabled>' + escapeHtml(t('githubWaiting')) + '</button><button type="button" data-github-cancel>' + escapeHtml(t('githubCancel')) + '</button></div>' : '<button type="button" class="account-cloud-login" data-auth-provider="github" ' + (agreementChecked ? '' : 'disabled') + '>' + accountProviderIcon('github') + '<span>' + escapeHtml(t('githubLogin')) + '</span></button>') + (state.github.userCode ? '<div class="device-code"><strong>' + escapeHtml(state.github.userCode) + '</strong><a class="github-device-link" href="' + escapeHtml(state.github.verificationUriComplete || state.github.verificationUri || 'https://github.com/login/device') + '" target="_blank" rel="noreferrer">' + escapeHtml(t('openDevice')) + '</a></div>' : '') + (state.github.manualTokenOpen ? '<div class="github-manual-token"><label for="githubAccessToken">' + escapeHtml(t('githubAccessToken')) + '</label><input id="githubAccessToken" type="password" placeholder="github_pat_…" autocomplete="off"><button type="button" class="github-secondary-button" data-github-token>' + escapeHtml(t('githubUseToken')) + '</button></div>' : '');
-  const connectedContent = connectedStatus + syncActions + syncOptions;
+  const connectedContent = connectedStatus + syncActions;
   return '<section class="account-cloud-section" aria-label="GitHub"><div class="account-cloud-body">' + (connected ? connectedContent : disconnectedStatus) + (sync.active ? githubSyncProgressMarkup(sync) : '') + '</div></section>';
 }
 
@@ -6865,28 +6859,16 @@ function renderPetDialog(asPageContent = false) {
   const current = petCurrentLevel();
   const next = PET_LEVELS.find((item) => item.level > current.level);
   const progress = next ? Math.min(100, Math.max(0, ((profile.points - current.minPoints) / Math.max(1, next.minPoints - current.minPoints)) * 100)) : 100;
-  const outfit = petOutfitById(profile.activeOutfit);
-  const petImage = 'icons/mascot-fox-full.png?v=' + APP_VERSION;
-  const outfitCards = PET_OUTFITS.map((item) => {
-    const unlocked = petOutfitUnlocked(item);
-    const active = item.id === outfit.id;
-    const status = active ? petText('petOutfitWearing') : unlocked ? petText('petOutfitUse') : petText('petOutfitLocked', { level: item.level });
-    return '<button type="button" class="pet-outfit-card ' + (active ? 'is-active ' : '') + (!unlocked ? 'is-locked' : '') + '" data-pet-outfit="' + item.id + '" data-pet-level-reward="' + item.level + '" ' + (unlocked ? '' : 'disabled') + '><span class="pet-outfit-glyph">' + item.glyph + '</span><span class="pet-outfit-copy"><strong>' + escapeHtml(item.name[state.language] || item.name.zh) + '</strong><small>' + escapeHtml(status) + '</small></span></button>';
-  }).join('');
-  const interactionCards = PET_INTERACTIONS.map((item) => {
-    const unlocked = petInteractionUnlocked(item.id);
-    return '<span class="pet-unlock-chip ' + (unlocked ? 'is-unlocked' : 'is-locked') + '" data-pet-level-reward="' + item.level + '"><span>' + escapeHtml(item.name[state.language] || item.name.zh) + '</span><small>' + escapeHtml(unlocked ? petText('petUnlocked') : petText('petInteractionLocked', { level: item.level })) + '</small></span>';
-  }).join('');
+  const petImage = state.mascotVisible ? 'icons/mascot-fox-full.png?v=' + APP_VERSION : 'icons/onebox-brand-v317-64.png?v=' + APP_VERSION;
   const progressLabel = next ? petText('petNextLevel', { points: Math.max(0, next.minPoints - profile.points) }) : petText('petMaxLevel');
-  const unlockedSkills = PET_INTERACTIONS.filter((item) => petInteractionUnlocked(item.id)).length;
   const pointsRules = '<div class="pet-points-popover" data-pet-points-popover hidden role="tooltip"><p>' + escapeHtml(t('petEarnHint')) + '</p><div><span>' + escapeHtml(t('petArticlePoints')) + '</span><span>' + escapeHtml(t('petBookPoints')) + '</span><span>' + escapeHtml(t('petToolPoints')) + '</span></div></div>';
   const levelSlides = PET_LEVELS.map((item) => {
     const isCurrent = item.level === current.level;
     return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current' : '') + '" data-pet-level-slide="' + item.level + '" ' + (isCurrent ? 'aria-current="true"' : '') + ' aria-label="Lv.' + item.level + ' ' + escapeHtml(item.name[state.language] || item.name.zh) + '"><small>Lv.' + item.level + '</small><strong>' + escapeHtml(item.name[state.language] || item.name.zh) + '</strong></button>';
   }).join('');
-  const profileMarkup = '<section class="pet-profile-card"><div class="pet-profile-avatar"><img src="' + petImage + '" alt=""><span>' + outfit.glyph + '</span></div><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels' : '账号等级，可左右滑动查看') + '">' + levelSlides + '</div><section class="pet-progress-card"><div class="pet-progress-head"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: profile.points })) + '</button>' + pointsRules + '</span><span>' + escapeHtml(progressLabel) + '</span></div><div class="pet-progress-track"><i style="width:' + progress.toFixed(1) + '%"></i></div></section></div></section>';
-  const rewardsMarkup = '<details class="account-rewards-section"><summary><strong>' + escapeHtml(t('petLevelBenefits')) + '</strong><span>' + escapeHtml(outfit.name[state.language] || outfit.name.zh) + ' · ' + unlockedSkills + '/' + PET_INTERACTIONS.length + ' ' + escapeHtml(t('petInteractions')) + '</span></summary><div class="account-rewards-content"><section class="pet-outfits-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petOutfits')) + '</h3><small data-pet-level-linked-status></small></div><div class="pet-outfit-grid">' + outfitCards + '</div></section><section class="pet-unlocks-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petInteractions')) + '</h3><small data-pet-level-linked-status></small></div><div class="pet-unlock-list">' + interactionCards + '</div></section></div></details>';
-  dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body">' + profileMarkup + renderAccountCloudSection() + rewardsMarkup + '</div></div>';
+  const avatarMarkup = '<button type="button" class="pet-profile-avatar level-' + current.level + (state.mascotVisible ? '' : ' is-pet-hidden') + '" data-pet-visibility-toggle aria-label="' + escapeHtml(state.mascotVisible ? t('hideMascot') : t('showMascot')) + '" aria-pressed="' + String(state.mascotVisible) + '"><img src="' + petImage + '" alt="" aria-hidden="true"></button>';
+  const profileMarkup = '<section class="pet-profile-card">' + avatarMarkup + '<div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels' : '账号等级，可左右滑动查看') + '">' + levelSlides + '</div><section class="pet-progress-card"><div class="pet-progress-head"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: profile.points })) + '</button>' + pointsRules + '</span><span>' + escapeHtml(progressLabel) + '</span></div><div class="pet-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(progress) + '"><i style="width:' + progress.toFixed(1) + '%"></i></div></section></div></section>';
+  dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body">' + profileMarkup + renderAccountCloudSection() + '</div></div>';
   if (asPageContent) {
     const content = dialog.querySelector('.pet-dialog-body')?.innerHTML || '';
     dialog.hidden = true; dialog.innerHTML = ''; state.petDialogOpen = false;
@@ -12375,7 +12357,6 @@ function syncLibraryMetadata() {
   });
 }
 function syncPayload(readerFiles = null, library = syncLibraryMetadata(), ticketWalletFiles = null) {
-  const selection = normalizeGithubSyncSelection(state.githubSyncSelection);
   const enabled = (group) => selection[group] === true;
   return {
     schema: 2, app: 'OneBox', version: APP_VERSION, savedAt: new Date().toISOString(), storage: syncStorageSnapshot(selection),
@@ -12686,6 +12667,7 @@ async function hydrateGithubUser() {
     if (state.github.token !== requestedToken) return;
     state.github.user = { ...state.github.user, ...user };
     saveGithub(true);
+    enableAutomaticAccountSync();
     queueReaderCloudSync(500);
     if (previousLogin !== user.login) {
       bindPetProfileToCurrentUser();
@@ -13606,7 +13588,7 @@ async function pollGithubLogin() {
         const user = await userResponse.json();
         await window.OneBoxCloudSync?.switchAccount?.(user.login);
         state.github.token = data.access_token; state.github.refreshToken = data.refresh_token || ''; state.github.tokenExpiresAt = Number(data.expires_in) ? Date.now() + Number(data.expires_in) * 1000 : 0; state.github.refreshTokenExpiresAt = Number(data.refresh_token_expires_in) ? Date.now() + Number(data.refresh_token_expires_in) * 1000 : 0; state.github.deviceCode = ''; state.github.verificationUriComplete = '';
-        state.github.user = user; saveGithub(true); renderGithubDialog(); queueReaderCloudSync(500);
+        state.github.user = user; saveGithub(true); enableAutomaticAccountSync(); renderGithubDialog(); queueReaderCloudSync(500);
         toast(state.language === 'en' ? 'GitHub connected' : 'GitHub 已连接'); return;
       }
       if (data.error === 'slow_down') state.github.interval = Math.max(state.github.interval + 5, Number(data.interval || 0));
@@ -13636,7 +13618,7 @@ async function githubUseAccessToken() {
     state.github.refreshToken = ''; state.github.tokenExpiresAt = 0; state.github.refreshTokenExpiresAt = 0;
     state.github.user = data;
     state.github.manualTokenOpen = false;
-    saveGithub(true); renderGithubDialog();
+    saveGithub(true); enableAutomaticAccountSync(); renderGithubDialog();
     queueReaderCloudSync(500);
     toast(t('githubTokenConnected'));
   } catch (error) {
@@ -14125,6 +14107,11 @@ function githubAutoSyncAccountKey() {
   const login = String(state.github.user?.login || '').trim().toLowerCase();
   return login ? 'onebox.github-auto-sync:' + login : '';
 }
+function enableAutomaticAccountSync() {
+  if (!state.github.token || !state.github.user?.login) return;
+  window.OneBoxCloudSync?.enable?.(true);
+  window.OneBoxGithubAutoSync?.setEnabled?.(true);
+}
 function githubAutoSyncEnabled() {
   const key = githubAutoSyncAccountKey();
   return Boolean(key && localStorage.getItem(key) === 'true');
@@ -14279,12 +14266,11 @@ function renderGithubDialog(asPageContent = false) {
   const uploadIcon = '<svg viewBox="0 0 24 24"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
   const downloadIcon = '<svg viewBox="0 0 24 24"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
   const logoutIcon = '<svg viewBox="0 0 24 24"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10"/><path d="M13 8l4 4-4 4M8 12h9"/></svg>';
-  const customSync = connected ? '<section class="github-custom-sync"><div class="github-sync-options">' + [['settings', 'githubOptionSettings'], ['navigation', 'githubOptionNavigation'], ['reading', 'githubOptionReading'], ['messages', 'githubOptionMessages'], ['calendar', 'githubOptionCalendar'], ['weather', 'githubOptionWeather'], ['translation', 'githubOptionTranslation'], ['calculator', 'githubOptionCalculator'], ['ticketWallet', 'githubOptionTicketWallet']].map(([key, label]) => '<label class="github-sync-option setting-toggle"><input type="checkbox" data-github-sync-option="' + key + '" ' + (selection[key] ? 'checked' : '') + '><span>' + t(label) + '</span></label>').join('') + '</div></section>' : '';
   const syncProgress = syncing ? githubSyncProgressMarkup(sync) : '';
   const actions = connected
     ? '<div class="github-action-grid">' + actionButton('upload', t('githubBackup'), uploadIcon, true) + actionButton('download', t('githubRestore'), downloadIcon) + actionButton('logout', t('githubLogout'), logoutIcon) + '</div>'
     : '';
-  dialog.innerHTML = '<div class="dialog-card github-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head github-dialog-head"><div class="github-dialog-title"><h2>' + t('oneboxAccountTitle') + '</h2></div><button class="icon-btn small github-dialog-close" data-close-github aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="github-dialog-body"><section class="github-status-section">' + account + '</section>' + code + manualToken + customSync + syncProgress + '</div>' + (actions ? '<section class="github-actions">' + actions + '</section>' : '') + '</div>';
+  dialog.innerHTML = '<div class="dialog-card github-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head github-dialog-head"><div class="github-dialog-title"><h2>' + t('oneboxAccountTitle') + '</h2></div><button class="icon-btn small github-dialog-close" data-close-github aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="github-dialog-body"><section class="github-status-section">' + account + '</section>' + code + manualToken + syncProgress + '</div>' + (actions ? '<section class="github-actions">' + actions + '</section>' : '') + '</div>';
   if (asPageContent) {
     const content = (dialog.querySelector('.github-dialog-body')?.outerHTML || '') + (dialog.querySelector('.github-actions')?.outerHTML || '');
     dialog.hidden = true; dialog.innerHTML = ''; state.githubDialogOpen = false;
@@ -17893,15 +17879,6 @@ $('#workspace').addEventListener('change', (event) => {
     render();
     return;
   }
-  const option = event.target.closest('[data-github-sync-option]');
-  if (option) {
-    state.githubSyncSelection = normalizeGithubSyncSelection({ ...state.githubSyncSelection, [option.dataset.githubSyncOption]: option.checked });
-    saveGithubSyncSelection();
-    if (option.dataset.githubSyncOption === 'reading') queueReaderCloudSync(200);
-    window.OneBoxCloudSync?.selectionChanged?.();
-    queueGithubAutoSync(500, false);
-    return;
-  }
   const autoSyncToggle = event.target.closest('[data-github-auto-sync]');
   if (autoSyncToggle) window.OneBoxGithubAutoSync?.setEnabled(autoSyncToggle.checked);
 });
@@ -17965,17 +17942,6 @@ $('#githubDialog').addEventListener('change', (event) => {
     localStorage.setItem(STORAGE.githubAgreement, String(state.githubAgreementAccepted));
     $$('#githubDialog [data-auth-provider]').forEach((login) => { login.disabled = !state.githubAgreementAccepted; });
   }
-  const option = event.target.closest('[data-github-sync-option]');
-  if (option) {
-    state.githubSyncSelection = normalizeGithubSyncSelection({ ...state.githubSyncSelection, [option.dataset.githubSyncOption]: option.checked });
-    saveGithubSyncSelection();
-    const selectedCount = $$('#githubDialog [data-github-sync-option]').filter((item) => item.checked).length;
-    const countNode = $('#githubDialog .github-sync-selected-count');
-    if (countNode) countNode.textContent = selectedCount + ' / 9';
-    if (option.dataset.githubSyncOption === 'reading') queueReaderCloudSync(200);
-    window.OneBoxCloudSync?.selectionChanged?.();
-    queueGithubAutoSync(500, false);
-  }
   const autoSyncToggle = event.target.closest('[data-github-auto-sync]');
   if (autoSyncToggle) window.OneBoxGithubAutoSync?.setEnabled(autoSyncToggle.checked);
 });
@@ -17986,6 +17952,13 @@ $('#notificationPanel').addEventListener('click', (event) => {
   if (event.target.closest('[data-mark-notifications-read]')) { state.notifications.forEach((item) => { item.read = true; }); saveNotifications(); renderNotifications(); updateNotificationBadge(); }
 });
 document.addEventListener('click', (event) => {
+  const visibilityToggle = event.target.closest('[data-pet-visibility-toggle]');
+  if (visibilityToggle) {
+    state.mascotVisible = !state.mascotVisible;
+    saveMascotVisibility(); syncMascotVisibility();
+    if (state.section === 'mine' && state.minePage === 'pet') render(); else renderPetDialog();
+    return;
+  }
   const levelSlide = event.target.closest('[data-pet-level-slide]');
   if (levelSlide) {
     levelSlide.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
