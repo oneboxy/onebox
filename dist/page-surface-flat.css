@@ -3795,3 +3795,50 @@ main:has(#workspace[data-tool="mine"]) {
     color: var(--muted) !important;
   }
 }
+
+/* Account and Journey now combine identity and travel views on the Mine surface. */
+#workspace[data-tool="mine"] .account-cloud-section {
+  grid-column: 1 / -1;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.account-cloud-body { display: grid; gap: 10px; }
+.account-cloud-status { display: flex; min-width: 0; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
+.account-cloud-status strong { color: var(--ink); font-weight: 600; }
+.account-cloud-status .github-avatar { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; overflow: hidden; border-radius: 50%; background: var(--panel-2); color: var(--muted); }
+.account-cloud-status .github-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account-cloud-connected { margin-left: auto; color: var(--primary); font-weight: 700; }
+.account-cloud-agreement { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.account-cloud-agreement input,
+.account-cloud-scope-grid input { accent-color: var(--primary); }
+.account-cloud-agreement .github-agreement-link { padding: 0; border: 0; background: transparent; color: var(--primary); font: inherit; cursor: pointer; }
+.account-cloud-login { display: inline-flex; width: fit-content; min-height: 38px; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.account-cloud-login:disabled { opacity: .48; cursor: not-allowed; }
+.account-cloud-login .account-provider-icon { width: 18px; height: 18px; }
+.account-cloud-login .account-provider-icon svg { width: 100%; height: 100%; fill: currentColor; }
+.account-cloud-scopes { color: var(--muted); font-size: 12px; }
+.account-cloud-scopes summary { width: fit-content; cursor: pointer; }
+.account-cloud-scope-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 0 2px; }
+.account-cloud-scope-grid label { display: flex; min-width: 0; align-items: center; gap: 5px; color: var(--ink); font-size: 11px; }
+.account-cloud-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.account-cloud-actions button { min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.account-cloud-actions .account-cloud-logout { color: var(--muted); }
+.account-cloud-actions button:disabled { opacity: .55; }
+.account-cloud-section .github-sync-progress { margin: 0; }
+#workspace[data-tool="mine"] .journey-track-subpage { width: min(680px, 100%); }
+#workspace[data-tool="mine"] .journey-track-head-card { margin-bottom: 8px; }
+#workspace[data-tool="mine"] .journey-tabs { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 2px; margin: 8px 10px 0; padding: 3px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-2); }
+#workspace[data-tool="mine"] .journey-tabs button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 5px; padding: 6px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; }
+#workspace[data-tool="mine"] .journey-tabs button.active { background: var(--panel); color: var(--ink); }
+#workspace[data-tool="mine"] .journey-tabs .ticket-wallet-view-icon { width: 15px; height: 15px; flex-basis: 15px; }
+#workspace[data-tool="mine"] .journey-tabs .ticket-wallet-view-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#workspace[data-tool="mine"] .journey-track-content .track-page-nav { display: none; }
+#workspace[data-tool="mine"] .journey-track-content .track-module { width: 100%; max-width: none; margin: 0; padding: 0; }
+#workspace[data-tool="mine"] .journey-track-content .track-dialog-card { width: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#workspace[data-tool="mine"] .journey-track-content .track-page-head { min-height: 42px; padding: 4px 10px; }
+@media (max-width: 600px) {
+  .account-cloud-scope-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #workspace[data-tool="mine"] .journey-tabs { width: calc(100% - 20px); }
+  #workspace[data-tool="mine"] .journey-tabs button { flex: 1 1 0; padding-inline: 6px; }
+}

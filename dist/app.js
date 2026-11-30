@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1069';
+const APP_VERSION = '2.18.1070';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -826,7 +826,7 @@ const DICT = {
     commute: '出行', sport: '运动', clothing: '穿衣', sunscreen: '防晒', hiking: '爬山', windAdvice: '风力建议', windLevel: '风力', elevation: '海拔',
     addCard: '添加', noResults: '没有找到匹配地点，请换个关键词。',
     home: '首页', tools: '工具', navigation: '导航', messages: '消息', mine: '我的', quickTools: '常用工具', openSettings: '打开设置', noMessages: '还没有消息。', homeTabs: '首页', homeTabsSelected: '已选择 {count} 项', homeSourceManage: '首页配置', homeSourceManageHint: '选择要显示在首页导航中的来源', homeSourceAdd: '添加', homeSourceRemove: '移除', homeSourceEmpty: '暂时没有其他来源',
-    ticketWallet: '卡包', ticketWalletDescription: '记忆都收进卡包', ticketWalletTickets: '票据', ticketWalletJourneys: '旅迹', ticketWalletAdd: '手动添加', ticketWalletAddTicket: '添加票据', ticketWalletAddShort: '添加', ticketWalletImport: '导入票据', ticketWalletImportImage: '导入截图 / 扫描件', ticketWalletImportJson: '导入票据数据', ticketWalletEmpty: '把第一张票放进来，旅程会从这里开始。', ticketWalletCount: '票据', ticketWalletUpcoming: '待出行', ticketWalletJourneyCount: '旅迹', ticketWalletEditor: '票据详情', ticketWalletSave: '保存票据', ticketWalletCancel: '取消', ticketWalletType: '票种', ticketWalletTrain: '火车票', ticketWalletFlight: '机票', ticketWalletFerry: '船票', ticketWalletOther: '其他票据', ticketWalletTitle: '票据名称', ticketWalletCarrier: '承运方', ticketWalletFrom: '出发地', ticketWalletTo: '目的地', ticketWalletDepart: '出发时间', ticketWalletArrive: '到达时间', ticketWalletTicketNo: '票号 / 订单号', ticketWalletTrainNo: '车次', ticketWalletSerial: '票号', ticketWalletPrice: '票价', ticketWalletSeatClass: '席别', ticketWalletPassengerInfo: '乘客信息', ticketWalletPassengerName: '乘车人姓名', ticketWalletPassengerId: '证件号码', ticketWalletCode: '票据编码', ticketWalletSeat: '座位 / 舱位', ticketWalletPassenger: '乘客', ticketWalletJourney: '旅迹名称', ticketWalletNotes: '备注', ticketWalletOriginal: '原始票据', ticketWalletRecognizeAgain: '重新识别', ticketWalletEdit: '编辑', ticketWalletDelete: '删除', ticketWalletDeleteConfirm: '确定删除这张票据吗？', ticketWalletMemory: '旅行回忆', ticketWalletAddMemory: '添加回忆', ticketWalletEditMemory: '编辑回忆', ticketWalletMemoryTitle: '回忆标题', ticketWalletMemoryDescription: '写下这段旅程', ticketWalletMemorySave: '保存回忆', ticketWalletShare: '分享旅迹', ticketWalletApple: '导入 Apple 钱包', ticketWalletAppleHint: '普通截图不能直接导入 Apple 钱包；需要有效的 .pkpass 票券。', ticketWalletNoJourney: '还没有可展示的旅迹。', ticketWalletSourceReady: '已保留原图', ticketWalletSourceMissing: '原图未加载', ticketWalletAdded: '票据已加入卡包', ticketWalletSaved: '票据已保存', ticketWalletDeleted: '票据已删除', ticketWalletMemorySaved: '回忆已保存', ticketWalletNeedRoute: '请至少填写出发地和目的地', ticketWalletAppleDownloaded: '原始 Apple 票券已下载',
+    ticketWallet: '旅记', ticketWalletDescription: '票据与旅程记录', ticketWalletTickets: '票据', ticketWalletJourneys: '旅迹', journeyTrack: '轨迹', journey: '旅记', version: '版本', about: '关于', ticketWalletAdd: '手动添加', ticketWalletAddTicket: '添加票据', ticketWalletAddShort: '添加', ticketWalletImport: '导入票据', ticketWalletImportImage: '导入截图 / 扫描件', ticketWalletImportJson: '导入票据数据', ticketWalletEmpty: '把第一张票放进来，旅程会从这里开始。', ticketWalletCount: '票据', ticketWalletUpcoming: '待出行', ticketWalletJourneyCount: '旅迹', ticketWalletEditor: '票据详情', ticketWalletSave: '保存票据', ticketWalletCancel: '取消', ticketWalletType: '票种', ticketWalletTrain: '火车票', ticketWalletFlight: '机票', ticketWalletFerry: '船票', ticketWalletOther: '其他票据', ticketWalletTitle: '票据名称', ticketWalletCarrier: '承运方', ticketWalletFrom: '出发地', ticketWalletTo: '目的地', ticketWalletDepart: '出发时间', ticketWalletArrive: '到达时间', ticketWalletTicketNo: '票号 / 订单号', ticketWalletTrainNo: '车次', ticketWalletSerial: '票号', ticketWalletPrice: '票价', ticketWalletSeatClass: '席别', ticketWalletPassengerInfo: '乘客信息', ticketWalletPassengerName: '乘车人姓名', ticketWalletPassengerId: '证件号码', ticketWalletCode: '票据编码', ticketWalletSeat: '座位 / 舱位', ticketWalletPassenger: '乘客', ticketWalletJourney: '旅迹名称', ticketWalletNotes: '备注', ticketWalletOriginal: '原始票据', ticketWalletRecognizeAgain: '重新识别', ticketWalletEdit: '编辑', ticketWalletDelete: '删除', ticketWalletDeleteConfirm: '确定删除这张票据吗？', ticketWalletMemory: '旅行回忆', ticketWalletAddMemory: '添加回忆', ticketWalletEditMemory: '编辑回忆', ticketWalletMemoryTitle: '回忆标题', ticketWalletMemoryDescription: '写下这段旅程', ticketWalletMemorySave: '保存回忆', ticketWalletShare: '分享旅迹', ticketWalletApple: '导入 Apple 钱包', ticketWalletAppleHint: '普通截图不能直接导入 Apple 钱包；需要有效的 .pkpass 票券。', ticketWalletNoJourney: '还没有可展示的旅迹。', ticketWalletSourceReady: '已保留原图', ticketWalletSourceMissing: '原图未加载', ticketWalletAdded: '票据已加入卡包', ticketWalletSaved: '票据已保存', ticketWalletDeleted: '票据已删除', ticketWalletMemorySaved: '回忆已保存', ticketWalletNeedRoute: '请至少填写出发地和目的地', ticketWalletAppleDownloaded: '原始 Apple 票券已下载',
     navigationTitle: '网站导航', navigationHint: '点击卡片显示操作，长按可以拖动排序或聚合文件夹。', navigationToolbarHint: '长按编辑 · 拖动聚合', navigationAdd: '添加网站', navigationEmpty: '还没有网站，先添加一个常用网址吧。', navigationUrl: '网站地址', navigationUrlPlaceholder: '粘贴或输入网址', navigationName: '网站名称', navigationNamePlaceholder: '可选，默认使用网站名称', navigationIcon: '网站图标', navigationIconHint: '输入网址后自动获取', navigationSave: '保存网站', navigationEdit: '编辑网站', navigationEditSave: '保存修改', navigationActionEdit: '编辑', navigationActionDelete: '删除', navigationActionCancel: '取消', navigationFolderEdit: '编辑文件夹', navigationNameShort: '名称', navigationSaveShort: '保存', navigationFolderAddShort: '添加', navigationFolderDeleteShort: '解散', navigationAddToFolder: '添加到文件夹', navigationFolder: '文件夹', navigationFolderName: '文件夹名称', navigationFolderPlaceholder: '例如：工作、阅读', navigationCreateFolder: '新建文件夹', navigationSaveFolder: '保存文件夹', navigationFolderAdd: '添加网站', navigationFolderDelete: '解散文件夹', navigationFolderDeleteConfirm: '解散文件夹后，里面的网站会保留在导航中，确定解散文件夹吗？', navigationFolderDissolved: '文件夹已解散', navigationFolderEmpty: '文件夹还是空的，添加几个网站吧。', navigationRemove: '删除', navigationOpen: '打开网站', navigationSettings: '导航设置', navigationOpenModeHint: '网站打开方式', navigationOpenModeCurrent: '当前页', navigationOpenModeNewTab: '新标签页', navigationAlreadyExists: '这个网站已经添加过了', navigationInvalidUrl: '请输入有效的 http 或 https 地址', navigationDropHint: '松开后聚合为文件夹', navigationFolderCreated: '文件夹已创建', navigationAdded: '网站已添加', navigationDeleted: '网站已删除', navigationMoved: '网站已移入文件夹', navigationOrderSaved: '导航顺序已保存', navigationSiteCount: '{count} 个网站',
     feedArticleFeedback: '文章评价', feedLike: '喜欢', feedDislike: '不喜欢', feedFootprintRead: '看过', feedFootprintLike: '喜欢', feedFootprintDislike: '不喜欢', feedFootprintEmptyRead: '还没有看过文章。', feedFootprintEmptyLike: '还没有喜欢的文章。', feedFootprintEmptyDislike: '还没有标记不喜欢的文章。',
     allFeeds: '全部', feedRefresh: '刷新', feedLoading: '正在加载信息流…', feedEmpty: '暂时没有可显示的内容。', feedUpdated: '更新于', feedLastRefresh: '上次成功刷新', feedNewItems: '刷新后新增', feedShowNew: '只看新增', feedShowAll: '显示全部', feedTabNew: '新增', feedOpen: '打开原文', feedPartial: '部分订阅源暂时不可用', feedProxyHint: 'RSS 每来源保留 120 条或 7 天；足迹记录保存在本机，开启 OneBox 云端同步后可跨设备同步。', feedLoadMore: '查看更早内容', feedTabPrevious: '查看前面的首页 Tab', feedTabNext: '查看后面的首页 Tab',
@@ -873,7 +873,7 @@ const DICT = {
     commute: 'Travel', sport: 'Sport', clothing: 'Clothing', sunscreen: 'Sun care', hiking: 'Hiking', windAdvice: 'Wind advice', windLevel: 'Wind', elevation: 'Elevation',
     addCard: 'Add', noResults: 'No matching place. Try another query.',
     home: 'Home', tools: 'Tools', navigation: 'Navigation', messages: 'Messages', mine: 'Me', quickTools: 'Quick tools', openSettings: 'Open settings', noMessages: 'No messages yet.', homeTabs: 'Home', homeTabsSelected: '{count} selected',
-    ticketWallet: 'Wallet', ticketWalletDescription: 'Keep travel, movie and admission tickets plus dining records together.', ticketWalletTickets: 'Tickets', ticketWalletJourneys: 'Journeys', ticketWalletAdd: 'Add manually', ticketWalletAddTicket: 'Add ticket', ticketWalletAddShort: 'Add', ticketWalletImport: 'Import ticket', ticketWalletImportImage: 'Import image', ticketWalletImportJson: 'Import ticket data', ticketWalletEmpty: 'Add your first ticket and start a journey.', ticketWalletCount: 'Tickets', ticketWalletUpcoming: 'Upcoming', ticketWalletJourneyCount: 'Journeys', ticketWalletEditor: 'Ticket details', ticketWalletSave: 'Save ticket', ticketWalletCancel: 'Cancel', ticketWalletType: 'Type', ticketWalletTrain: 'Train', ticketWalletFlight: 'Flight', ticketWalletFerry: 'Ferry', ticketWalletOther: 'Other', ticketWalletTitle: 'Ticket name', ticketWalletCarrier: 'Carrier', ticketWalletFrom: 'From', ticketWalletTo: 'To', ticketWalletDepart: 'Departure', ticketWalletArrive: 'Arrival', ticketWalletTicketNo: 'Ticket / order no.', ticketWalletTrainNo: 'Train no.', ticketWalletSerial: 'Ticket serial', ticketWalletPrice: 'Fare', ticketWalletSeatClass: 'Seat class', ticketWalletPassengerInfo: 'Passenger details', ticketWalletPassengerName: 'Passenger name', ticketWalletPassengerId: 'Document number', ticketWalletCode: 'Ticket code', ticketWalletSeat: 'Seat / cabin', ticketWalletPassenger: 'Passenger', ticketWalletJourney: 'Journey name', ticketWalletNotes: 'Notes', ticketWalletOriginal: 'Original ticket', ticketWalletRecognizeAgain: 'Recognize again', ticketWalletEdit: 'Edit', ticketWalletDelete: 'Delete', ticketWalletDeleteConfirm: 'Delete this ticket?', ticketWalletMemory: 'Travel memory', ticketWalletAddMemory: 'Add memory', ticketWalletEditMemory: 'Edit memory', ticketWalletMemoryTitle: 'Memory title', ticketWalletMemoryDescription: 'Write about this journey', ticketWalletMemorySave: 'Save memory', ticketWalletShare: 'Share journey', ticketWalletApple: 'Add to Apple Wallet', ticketWalletAppleHint: 'An image cannot be added directly to Apple Wallet; a valid signed .pkpass file is required.', ticketWalletNoJourney: 'No journeys yet.', ticketWalletSourceReady: 'Original kept', ticketWalletSourceMissing: 'Original unavailable', ticketWalletAdded: 'Ticket added', ticketWalletSaved: 'Ticket saved', ticketWalletDeleted: 'Ticket deleted', ticketWalletMemorySaved: 'Memory saved', ticketWalletNeedRoute: 'Add a departure and destination first', ticketWalletAppleDownloaded: 'Original Apple pass downloaded',
+    ticketWallet: 'Journal', ticketWalletDescription: 'Tickets and journey records', ticketWalletTickets: 'Tickets', ticketWalletJourneys: 'Journeys', journeyTrack: 'Track', journey: 'Journal', version: 'Version', about: 'About', ticketWalletAdd: 'Add manually', ticketWalletAddTicket: 'Add ticket', ticketWalletAddShort: 'Add', ticketWalletImport: 'Import ticket', ticketWalletImportImage: 'Import image', ticketWalletImportJson: 'Import ticket data', ticketWalletEmpty: 'Add your first ticket and start a journey.', ticketWalletCount: 'Tickets', ticketWalletUpcoming: 'Upcoming', ticketWalletJourneyCount: 'Journeys', ticketWalletEditor: 'Ticket details', ticketWalletSave: 'Save ticket', ticketWalletCancel: 'Cancel', ticketWalletType: 'Type', ticketWalletTrain: 'Train', ticketWalletFlight: 'Flight', ticketWalletFerry: 'Ferry', ticketWalletOther: 'Other', ticketWalletTitle: 'Ticket name', ticketWalletCarrier: 'Carrier', ticketWalletFrom: 'From', ticketWalletTo: 'To', ticketWalletDepart: 'Departure', ticketWalletArrive: 'Arrival', ticketWalletTicketNo: 'Ticket / order no.', ticketWalletTrainNo: 'Train no.', ticketWalletSerial: 'Ticket serial', ticketWalletPrice: 'Fare', ticketWalletSeatClass: 'Seat class', ticketWalletPassengerInfo: 'Passenger details', ticketWalletPassengerName: 'Passenger name', ticketWalletPassengerId: 'Document number', ticketWalletCode: 'Ticket code', ticketWalletSeat: 'Seat / cabin', ticketWalletPassenger: 'Passenger', ticketWalletJourney: 'Journey name', ticketWalletNotes: 'Notes', ticketWalletOriginal: 'Original ticket', ticketWalletRecognizeAgain: 'Recognize again', ticketWalletEdit: 'Edit', ticketWalletDelete: 'Delete', ticketWalletDeleteConfirm: 'Delete this ticket?', ticketWalletMemory: 'Travel memory', ticketWalletAddMemory: 'Add memory', ticketWalletEditMemory: 'Edit memory', ticketWalletMemoryTitle: 'Memory title', ticketWalletMemoryDescription: 'Write about this journey', ticketWalletMemorySave: 'Save memory', ticketWalletShare: 'Share journey', ticketWalletApple: 'Add to Apple Wallet', ticketWalletAppleHint: 'An image cannot be added directly to Apple Wallet; a valid signed .pkpass file is required.', ticketWalletNoJourney: 'No journeys yet.', ticketWalletSourceReady: 'Original kept', ticketWalletSourceMissing: 'Original unavailable', ticketWalletAdded: 'Ticket added', ticketWalletSaved: 'Ticket saved', ticketWalletDeleted: 'Ticket deleted', ticketWalletMemorySaved: 'Memory saved', ticketWalletNeedRoute: 'Add a departure and destination first', ticketWalletAppleDownloaded: 'Original Apple pass downloaded',
     navigationTitle: 'Web navigation', navigationHint: 'Tap a card for actions; long-press to reorder or create a folder.', navigationToolbarHint: 'Long-press to edit · drag to group', navigationAdd: 'Add website', navigationEmpty: 'No websites yet. Add a favorite site to get started.', navigationUrl: 'Website URL', navigationUrlPlaceholder: 'https://example.com', navigationName: 'Website name', navigationNamePlaceholder: 'Optional; defaults to the site name', navigationIcon: 'Website icon', navigationIconHint: 'Fetched automatically from the URL', navigationSave: 'Save website', navigationAddToFolder: 'Add to folder', navigationEdit: 'Edit website', navigationEditSave: 'Save changes', navigationActionEdit: 'Edit', navigationActionDelete: 'Delete', navigationActionCancel: 'Cancel', navigationFolderEdit: 'Edit folder', navigationNameShort: 'Name', navigationSaveShort: 'Save', navigationFolderAddShort: 'Add', navigationFolderDeleteShort: 'Dissolve', navigationFolder: 'Folder', navigationFolderName: 'Folder name', navigationFolderPlaceholder: 'For example: Work, Reading', navigationCreateFolder: 'New folder', navigationSaveFolder: 'Save folder', navigationFolderAdd: 'Add website', navigationFolderDelete: 'Dissolve folder', navigationFolderDeleteConfirm: 'Dissolving the folder will keep its websites in navigation. Continue?', navigationFolderDissolved: 'Folder dissolved', navigationFolderEmpty: 'This folder is empty. Add some websites.', navigationRemove: 'Delete', navigationOpen: 'Open website', navigationSettings: 'Navigation settings', navigationOpenModeHint: 'Open websites in', navigationOpenModeCurrent: 'Current page', navigationOpenModeNewTab: 'New tab', navigationAlreadyExists: 'This website has already been added', navigationInvalidUrl: 'Enter a valid http or https URL', navigationDropHint: 'Release to create a folder', navigationFolderCreated: 'Folder created', navigationAdded: 'Website added', navigationDeleted: 'Website deleted', navigationMoved: 'Website moved into folder', navigationOrderSaved: 'Navigation order saved', navigationSiteCount: '{count} sites',
     feedArticleFeedback: 'Article feedback', feedLike: 'Like', feedDislike: 'Dislike', feedFootprintRead: 'Seen', feedFootprintLike: 'Liked', feedFootprintDislike: 'Disliked', feedFootprintEmptyRead: 'No articles viewed yet.', feedFootprintEmptyLike: 'No liked articles yet.', feedFootprintEmptyDislike: 'No disliked articles yet.',
     allFeeds: 'All', feedRefresh: 'Refresh', feedLoading: 'Loading feeds…', feedEmpty: 'No items to show yet.', feedUpdated: 'Updated', feedLastRefresh: 'Last successful refresh', feedNewItems: 'New since refresh', feedShowNew: 'Only new', feedShowAll: 'Show all', feedTabNew: 'new', feedOpen: 'Open original', feedPartial: 'Some feeds are temporarily unavailable', feedProxyHint: 'RSS keeps up to 120 items or 7 days per source. Footprints stay on this device and sync across devices after OneBox cloud sync is enabled.', feedLoadMore: 'Show older items', feedTabPrevious: 'Show previous home tabs', feedTabNext: 'Show more home tabs',
@@ -1834,7 +1834,7 @@ const initialWeatherCards = (Array.isArray(rawWeatherCards) && rawWeatherCards.l
   isCurrentLocation: Boolean(item.isCurrentLocation || item.name === '当前位置' || item.name === 'Current location'),
 })).filter((item, index, cards) => !item.isCurrentLocation || cards.findIndex((candidate) => candidate.isCurrentLocation) === index);
 const initialHash = location.hash.slice(1);
-const initialTicketWalletOpen = initialHash === 'ticket-wallet';
+const initialTicketWalletOpen = initialHash === 'ticket-wallet' || initialHash === 'journey';
 const initialToolHash = initialHash === 'navigation' && storedNavigationLocation === 'tools' ? 'navigation' : initialHash === 'convert' ? 'translate' : initialHash;
 const initialTool = Object.keys(TOOL_DEFS).includes(initialToolHash) ? initialToolHash : initialToolOrder.includes(storedToolActive) ? storedToolActive : initialToolOrder[0] || 'calculator';
 const initialSection = initialTicketWalletOpen ? 'mine' : initialHash === 'navigation' && storedNavigationLocation === 'tools' ? 'tools' : ['home', 'navigation', 'messages', 'mine'].includes(initialHash) ? initialHash : Object.keys(TOOL_DEFS).includes(initialToolHash) ? 'tools' : 'home';
@@ -1879,7 +1879,7 @@ const state = {
   ticketWallet: storedTicketWallet, ticketWalletMemories: storedTicketMemories,
   homeFeedRead: storedHomeFeedRead && typeof storedHomeFeedRead === 'object' ? storedHomeFeedRead : {},
   homeFeedActivity: storedHomeFeedActivity && typeof storedHomeFeedActivity === 'object' ? storedHomeFeedActivity : {},
-  notifications: parseStored(STORAGE.notifications, []), notificationOpen: false, settingsOpen: false, settingsPageOpen: false, minePage: '', githubDialogOpen: false, recentReadingOpen: false,
+  notifications: parseStored(STORAGE.notifications, []), notificationOpen: false, settingsOpen: false, settingsPageOpen: false, minePage: initialTicketWalletOpen ? 'journey' : '', minePageReturn: '', githubDialogOpen: false, recentReadingOpen: false,
   notificationPreference: storedNotificationPreference === 'deny' ? 'deny' : 'allow',
   topDisplay: { theme: storedTopDisplay.theme !== false, language: storedTopDisplay.language !== false, messages: storedTopDisplay.messages !== false },
   footprint: storedFootprint,
@@ -2095,7 +2095,7 @@ const sectionIcon = (item, active) => active ? item.activeIcon : item.icon;
 function cloudModuleEnabled(key) { return window.OneBoxCloudConfig?.modules?.[key] !== false; }
 function toolModuleKey(id) { return ({ dev: 'developer', convert: 'conversion', translate: 'translation' })[id] || id; }
 function currentRouteModule() {
-  if (state.section === 'mine') return state.ticketWalletOpen ? 'ticket-wallet' : 'settings';
+  if (state.section === 'mine') return state.ticketWalletOpen || state.minePage === 'journey' ? 'ticket-wallet' : 'settings';
   if (state.section === 'navigation') return 'navigation';
   if (state.section === 'messages') return 'messages';
   if (state.section === 'home') return 'home';
@@ -4843,25 +4843,19 @@ function renderMessages() {
 }
 
 function renderMine() {
-  const githubStatus = state.github.user ? (state.github.user.login || 'GitHub') : t('githubNotConnected');
   const icon = (name) => ({
     settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>',
-    github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a3.5 3.5 0 0 0 .5-6.96A5.5 5.5 0 0 0 7 9.5a4.25 4.25 0 0 0 0 8.5Z"/><path d="m12 12 2-2m-2 2-2-2m2 2v4"/></svg>',
     account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.4-4.1 2.7-6 6.5-6s6.1 1.9 6.5 6"/></svg>',
-    reading: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h8l3 3v5M14 4v4h4M9 12h3M9 16h3"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="M16.5 14.8v1.9l1.2.7"/></svg>',
-    agreement: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15h3M14 16.5l1.5 1.5 2.5-3"/></svg>',
-    pet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 1.5-4L12 7l4.5-2L18 9v5.2c0 3.4-2.7 5.8-6 5.8s-6-2.4-6-5.8Z"/><circle cx="9.2" cy="12.2" r=".8"/><circle cx="14.8" cy="12.2" r=".8"/><path d="M9.5 15.2c1.5 1.2 3.5 1.2 5 0"/></svg>',
-    wallet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h9a2 2 0 0 1 2 2v9"/><rect x="5" y="8" width="12" height="11" rx="2"/><path d="M8 12h4"/></svg>',
-    route: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.2"/></svg>',
-    cloud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5h9a4 4 0 0 0 .5-7.97A6 6 0 0 0 5.2 9.2a4.7 4.7 0 0 0 2.3 9.3Z"/><path d="M12 15v-6m-2.5 2.5L12 9l2.5 2.5"/></svg>',
+    about: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>',
+    journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c4-1 6-4 7-7s3-6 7-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="5" r="2"/><path d="M5 5h4M5 5v4"/></svg>',
   })[name];
-  const row = (action, glyph, title, description) => '<button class="mine-row" ' + action + '><span class="mine-row-icon">' + icon(glyph) + '</span><span class="mine-row-copy"><strong>' + title + '</strong><small class="mine-row-description">' + description + '</small></span><span>›</span></button>';
+  const row = (action, glyph, title) => '<button class="mine-row" ' + action + '><span class="mine-row-icon">' + icon(glyph) + '</span><span class="mine-row-copy"><strong>' + escapeHtml(title) + '</strong></span><span aria-hidden="true">›</span></button>';
   const updateBusy = state.updateChecking || state.updateApplying;
   const updateStatus = state.updateApplying ? t('updateApplying') : state.updateChecking ? t('updating') : state.updateAvailable ? t('updateAvailable') : state.updateError ? t('updateCheckFailed') : t('upToDate');
   const updateProgress = updateBusy ? '<span class="update-progress" role="status" aria-label="' + escapeHtml(updateStatus) + '"><span class="update-progress-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>' : '<span class="update-status-label">' + escapeHtml(updateStatus) + '</span>';
   const updateButton = state.updateAvailable ? '<button class="primary mine-update-button" data-apply-update ' + (state.updateApplying ? 'disabled' : '') + '>' + (state.updateApplying ? t('updateApplying') : t('applyUpdate')) + '</button>' : '<button class="primary mine-update-button" data-check-update ' + (state.updateChecking || state.updateApplying ? 'disabled' : '') + '>' + t('checkUpdate') + '</button>';
-  const updateRow = '<div class="mine-row mine-update-row"><span class="mine-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></span><span class="mine-row-copy mine-update-copy"><strong>' + t('appUpdate') + '</strong><small class="mine-row-description">v' + APP_VERSION + (updateBusy ? ' ' : ' · ') + updateProgress + '</small></span><span class="mine-row-action">' + updateButton + '</span></div>';
-  return '<div class="section-page mine-page"><div class="mine-list">' + row('data-open-settings-page', 'settings', t('settings'), state.language === 'en' ? 'Theme, language, color and display' : '主题、语言、颜色与显示设置') + row('data-open-pet-page', 'account', t('petAccount'), t('petDescription')) + row('data-open-ticket-wallet', 'wallet', t('ticketWallet'), t('ticketWalletDescription')) + row('data-track-entry', 'route', t('track'), state.language === 'en' ? 'Plan and record your journeys' : '地图定位与路线记录') + row('data-open-github-page', 'github', t('accountLogin'), escapeHtml(githubStatus)) + updateRow + row('data-open-agreement-page', 'agreement', t('userAgreement'), state.language === 'en' ? 'Learn how OneBox handles data' : '了解 OneBox 如何处理数据') + '</div></div>';
+  const updateRow = '<div class="mine-row mine-update-row"><span class="mine-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('version')) + '</strong><small class="mine-row-description">v' + APP_VERSION + (updateBusy ? ' ' : ' · ') + updateProgress + '</small></span><span class="mine-row-action">' + updateButton + '</span></div>';
+  return '<div class="section-page mine-page"><div class="mine-list">' + row('data-open-pet-page', 'account', t('petAccount')) + row('data-open-ticket-wallet', 'journey', t('journey')) + row('data-open-settings-page', 'settings', t('settings')) + updateRow + row('data-open-agreement-page', 'about', t('about')) + '</div></div>';
 }
 
 function mineSubpageFrame(title, content, pageClass = '') {
@@ -4869,27 +4863,32 @@ function mineSubpageFrame(title, content, pageClass = '') {
   return '<section class="mine-settings-page mine-subpage ' + pageClass + '"><div class="settings-page-card"><header class="settings-page-head">' + back + '<h1>' + escapeHtml(title) + '</h1></header>' + content + '</div></section>';
 }
 function openMineSubpage(page) {
+  state.minePageReturn = page === 'agreement' && state.minePage === 'pet' ? 'pet' : '';
+  if (page === 'track' || page === 'wallet') { const requested = page; page = 'journey'; state.ticketWalletView = requested === 'track' ? 'track' : 'tickets'; }
   state.section = 'mine';
   state.minePage = page;
   state.settingsPageOpen = page === 'settings';
-  state.ticketWalletOpen = page === 'wallet';
+  state.ticketWalletOpen = page === 'journey' && state.ticketWalletView !== 'track';
   state.petDialogOpen = false;
   state.githubDialogOpen = false;
   state.settingsOpen = false;
   ['petDialog', 'githubDialog', 'agreementDialog', 'settingsDialog'].forEach((id) => { const dialog = $('#' + id); if (dialog) dialog.hidden = true; });
-  if (page === 'wallet') {
+  if (page === 'journey') {
+    if (!['tickets', 'journeys', 'track'].includes(state.ticketWalletView)) state.ticketWalletView = 'tickets';
     state.ticketWalletTypeFilter = normalizeTicketWalletFilter(state.ticketWalletTypeFilter);
     state.ticketWalletSelectedId = '';
     state.ticketWalletEditorOpen = false;
     state.ticketWalletMemoryDraft = null;
   }
-  history.replaceState(null, '', page === 'wallet' ? '#ticket-wallet' : '#mine');
+  history.replaceState(null, '', page === 'journey' ? '#journey' : '#mine');
   renderNav(); renderBottomNav(); render();
-  if (page === 'wallet') { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
+  if (page === 'journey' && state.ticketWalletOpen) { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
   window.scrollTo(0, 0);
 }
 function closeMineSubpage() {
-  state.minePage = '';
+  const returnPage = state.minePageReturn;
+  state.minePageReturn = '';
+  state.minePage = returnPage || '';
   state.settingsPageOpen = false;
   state.settingsOpen = false;
   state.ticketWalletOpen = false;
@@ -4905,11 +4904,12 @@ function closeMineSubpage() {
 window.OneBoxMinePages = {
   open: openMineSubpage,
   back: closeMineSubpage,
-  isTrackPage: () => state.section === 'mine' && state.minePage === 'track',
+  isTrackPage: () => state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'track',
 };
 
 function openTicketWallet() {
-  openMineSubpage('wallet');
+  state.ticketWalletView = 'tickets';
+  openMineSubpage('journey');
 }
 function closeTicketWallet() {
   ticketWalletMapReturnContext = null;
@@ -6819,17 +6819,42 @@ function renderTicketWalletJourneys() {
   const places = ticketWalletMapPlaceEntries(state.ticketWallet);
   return ticketWalletJourneyMapMarkup(journeys, places);
 }
+function ticketWalletJourneyTabsMarkup() {
+  const tabs = [
+    ['tickets', t('ticketWalletTickets'), '<rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M8 9h8M8 13h5"></path>'],
+    ['journeys', t('ticketWalletJourneys'), '<path d="M5 19c4-1 6-4 7-7s3-6 7-7"></path><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="5" r="2"></circle>'],
+    ['track', t('journeyTrack'), '<path d="M4 19 9 5l6 14 5-14"></path><circle cx="4" cy="19" r="1.5"></circle><circle cx="20" cy="5" r="1.5"></circle>'],
+  ];
+  return '<div class="ticket-wallet-tabs ticket-wallet-view-switcher journey-tabs" role="tablist" aria-label="' + escapeHtml(t('journey')) + '">' + tabs.map(([id, label, icon]) => '<button type="button" class="' + (state.ticketWalletView === id ? 'active' : '') + '" data-ticket-wallet-view="' + id + '" role="tab" aria-selected="' + (state.ticketWalletView === id ? 'true' : 'false') + '"><span class="ticket-wallet-view-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + icon + '</svg></span><span>' + escapeHtml(label) + '</span></button>').join('') + '</div>';
+}
+function renderJourneyTrack() {
+  return '<section class="mine-settings-page mine-subpage journey-track-subpage"><div class="settings-page-card journey-track-head-card"><header class="settings-page-head"><button type="button" class="settings-page-back" data-mine-page-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1>' + escapeHtml(t('journey')) + '</h1></header>' + ticketWalletJourneyTabsMarkup() + '</div><div class="journey-track-content">' + window.OneBoxTrack.render() + '</div></section>';
+}
 function renderTicketWallet() {
   const journeys = ticketWalletJourneys(); const orderedTickets = ticketWalletDisplayRecords(state.ticketWallet); const visibleTickets = ticketWalletFilteredRecords(orderedTickets);
   const ticketWalletCardLayout = TicketWalletLayout.normalize(state.ticketWalletCardLayout);
   const ticketWalletFilterRow = state.ticketWalletEditorOpen ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
   const ticketWalletPageBody = state.ticketWalletView === 'journeys' ? renderTicketWalletJourneys() : state.ticketWallet.length ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>' : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p><div class="ticket-wallet-empty-actions"><button class="ticket-wallet-empty-add" data-ticket-wallet-add aria-label="' + escapeHtml(t('ticketWalletAdd')) + '" title="' + escapeHtml(t('ticketWalletAdd')) + '">＋</button></div></div>';
-  const ticketWalletViewSwitcher = '<div class="ticket-wallet-tabs ticket-wallet-view-switcher" role="tablist" aria-label="' + escapeHtml(t('ticketWallet')) + '"><button class="' + (state.ticketWalletView === 'tickets' ? 'active' : '') + '" data-ticket-wallet-view="tickets" role="tab" aria-selected="' + (state.ticketWalletView === 'tickets' ? 'true' : 'false') + '"><span class="ticket-wallet-view-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M8 9h8M8 13h5"></path></svg></span><span>' + escapeHtml(t('ticketWalletTickets')) + '</span></button><button class="' + (state.ticketWalletView === 'journeys' ? 'active' : '') + '" data-ticket-wallet-view="journeys" role="tab" aria-selected="' + (state.ticketWalletView === 'journeys' ? 'true' : 'false') + '"><span class="ticket-wallet-view-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19c4-1 6-4 7-7s3-6 7-7"></path><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="5" r="2"></circle></svg></span><span>' + escapeHtml(t('ticketWalletJourneys')) + '</span></button></div>';
+  const ticketWalletViewSwitcher = ticketWalletJourneyTabsMarkup();
   const ticketWalletTopAdd = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen ? '<button class="ticket-wallet-header-add" data-ticket-wallet-add aria-label="' + escapeHtml(t('ticketWalletAdd')) + '" title="' + escapeHtml(t('ticketWalletAdd')) + '"><span aria-hidden="true">＋</span></button>' : '';
   const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
-  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('ticketWallet')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletTopAdd + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
+  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletTopAdd + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
 }
 
+function renderAccountCloudSection() {
+  const connected = Boolean(state.github.token && state.github.user);
+  const sync = state.githubSync || { active: false, mode: '', progress: 0, message: '', error: '' };
+  const selection = normalizeGithubSyncSelection(state.githubSyncSelection);
+  const waiting = Boolean(state.github.deviceCode);
+  const agreementChecked = state.githubAgreementAccepted === true;
+  const scopes = [['settings', 'githubOptionSettings'], ['navigation', 'githubOptionNavigation'], ['reading', 'githubOptionReading'], ['messages', 'githubOptionMessages'], ['calendar', 'githubOptionCalendar'], ['weather', 'githubOptionWeather'], ['translation', 'githubOptionTranslation'], ['calculator', 'githubOptionCalculator'], ['ticketWallet', 'githubOptionTicketWallet']];
+  const syncOptions = '<details class="account-cloud-scopes"><summary>' + escapeHtml(t('githubCustomSync')) + '</summary><div class="account-cloud-scope-grid">' + scopes.map(([key, label]) => '<label><input type="checkbox" data-github-sync-option="' + key + '" ' + (selection[key] ? 'checked' : '') + '><span>' + escapeHtml(t(label)) + '</span></label>').join('') + '</div></details>';
+  const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubBackup')) + '</button><button type="button" data-github-download ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubRestore')) + '</button><button type="button" class="account-cloud-logout" data-github-logout ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button></div>';
+  const status = connected
+    ? '<div class="account-cloud-status is-connected"><span class="github-avatar' + (githubAvatarUrl(state.github.user) ? '' : ' is-fallback') + '">' + githubAvatarMarkup(state.github.user) + '</span><strong>GitHub · ' + escapeHtml(state.github.user.login || 'GitHub') + '</strong><span class="account-cloud-connected" aria-label="' + escapeHtml(t('githubConnected')) + '">✓</span></div>' + syncOptions + syncActions
+    : '<div class="account-cloud-status"><strong>GitHub</strong><span>' + escapeHtml(state.language === 'en' ? 'Not connected' : '未连接') + '</span></div><label class="account-cloud-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>' + (waiting ? '<div class="account-cloud-actions"><button type="button" disabled>' + escapeHtml(t('githubWaiting')) + '</button><button type="button" data-github-cancel>' + escapeHtml(t('githubCancel')) + '</button></div>' : '<button type="button" class="account-cloud-login" data-auth-provider="github" ' + (agreementChecked ? '' : 'disabled') + '>' + accountProviderIcon('github') + '<span>' + escapeHtml(t('githubLogin')) + '</span></button>') + (state.github.userCode ? '<div class="device-code"><strong>' + escapeHtml(state.github.userCode) + '</strong><a class="github-device-link" href="' + escapeHtml(state.github.verificationUriComplete || state.github.verificationUri || 'https://github.com/login/device') + '" target="_blank" rel="noreferrer">' + escapeHtml(t('openDevice')) + '</a></div>' : '') + (state.github.manualTokenOpen ? '<div class="github-manual-token"><label for="githubAccessToken">' + escapeHtml(t('githubAccessToken')) + '</label><input id="githubAccessToken" type="password" placeholder="github_pat_…" autocomplete="off"><button type="button" class="github-secondary-button" data-github-token>' + escapeHtml(t('githubUseToken')) + '</button></div>' : '');
+  return '<section class="account-cloud-section" aria-label="GitHub"><div class="account-cloud-body">' + status + (sync.active ? githubSyncProgressMarkup(sync) : '') + '</div></section>';
+}
 function renderPetDialog(asPageContent = false) {
   if (!asPageContent && state.section === 'mine' && state.minePage === 'pet') return render();
   const dialog = $('#petDialog');
@@ -6857,7 +6882,7 @@ function renderPetDialog(asPageContent = false) {
     const isCurrent = item.level === current.level;
     return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current' : '') + '" data-pet-level-slide="' + item.level + '" ' + (isCurrent ? 'aria-current="true"' : '') + ' aria-label="Lv.' + item.level + ' ' + escapeHtml(item.name[state.language] || item.name.zh) + '"><small>Lv.' + item.level + '</small><strong>' + escapeHtml(item.name[state.language] || item.name.zh) + '</strong></button>';
   }).join('');
-  dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body"><section class="pet-profile-card"><div class="pet-profile-avatar"><img src="' + petImage + '" alt=""><span>' + outfit.glyph + '</span></div><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels' : '账号等级，可左右滑动查看') + '">' + levelSlides + '</div><section class="pet-progress-card"><div class="pet-progress-head"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: profile.points })) + '</button>' + pointsRules + '</span><span>' + escapeHtml(progressLabel) + '</span></div><div class="pet-progress-track"><i style="width:' + progress.toFixed(1) + '%"></i></div></section></div></section><section class="pet-settings-section"><h3>' + escapeHtml(t('petSettings')) + '</h3><div class="pet-setting-row"><span>' + escapeHtml(t('mascot')) + '</span><select id="petVisibility"><option value="show" ' + (state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('showMascot')) + '</option><option value="hide" ' + (!state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('hideMascot')) + '</option></select></div><div class="pet-setting-row"><span>' + escapeHtml(t('mascotDisplay')) + '</span><select id="petDisplayMode"><option value="half" ' + (state.mascotDisplayMode === 'half' ? 'selected' : '') + '>' + escapeHtml(t('mascotHalfBody')) + '</option><option value="full" ' + (state.mascotDisplayMode === 'full' ? 'selected' : '') + '>' + escapeHtml(t('mascotFullBody')) + '</option></select></div></section><section class="pet-outfits-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petOutfits')) + '</h3><small data-pet-level-linked-status></small></div><div class="pet-outfit-grid">' + outfitCards + '</div></section><section class="pet-unlocks-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petInteractions')) + '</h3><small data-pet-level-linked-status></small></div><div class="pet-unlock-list">' + interactionCards + '</div></section></div></div>';
+  dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body"><section class="pet-profile-card"><div class="pet-profile-avatar"><img src="' + petImage + '" alt=""><span>' + outfit.glyph + '</span></div><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels' : '账号等级，可左右滑动查看') + '">' + levelSlides + '</div><section class="pet-progress-card"><div class="pet-progress-head"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: profile.points })) + '</button>' + pointsRules + '</span><span>' + escapeHtml(progressLabel) + '</span></div><div class="pet-progress-track"><i style="width:' + progress.toFixed(1) + '%"></i></div></section></div></section>' + renderAccountCloudSection() + '<section class="pet-settings-section"><h3>' + escapeHtml(t('petSettings')) + '</h3><div class="pet-setting-row"><span>' + escapeHtml(t('mascot')) + '</span><select id="petVisibility"><option value="show" ' + (state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('showMascot')) + '</option><option value="hide" ' + (!state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('hideMascot')) + '</option></select></div><div class="pet-setting-row"><span>' + escapeHtml(t('mascotDisplay')) + '</span><select id="petDisplayMode"><option value="half" ' + (state.mascotDisplayMode === 'half' ? 'selected' : '') + '>' + escapeHtml(t('mascotHalfBody')) + '</option><option value="full" ' + (state.mascotDisplayMode === 'full' ? 'selected' : '') + '>' + escapeHtml(t('mascotFullBody')) + '</option></select></div></section><section class="pet-outfits-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petOutfits')) + '</h3><small data-pet-level-linked-status></small></div><div class="pet-outfit-grid">' + outfitCards + '</div></section><section class="pet-unlocks-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petInteractions')) + '</h3><small data-pet-level-linked-status></small></div><div class="pet-unlock-list">' + interactionCards + '</div></section></div></div>';
   if (asPageContent) {
     const content = dialog.querySelector('.pet-dialog-body')?.innerHTML || '';
     dialog.hidden = true; dialog.innerHTML = ''; state.petDialogOpen = false;
@@ -14208,7 +14233,7 @@ function renderAgreementDialog(asPageContent = false) {
   if (asPageContent) {
     const content = dialog.querySelector('.agreement-body')?.outerHTML + dialog.querySelector('.agreement-updated')?.outerHTML;
     dialog.hidden = true; dialog.innerHTML = '';
-    return mineSubpageFrame(t('agreementTitle'), content || '', 'mine-agreement-page');
+    return mineSubpageFrame(t('about'), content || '', 'mine-agreement-page');
   }
   dialog.hidden = false;
 }
@@ -14226,9 +14251,9 @@ function accountProviderIcon(providerId) {
   };
   return '<span class="account-provider-icon account-provider-icon-' + escapeHtml(providerId) + '" aria-hidden="true">' + (icons[providerId] || '') + '</span>';
 }
-function githubPageIsVisible() { return (state.section === 'mine' && state.minePage === 'account') || (state.githubDialogOpen && !$('#githubDialog')?.hidden); }
+function githubPageIsVisible() { return (state.section === 'mine' && ['account', 'pet'].includes(state.minePage)) || (state.githubDialogOpen && !$('#githubDialog')?.hidden); }
 function renderGithubDialog(asPageContent = false) {
-  if (!asPageContent && state.section === 'mine' && state.minePage === 'account') return render();
+  if (!asPageContent && state.section === 'mine' && ['account', 'pet'].includes(state.minePage)) return render();
   const dialog = $('#githubDialog');
   if (!dialog) return;
   const connected = Boolean(state.github.token && state.github.user);
@@ -14581,7 +14606,7 @@ function render() {
   const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation, track: () => window.OneBoxTrack.render() };
   workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
   document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
-  workspace.innerHTML = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
+  workspace.innerHTML = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.minePage === 'journey' && state.ticketWalletView === 'track' ? renderJourneyTrack() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
   if (state.section === 'mine' && state.minePage === 'pet') mountPetLevelCarousel(workspace.querySelector('[data-pet-level-carousel]'));
   if (state.section === 'home' && state.homeFeed.categoryPage) requestAnimationFrame(scrollSelectedHomeCategoryTabIntoView);
   $('#settingsBtn').hidden = !cloudModuleEnabled('settings');
@@ -16514,8 +16539,8 @@ workspace.addEventListener('click', async (event) => {
     const outfit = event.target.closest('[data-pet-outfit]');
     if (outfit) { if (setPetOutfit(outfit.dataset.petOutfit)) toast(state.language === 'en' ? 'Outfit equipped' : '服饰已换上', 'info'); render(); return; }
   }
-  if (state.minePage === 'account') {
-    if (event.target.closest('[data-open-agreement]')) { event.preventDefault(); return openMineSubpage('agreement'); }
+  if (state.minePage === 'pet' || state.minePage === 'account') {
+    if (event.target.closest('[data-open-agreement]')) { event.preventDefault(); event.stopPropagation(); return openMineSubpage('agreement'); }
     const providerButton = event.target.closest('[data-auth-provider]');
     if (providerButton) return startAccountLogin(providerButton.dataset.authProvider);
     if (event.target.closest('[data-github-login]')) return githubLogin();
@@ -16611,7 +16636,15 @@ workspace.addEventListener('click', async (event) => {
   }
   const ticketWalletView = event.target.closest('[data-ticket-wallet-view]');
   if (ticketWalletView?.dataset.ticketWalletView === 'tickets' && ticketWalletMapReturnContext) return returnFromTicketWalletMap();
-  if (ticketWalletView) { state.ticketWalletView = ticketWalletView.dataset.ticketWalletView === 'journeys' ? 'journeys' : 'tickets'; if (state.ticketWalletView !== 'journeys') ticketWalletMapFocusId = ''; state.ticketWalletMemoryDraft = null; return render(); }
+  if (ticketWalletView) {
+    const nextView = ['tickets', 'journeys', 'track'].includes(ticketWalletView.dataset.ticketWalletView) ? ticketWalletView.dataset.ticketWalletView : 'tickets';
+    state.section = 'mine'; state.minePage = 'journey'; state.ticketWalletView = nextView; state.ticketWalletOpen = nextView !== 'track';
+    if (nextView !== 'journeys') { ticketWalletMapFocusId = ''; ticketWalletMapReturnContext = null; }
+    state.ticketWalletMemoryDraft = null;
+    history.replaceState(null, '', '#journey'); renderNav(); renderBottomNav(); render();
+    if (state.ticketWalletOpen && nextView === 'tickets') { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
+    return;
+  }
   const cafeRatingButton = event.target.closest('[data-ticket-wallet-cafe-rate]');
   if (cafeRatingButton) {
     const index = state.ticketWallet.findIndex((item) => item.id === cafeRatingButton.dataset.ticketWalletId && item.type === 'dining');
@@ -17834,11 +17867,10 @@ $('#settingsDialog').addEventListener('change', handleSettingsChange);
 $('#workspace').addEventListener('change', (event) => {
   if (state.settingsPageOpen) { handleSettingsChange(event); return; }
   if (state.minePage === 'pet') {
-    if (event.target.id === 'petVisibility') { state.mascotVisible = event.target.value !== 'hide'; saveMascotVisibility(); syncMascotVisibility(); render(); }
-    if (event.target.id === 'petDisplayMode') { state.mascotDisplayMode = event.target.value === 'full' ? 'full' : 'half'; saveMascotDisplayMode(); syncMascotDisplayMode(true); render(); }
-    return;
+    if (event.target.id === 'petVisibility') { state.mascotVisible = event.target.value !== 'hide'; saveMascotVisibility(); syncMascotVisibility(); render(); return; }
+    if (event.target.id === 'petDisplayMode') { state.mascotDisplayMode = event.target.value === 'full' ? 'full' : 'half'; saveMascotDisplayMode(); syncMascotDisplayMode(true); render(); return; }
   }
-  if (state.minePage !== 'account') return;
+  if (!['pet', 'account'].includes(state.minePage)) return;
   if (event.target.id === 'githubAgreement') {
     state.githubAgreementAccepted = event.target.checked;
     localStorage.setItem(STORAGE.githubAgreement, String(state.githubAgreementAccepted));
@@ -17996,7 +18028,7 @@ window.addEventListener('online', () => { $('#connectionStatus').textContent = t
 window.addEventListener('offline', () => { $('#connectionStatus').textContent = t('offline'); toast(state.language === 'en' ? 'Offline mode' : '已切换到离线模式'); });
 window.addEventListener('hashchange', () => {
   const route = location.hash.slice(1);
-  if (route === 'ticket-wallet') { state.section = 'mine'; state.minePage = 'wallet'; state.settingsPageOpen = false; state.ticketWalletOpen = true; window.scrollTo(0, 0); renderNav(); renderBottomNav(); render(); window.scrollTo(0, 0); scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
+  if (route === 'ticket-wallet' || route === 'journey') { state.section = 'mine'; state.minePage = 'journey'; state.ticketWalletView = 'tickets'; state.settingsPageOpen = false; state.ticketWalletOpen = true; window.scrollTo(0, 0); renderNav(); renderBottomNav(); render(); window.scrollTo(0, 0); scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
   else if (['home', 'navigation', 'messages', 'mine'].includes(route)) selectSection(route);
   else selectTool(route);
 });
@@ -18026,6 +18058,8 @@ function bootApp() {
   const githubCallback = consumeGithubOAuthCallback();
   if (githubCallback) {
     state.section = 'mine';
+    state.minePage = 'pet';
+    state.ticketWalletOpen = false;
     state.tool = 'calculator';
   }
   ensureCalendarEventStore();
