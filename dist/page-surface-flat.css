@@ -3846,3 +3846,145 @@ main:has(#workspace[data-tool="mine"]) {
   #workspace[data-tool="mine"] .journey-tabs { width: calc(100% - 20px); }
   #workspace[data-tool="mine"] .journey-tabs button { flex: 1 1 0; padding-inline: 6px; }
 }
+
+/* Account page: keep sync controls and level benefits compact and quiet. */
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-body {
+  gap: 9px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-status {
+  min-height: 34px;
+  gap: 9px;
+  font-size: 13px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-status .github-avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-connected {
+  margin-left: auto;
+  color: var(--primary);
+  font-size: 16px;
+  line-height: 1;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-more {
+  position: relative;
+  color: var(--muted);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-more summary {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-more summary::-webkit-details-marker,
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-section > summary::-webkit-details-marker { display: none; }
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-more button {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 100px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 12%, transparent);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions {
+  gap: 16px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions button {
+  min-height: 28px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-scopes {
+  color: var(--muted);
+  font-size: 12px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-scopes summary {
+  padding: 2px 0;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-scope-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 480px;
+  gap: 8px 20px;
+  padding: 9px 0 2px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-scope-grid label {
+  min-height: 24px;
+  gap: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-section {
+  grid-column: 1 / -1;
+  padding: 12px 0;
+  color: var(--ink);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-section > summary {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-section > summary::after {
+  content: '⌄';
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-section[open] > summary::after { content: '⌃'; }
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-section > summary strong {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-section > summary span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-content {
+  padding-top: 7px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-content .pet-outfits-section,
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-content .pet-unlocks-section {
+  padding: 10px 0 6px;
+  border: 0;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-rewards-content .pet-section-head {
+  margin-bottom: 2px;
+}
+@media (max-width: 600px) {
+  #workspace[data-tool="mine"] .mine-pet-page .account-cloud-scope-grid {
+    gap: 7px 12px;
+  }
+  #workspace[data-tool="mine"] .mine-pet-page .account-rewards-section > summary {
+    gap: 7px;
+  }
+}
