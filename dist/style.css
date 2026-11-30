@@ -22686,3 +22686,21 @@ html[data-theme-mode="dark-gray"] body,
 html[data-theme-mode="dark-gray"] .app-header {
   background-color: #000000;
 }
+
+
+/* Keep iOS safe areas, fixed app chrome and page canvas on one dark surface. */
+html[data-theme="dark"],
+html[data-theme-mode="dark-gray"] {
+  background-color: #000000 !important;
+  color-scheme: dark;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-header,
+html[data-theme="dark"] #toolNav,
+html[data-theme="dark"] #homeSourceNav,
+html[data-theme-mode="dark-gray"] body,
+html[data-theme-mode="dark-gray"] .app-header,
+html[data-theme-mode="dark-gray"] #toolNav,
+html[data-theme-mode="dark-gray"] #homeSourceNav {
+  background-color: #000000 !important;
+}
