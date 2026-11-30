@@ -22672,3 +22672,17 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { d
 @media (max-width: 600px) {
   #workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar { flex-basis: 56px; }
 }
+
+
+/* Use a true black canvas in dark modes while retaining dark panel surfaces. */
+html[data-theme="dark"],
+html[data-theme-mode="dark-gray"] {
+  --bg: #000000;
+  --bg-top: #000000;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-header,
+html[data-theme-mode="dark-gray"] body,
+html[data-theme-mode="dark-gray"] .app-header {
+  background-color: #000000;
+}
