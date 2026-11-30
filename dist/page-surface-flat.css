@@ -11,6 +11,81 @@ Total output lines: 5423
   padding: 18px !important;
 }
 
+/* Keep the pet level and points progress together in one compact profile row. */
+#petDialog .pet-profile-card,
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-card {
+  display: grid !important;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(210px, 1.2fr) !important;
+  align-items: center !important;
+  gap: 16px !important;
+  overflow: visible !important;
+}
+#petDialog .pet-profile-copy,
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy { min-width: 0; }
+#petDialog .pet-profile-copy small,
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy small { margin-top: 5px; }
+#petDialog .pet-profile-card > .pet-progress-card,
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-card > .pet-progress-card {
+  grid-column: auto !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.pet-points-action { position: relative; display: inline-flex; min-width: 0; }
+.pet-points-button {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 750;
+  text-align: left;
+}
+.pet-points-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pet-points-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 3px; border-radius: 3px; }
+.pet-points-popover[hidden] { display: none !important; }
+.pet-points-popover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 9px);
+  left: 0;
+  width: min(250px, calc(100vw - 40px));
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: 0 10px 28px color-mix(in srgb, #000 16%, transparent);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pet-points-popover p { margin: 0 0 7px; color: var(--muted); }
+.pet-points-popover > div { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.pet-points-popover > div span { white-space: nowrap; }
+#petDialog .pet-unlocks-section .pet-section-head small,
+#workspace[data-tool="mine"] .mine-pet-page .pet-unlocks-section .pet-section-head small { display: none; }
+
+@media (max-width: 600px) {
+  #petDialog .pet-profile-card,
+  #workspace[data-tool="mine"] .mine-pet-page .pet-profile-card {
+    grid-template-columns: 56px minmax(0, 1fr) !important;
+    gap: 9px 11px !important;
+  }
+  #petDialog .pet-profile-card > .pet-progress-card,
+  #workspace[data-tool="mine"] .mine-pet-page .pet-profile-card > .pet-progress-card {
+    grid-column: 1 / -1 !important;
+    padding-top: 8px !important;
+  }
+  #petDialog .pet-profile-avatar,
+  #workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar { width: 56px; height: 56px; flex-basis: 56px; }
+  .pet-points-popover { width: min(240px, calc(100vw - 36px)); }
+}
+
 #workspace[data-tool="home"],
 #workspace[data-tool="navigation"],
 #workspace[data-tool="track"],

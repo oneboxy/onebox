@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1065';
+const APP_VERSION = '2.18.1066';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6819,9 +6819,9 @@ function renderPetDialog(asPageContent = false) {
     const unlocked = petInteractionUnlocked(item.id);
     return '<span class="pet-unlock-chip ' + (unlocked ? 'is-unlocked' : 'is-locked') + '"><span>' + escapeHtml(item.name[state.language] || item.name.zh) + '</span><small>' + escapeHtml(unlocked ? petText('petUnlocked') : petText('petInteractionLocked', { level: item.level })) + '</small></span>';
   }).join('');
-  const stats = state.language === 'en' ? (profile.stats.articles + ' articles · ' + profile.stats.books + ' books · ' + profile.stats.tools + ' tools') : ('文章 ' + profile.stats.articles + ' · 书籍 ' + profile.stats.books + ' · 工具 ' + profile.stats.tools);
   const progressLabel = next ? petText('petNextLevel', { points: Math.max(0, next.minPoints - profile.points) }) : petText('petMaxLevel');
-  dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('mascot')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body"><section class="pet-profile-card"><div class="pet-profile-avatar"><img src="' + petImage + '" alt=""><span>' + outfit.glyph + '</span></div><div class="pet-profile-copy"><strong>' + escapeHtml(petText('petLevel', { level: current.level, name: current.name[state.language] || current.name.zh })) + '</strong><p>' + escapeHtml(petText('petPoints', { points: profile.points })) + '</p><small>' + escapeHtml(petText('petOwner', { owner: petOwnerLabel() })) + '</small></div></section><section class="pet-progress-card"><div class="pet-progress-head"><strong>' + escapeHtml(petText('petPoints', { points: profile.points })) + '</strong><span>' + escapeHtml(progressLabel) + '</span></div><div class="pet-progress-track"><i style="width:' + progress.toFixed(1) + '%"></i></div><p>' + escapeHtml(t('petEarnHint')) + '</p><div class="pet-earn-list"><span>' + escapeHtml(t('petArticlePoints')) + '</span><span>' + escapeHtml(t('petBookPoints')) + '</span><span>' + escapeHtml(t('petToolPoints')) + '</span></div><small class="pet-stat-line">' + escapeHtml(stats) + '</small></section><section class="pet-settings-section"><h3>' + escapeHtml(t('petSettings')) + '</h3><div class="pet-setting-row"><span>' + escapeHtml(t('mascot')) + '</span><select id="petVisibility"><option value="show" ' + (state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('showMascot')) + '</option><option value="hide" ' + (!state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('hideMascot')) + '</option></select></div><div class="pet-setting-row"><span>' + escapeHtml(t('mascotDisplay')) + '</span><select id="petDisplayMode"><option value="half" ' + (state.mascotDisplayMode === 'half' ? 'selected' : '') + '>' + escapeHtml(t('mascotHalfBody')) + '</option><option value="full" ' + (state.mascotDisplayMode === 'full' ? 'selected' : '') + '>' + escapeHtml(t('mascotFullBody')) + '</option></select></div></section><section class="pet-outfits-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petOutfits')) + '</h3><small>' + escapeHtml(petText('petLevel', { level: current.level, name: current.name[state.language] || current.name.zh })) + '</small></div><div class="pet-outfit-grid">' + outfitCards + '</div></section><section class="pet-unlocks-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petInteractions')) + '</h3><small>' + escapeHtml(t('petEarnHint')) + '</small></div><div class="pet-unlock-list">' + interactionCards + '</div></section></div></div>';
+  const pointsRules = '<div class="pet-points-popover" data-pet-points-popover hidden role="tooltip"><p>' + escapeHtml(t('petEarnHint')) + '</p><div><span>' + escapeHtml(t('petArticlePoints')) + '</span><span>' + escapeHtml(t('petBookPoints')) + '</span><span>' + escapeHtml(t('petToolPoints')) + '</span></div></div>';
+  dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('mascot')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body"><section class="pet-profile-card"><div class="pet-profile-avatar"><img src="' + petImage + '" alt=""><span>' + outfit.glyph + '</span></div><div class="pet-profile-copy"><strong>' + escapeHtml(petText('petLevel', { level: current.level, name: current.name[state.language] || current.name.zh })) + '</strong><small>' + escapeHtml(petText('petOwner', { owner: petOwnerLabel() })) + '</small></div><section class="pet-progress-card"><div class="pet-progress-head"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: profile.points })) + '</button>' + pointsRules + '</span><span>' + escapeHtml(progressLabel) + '</span></div><div class="pet-progress-track"><i style="width:' + progress.toFixed(1) + '%"></i></div></section></section><section class="pet-settings-section"><h3>' + escapeHtml(t('petSettings')) + '</h3><div class="pet-setting-row"><span>' + escapeHtml(t('mascot')) + '</span><select id="petVisibility"><option value="show" ' + (state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('showMascot')) + '</option><option value="hide" ' + (!state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('hideMascot')) + '</option></select></div><div class="pet-setting-row"><span>' + escapeHtml(t('mascotDisplay')) + '</span><select id="petDisplayMode"><option value="half" ' + (state.mascotDisplayMode === 'half' ? 'selected' : '') + '>' + escapeHtml(t('mascotHalfBody')) + '</option><option value="full" ' + (state.mascotDisplayMode === 'full' ? 'selected' : '') + '>' + escapeHtml(t('mascotFullBody')) + '</option></select></div></section><section class="pet-outfits-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petOutfits')) + '</h3><small>' + escapeHtml(petText('petLevel', { level: current.level, name: current.name[state.language] || current.name.zh })) + '</small></div><div class="pet-outfit-grid">' + outfitCards + '</div></section><section class="pet-unlocks-section"><div class="pet-section-head"><h3>' + escapeHtml(t('petInteractions')) + '</h3></div><div class="pet-unlock-list">' + interactionCards + '</div></section></div></div>';
   if (asPageContent) {
     const content = dialog.querySelector('.pet-dialog-body')?.innerHTML || '';
     dialog.hidden = true; dialog.innerHTML = ''; state.petDialogOpen = false;
@@ -17900,6 +17900,18 @@ $('#notificationPanel').addEventListener('click', (event) => {
   if (event.target.closest('[data-mark-notifications-read]')) { state.notifications.forEach((item) => { item.read = true; }); saveNotifications(); renderNotifications(); updateNotificationBadge(); }
 });
 document.addEventListener('click', (event) => {
+  const pointsButton = event.target.closest('[data-pet-points-info]');
+  if (pointsButton) {
+    const popover = pointsButton.parentElement?.querySelector('[data-pet-points-popover]');
+    const shouldOpen = Boolean(popover?.hidden);
+    $$('[data-pet-points-popover]').forEach((item) => { item.hidden = true; item.parentElement?.querySelector('[data-pet-points-info]')?.setAttribute('aria-expanded', 'false'); });
+    if (popover) { popover.hidden = !shouldOpen; pointsButton.setAttribute('aria-expanded', String(shouldOpen)); }
+    event.preventDefault();
+    return;
+  }
+  if (!event.target.closest('[data-pet-points-popover]')) {
+    $$('[data-pet-points-popover]').forEach((item) => { item.hidden = true; item.parentElement?.querySelector('[data-pet-points-info]')?.setAttribute('aria-expanded', 'false'); });
+  }
   $$('.ticket-wallet-detail-more[open]').forEach((menu) => { if (!menu.contains(event.target) || event.target.closest('button')) menu.open = false; });
   if (state.notificationOpen && !event.target.closest('#notificationPanel, #notifyBtn')) closeNotifications();
 });
@@ -18014,7 +18026,13 @@ persistentRecovery.then((restored) => {
   window.dispatchEvent(new CustomEvent('onebox:app-ready'));
 }).catch(() => { /* local persistence is optional */ });
 
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape') $$('.ticket-wallet-detail-more[open]').forEach((menu) => { menu.open = false; menu.querySelector('summary')?.focus(); }); });
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    const openPointsPopover = $('[data-pet-points-popover]:not([hidden])');
+    if (openPointsPopover) { openPointsPopover.hidden = true; openPointsPopover.parentElement?.querySelector('[data-pet-points-info]')?.setAttribute('aria-expanded', 'false'); }
+    $$('.ticket-wallet-detail-more[open]').forEach((menu) => { menu.open = false; menu.querySelector('summary')?.focus(); });
+  }
+});
 document.addEventListener('click', (event) => {
   const announcementButton = event.target.closest('[data-cloud-announcement-read]');
   const overlay = $('#oneboxAnnouncementModal');
