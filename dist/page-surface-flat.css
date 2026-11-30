@@ -2106,7 +2106,11 @@ main:has(#workspace[data-tool="mine"]) {
   font-style: normal;
 }
 @media (max-width: 600px) {
-  #navigationDialog .navigati…16610 tokens truncated…calendar"] .agenda-count-text { color: var(--muted); font-size: 14px; font-weight: 500; }
+  #navigationDialog .navigation-folder-dialog-card,
+  #navigationDialog .navigation-create-folder-card { padding: 10px 12px; }
+  #navigationDialog .navigation-folder-dialog-card .navigation-folder-sites { max-height: min(48vh, 360px); }
+  #navigationDialog .navigation-folder-draft { gap: 8px; }
+}
 #workspace[data-tool="calendar"] .agenda-panel > .subhead > .calendar-add-event {
   position: static !important;
   display: grid !important;
