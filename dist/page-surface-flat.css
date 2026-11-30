@@ -46,7 +46,6 @@ Total output lines: 5423
   scrollbar-width: none;
   touch-action: pan-x;
   padding: 8px max(0px, calc((100% - 176px) / 2));
-  background: linear-gradient(var(--line), var(--line)) center 14px / calc(100% - 52px) 1px no-repeat;
 }
 .pet-level-carousel::-webkit-scrollbar { display: none; }
 .pet-level-slide {
@@ -66,13 +65,19 @@ Total output lines: 5423
   scroll-snap-align: center;
   text-align: center;
 }
-.pet-level-marker { z-index: 1; width: 9px; height: 9px; align-self: center; border: 2px solid var(--panel); border-radius: 50%; background: color-mix(in srgb, var(--muted) 50%, var(--line)); }
+.pet-level-slide::before { position: absolute; top: 6px; right: 0; left: 0; height: 1px; background: var(--line); content: ""; }
+.pet-level-slide:first-child::before { left: 50%; }
+.pet-level-slide:last-child::before { right: 50%; }
+.pet-level-marker { position: relative; z-index: 1; width: 9px; height: 9px; align-self: center; border: 2px solid var(--panel); border-radius: 50%; background: color-mix(in srgb, var(--muted) 50%, var(--line)); }
 .pet-level-slide small { font-size: 10px; line-height: 12px; }
 .pet-level-slide strong { max-width: 100%; overflow: hidden; font-size: 14px; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
 .pet-level-slide .pet-level-status { max-width: 100%; overflow: hidden; font-size: 10px; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .pet-level-slide.is-current { color: var(--primary); }
 .pet-level-slide.is-current .pet-level-marker { width: 12px; height: 12px; background: var(--primary); }
-.pet-level-slide.is-current strong { font-size: 16px; }
+.pet-level-slide.is-current strong,
+.pet-level-slide.is-viewed strong { font-size: 16px; }
+.pet-level-slide.is-viewed:not(.is-current) { color: var(--ink); }
+.pet-level-slide.is-viewed:not(.is-current) .pet-level-marker { border-color: color-mix(in srgb, var(--primary) 30%, var(--panel)); background: var(--primary); }
 .pet-level-slide:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 50%, transparent); outline-offset: -2px; border-radius: 8px; }
 .pet-profile-copy > .pet-progress-card { padding-top: 2px !important; }
 .pet-points-action { position: relative; display: inline-flex; min-width: 0; }
@@ -111,7 +116,15 @@ Total output lines: 5423
 .pet-points-popover > div { display: flex; flex-wrap: wrap; gap: 5px 12px; }
 .pet-points-popover > div span { white-space: nowrap; }
 #petDialog .pet-unlocks-section .pet-section-head small,
-#workspace[data-tool="mine"] .mine-pet-page .pet-unlocks-section .pet-section-head small { display: none; }
+#workspace[data-tool="mine"] .mine-pet-page .pet-unlocks-section .pet-section-head small { display: block !important; }
+#petDialog .pet-outfit-card.is-level-focus,
+#workspace[data-tool="mine"] .mine-pet-page .pet-outfit-card.is-level-focus { box-shadow: inset 0 -2px var(--primary); }
+#petDialog .pet-unlock-chip.is-level-focus,
+#workspace[data-tool="mine"] .mine-pet-page .pet-unlock-chip.is-level-focus {
+  color: var(--primary) !important;
+  opacity: 1 !important;
+  box-shadow: inset 0 -1px var(--primary);
+}
 
 @media (max-width: 600px) {
   #petDialog .pet-profile-card,
@@ -126,7 +139,8 @@ Total output lines: 5423
   #petDialog .pet-profile-avatar,
   #workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar { width: 56px; height: 56px; flex-basis: 56px; }
   .pet-points-popover { width: min(240px, calc(100vw - 36px)); }
-  .pet-level-carousel { padding-inline: max(0px, calc((100% - 152px) / 2)); background-position-y: 14px; }
+  #workspace[data-tool="mine"] .mine-pet-page { padding-inline: 16px; }
+  .pet-level-carousel { padding-inline: max(0px, calc((100% - 152px) / 2)); }
   .pet-level-slide { flex-basis: 152px; }
 }
 
