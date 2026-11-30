@@ -15,24 +15,66 @@ Total output lines: 5423
 #petDialog .pet-profile-card,
 #workspace[data-tool="mine"] .mine-pet-page .pet-profile-card {
   display: grid !important;
-  grid-template-columns: 64px minmax(0, 1fr) minmax(210px, 1.2fr) !important;
+  grid-template-columns: 64px minmax(0, 1fr) !important;
   align-items: center !important;
   gap: 16px !important;
   overflow: visible !important;
 }
 #petDialog .pet-profile-copy,
-#workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy { min-width: 0; }
-#petDialog .pet-profile-copy small,
-#workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy small { margin-top: 5px; }
-#petDialog .pet-profile-card > .pet-progress-card,
-#workspace[data-tool="mine"] .mine-pet-page .pet-profile-card > .pet-progress-card {
-  grid-column: auto !important;
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+#petDialog .pet-profile-copy > .pet-progress-card,
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy > .pet-progress-card {
   min-width: 0;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
 }
+.pet-level-carousel {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  padding: 8px max(0px, calc((100% - 176px) / 2));
+  background: linear-gradient(var(--line), var(--line)) center 14px / calc(100% - 52px) 1px no-repeat;
+}
+.pet-level-carousel::-webkit-scrollbar { display: none; }
+.pet-level-slide {
+  position: relative;
+  display: grid;
+  flex: 0 0 176px;
+  grid-template-rows: 12px 12px 21px 15px;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  scroll-snap-align: center;
+  text-align: center;
+}
+.pet-level-marker { z-index: 1; width: 9px; height: 9px; align-self: center; border: 2px solid var(--panel); border-radius: 50%; background: color-mix(in srgb, var(--muted) 50%, var(--line)); }
+.pet-level-slide small { font-size: 10px; line-height: 12px; }
+.pet-level-slide strong { max-width: 100%; overflow: hidden; font-size: 14px; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
+.pet-level-slide .pet-level-status { max-width: 100%; overflow: hidden; font-size: 10px; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.pet-level-slide.is-current { color: var(--primary); }
+.pet-level-slide.is-current .pet-level-marker { width: 12px; height: 12px; background: var(--primary); }
+.pet-level-slide.is-current strong { font-size: 16px; }
+.pet-level-slide:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 50%, transparent); outline-offset: -2px; border-radius: 8px; }
+.pet-profile-copy > .pet-progress-card { padding-top: 2px !important; }
 .pet-points-action { position: relative; display: inline-flex; min-width: 0; }
 .pet-points-button {
   display: inline;
@@ -43,6 +85,7 @@ Total output lines: 5423
   color: var(--primary);
   cursor: pointer;
   font: inherit;
+  font-size: 14px;
   font-weight: 750;
   text-align: left;
 }
@@ -76,14 +119,15 @@ Total output lines: 5423
     grid-template-columns: 56px minmax(0, 1fr) !important;
     gap: 9px 11px !important;
   }
-  #petDialog .pet-profile-card > .pet-progress-card,
-  #workspace[data-tool="mine"] .mine-pet-page .pet-profile-card > .pet-progress-card {
-    grid-column: 1 / -1 !important;
-    padding-top: 8px !important;
+  #petDialog .pet-profile-copy,
+  #workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy {
+    gap: 5px;
   }
   #petDialog .pet-profile-avatar,
   #workspace[data-tool="mine"] .mine-pet-page .pet-profile-avatar { width: 56px; height: 56px; flex-basis: 56px; }
   .pet-points-popover { width: min(240px, calc(100vw - 36px)); }
+  .pet-level-carousel { padding-inline: max(0px, calc((100% - 152px) / 2)); background-position-y: 14px; }
+  .pet-level-slide { flex-basis: 152px; }
 }
 
 #workspace[data-tool="home"],
