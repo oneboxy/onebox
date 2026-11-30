@@ -1087,6 +1087,10 @@ body:has(.ticket-wallet-page) .ticket-wallet-page {
   position: relative;
   left: -3px;
 }
+#workspace[data-tool="mine"] .mine-settings-page .settings-page-head > .settings-page-back,
+#workspace[data-tool="mine"] .mine-settings-page .settings-page-head > h1 {
+  transform: translateX(-5px);
+}
 .settings-page-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .settings-page-back:hover { color: var(--primary); }
 .settings-page-back:active { color: var(--primary); }
