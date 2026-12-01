@@ -4796,7 +4796,8 @@ function createNavigationFolder(nameValue, firstId, secondId) {
   saveNavigation(); state.navigationFolderDraft = null; state.navigationDialog = { kind: 'folder', folderId: folder.id }; render(); toast(t('navigationFolderCreated'));
 }
 function notificationRowMarkup(item) {
-  return '<div class="swipe-row notification-swipe-row" data-swipe-row><div class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div class="notification-item-copy"><div class="notification-item-meta"><strong>' + escapeHtml(item.text) + '</strong><time>' + escapeHtml(messageDateLabel(item.at)) + '</time></div></div></div><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + t('close') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+  const leadingIcon = item.source === 'agenda' ? '<span class="notification-agenda-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>' : '';
+  return '<div class="swipe-row notification-swipe-row" data-swipe-row><div class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div class="notification-row-content">' + leadingIcon + '<div class="notification-item-copy"><div class="notification-item-meta"><strong>' + escapeHtml(item.text) + '</strong><time>' + escapeHtml(messageDateLabel(item.at)) + '</time></div></div></div></div><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + t('close') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
 }
 function messageDateLabel(at) {
   const timestamp = Number(at);
