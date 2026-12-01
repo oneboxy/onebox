@@ -1697,6 +1697,19 @@ main:has(#workspace[data-tool="mine"]) {
 #workspace[data-tool="messages"] .notification-item {
   background: var(--bg) !important;
 }
+#workspace[data-tool="messages"] .notification-item.swipe-content {
+  background: var(--bg) !important;
+}
+#workspace[data-tool="messages"],
+#pageSwipeStage:has(> #workspace[data-tool="messages"]),
+main:has(#workspace[data-tool="messages"]),
+#workspace[data-tool="messages"] .section-page,
+#workspace[data-tool="messages"] .message-page,
+#workspace[data-tool="messages"] .message-panel,
+#workspace[data-tool="messages"] .notification-list,
+#workspace[data-tool="messages"] .notification-swipe-row {
+  background-color: var(--bg) !important;
+}
 #workspace[data-tool="mine"] .mine-row:first-child { border-top: 0 !important; }
 #workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 0 !important; }
 #workspace[data-tool="mine"] .mine-row[data-open-agreement-page] { border-bottom: 0 !important; }
