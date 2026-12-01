@@ -1688,17 +1688,15 @@ main:has(#workspace[data-tool="mine"]) {
   padding-top: 0 !important;
 }
 #workspace[data-tool="messages"] .message-panel {
-  background: var(--bg) !important;
+  background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
 #workspace[data-tool="messages"] .notification-swipe-row,
-#workspace[data-tool="messages"] .notification-item {
-  background: var(--bg) !important;
-}
+#workspace[data-tool="messages"] .notification-item,
 #workspace[data-tool="messages"] .notification-item.swipe-content {
-  background: var(--bg) !important;
+  background: transparent !important;
 }
 #workspace[data-tool="messages"],
 #pageSwipeStage:has(> #workspace[data-tool="messages"]),
@@ -1708,7 +1706,7 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="messages"] .message-panel,
 #workspace[data-tool="messages"] .notification-list,
 #workspace[data-tool="messages"] .notification-swipe-row {
-  background-color: var(--bg) !important;
+  background: transparent !important;
 }
 #workspace[data-tool="mine"] .mine-row:first-child { border-top: 0 !important; }
 #workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 0 !important; }
