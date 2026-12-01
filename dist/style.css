@@ -6133,6 +6133,17 @@ html[data-color="mono"] #workspace[data-tool="calendar"] .day i {
 .mine-page .mine-row-copy strong { font-size: 13px; }
 .mine-page .mine-row-copy .mine-row-description { font-size: 11px; }
 
+/* Mine list actions use standalone glyphs instead of small icon tiles. */
+.mine-page .mine-row-icon {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.mine-page .mine-row-icon svg { width: 21px; height: 21px; }
+.mine-page .mine-row-copy strong { font-size: 14px; }
+
 /* Reader theme variables are copied to the dialogs by applyReaderPreferences.
    Use them for every part of the modal so green/sepia/dark backgrounds do not
    leave global-theme borders and text behind. */
