@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1076';
+const APP_VERSION = '2.18.1077';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -609,7 +609,7 @@ function normalizeGithubSyncSelection() {
 function readGithubSyncSelection() { return normalizeGithubSyncSelection(parseStored(STORAGE.githubSyncSelection, GITHUB_CUSTOM_SYNC_DEFAULTS)); }
 function saveGithubSyncSelection() { saveStored(STORAGE.githubSyncSelection, state.githubSyncSelection); }
 const GITHUB_CUSTOM_SYNC_STORAGE_KEYS = Object.freeze({
-  settings: new Set([STORAGE.theme, STORAGE.language, STORAGE.layout, STORAGE.color, STORAGE.colorExplicit, STORAGE.topDisplay, STORAGE.footprint, STORAGE.mascotVisible, STORAGE.mascotDisplayMode, STORAGE.mascotPosition, STORAGE.petProfile]),
+  settings: new Set([STORAGE.theme, STORAGE.language, STORAGE.color, STORAGE.colorExplicit, STORAGE.topDisplay, STORAGE.footprint, STORAGE.mascotVisible, STORAGE.mascotDisplayMode, STORAGE.mascotPosition, STORAGE.petProfile]),
   navigation: new Set([STORAGE.toolOrder, STORAGE.navigation, STORAGE.navigationLocation, STORAGE.openMode, STORAGE.homeFeedOrder, STORAGE.homeFeedVisibility]),
   reading: new Set([STORAGE.readerProgress, STORAGE.readerPreferences, STORAGE.readerLayout, STORAGE.readerDeleted, STORAGE.homeFeedRead, STORAGE.homeFeedActivity]),
   messages: new Set([STORAGE.notifications, STORAGE.notificationPreference]),
@@ -620,7 +620,7 @@ const GITHUB_CUSTOM_SYNC_STORAGE_KEYS = Object.freeze({
   ticketWallet: new Set([STORAGE.ticketWallet, STORAGE.ticketWalletDisplayOrder, STORAGE.ticketWalletTypeFilter, STORAGE.ticketWalletMemories, STORAGE.ticketWalletMapCache, STORAGE.ticketWalletDeleted]),
 });
 const GITHUB_SYNC_GROUP_FIELDS = Object.freeze({
-  settings: ['theme', 'color', 'languageMode', 'language', 'layoutMode', 'topDisplay', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile'],
+  settings: ['theme', 'color', 'languageMode', 'language', 'topDisplay', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile'],
   navigation: ['toolOrder', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'navigationLocation', 'openMode'],
   reading: ['library', 'readerPreferences', 'readerLayout', 'homeFeedRead', 'homeFeedActivity', 'readerFiles'],
   messages: ['notifications', 'notificationPreference'],
@@ -12360,7 +12360,7 @@ function syncPayload(readerFiles = null, library = syncLibraryMetadata(), ticket
   const enabled = (group) => selection[group] === true;
   return {
     schema: 2, app: 'OneBox', version: APP_VERSION, savedAt: new Date().toISOString(), storage: syncStorageSnapshot(selection),
-    ...(enabled('settings') ? { theme: state.theme, color: state.color, languageMode: state.languageMode, language: state.language, layoutMode: state.layoutMode, topDisplay: state.topDisplay, footprint: state.footprint, mascotVisible: state.mascotVisible, mascotDisplayMode: state.mascotDisplayMode, mascotPosition: parseStored(STORAGE.mascotPosition, null), petProfile: state.petProfile } : {}),
+    ...(enabled('settings') ? { theme: state.theme, color: state.color, languageMode: state.languageMode, language: state.language, topDisplay: state.topDisplay, footprint: state.footprint, mascotVisible: state.mascotVisible, mascotDisplayMode: state.mascotDisplayMode, mascotPosition: parseStored(STORAGE.mascotPosition, null), petProfile: state.petProfile } : {}),
     ...(enabled('navigation') ? { toolOrder: state.toolOrder, homeFeedOrder: state.homeFeed.order, homeFeedVisibility: state.homeFeed.visible, navigation: state.navigation, navigationLocation: state.navigationLocation, openMode: state.openMode } : {}),
     ...(enabled('reading') ? { library, readerPreferences: state.readerPreferences, readerLayout: state.readerLayout, homeFeedRead: state.homeFeedRead, homeFeedActivity: state.homeFeedActivity, readerFiles } : {}),
     ...(enabled('messages') ? { notifications: state.notifications, notificationPreference: state.notificationPreference } : {}),
@@ -12561,7 +12561,7 @@ function mergeGithubUploadBundle(bundle, remote = null, dirtySnapshot = null, ex
   const topLevelFields = [
     ['theme', 'settings', [STORAGE.theme]], ['color', 'settings', [STORAGE.color, STORAGE.colorExplicit]],
     ['languageMode', 'settings', [STORAGE.language]], ['language', 'settings', [STORAGE.language]],
-    ['layoutMode', 'settings', [STORAGE.layout]], ['topDisplay', 'settings', [STORAGE.topDisplay]], ['footprint', 'settings', [STORAGE.footprint]],
+    ['topDisplay', 'settings', [STORAGE.topDisplay]], ['footprint', 'settings', [STORAGE.footprint]],
     ['mascotVisible', 'settings', [STORAGE.mascotVisible]], ['mascotDisplayMode', 'settings', [STORAGE.mascotDisplayMode]], ['mascotPosition', 'settings', [STORAGE.mascotPosition]], ['petProfile', 'settings', [STORAGE.petProfile]],
     ['toolOrder', 'navigation', [STORAGE.toolOrder]], ['homeFeedOrder', 'navigation', [STORAGE.homeFeedOrder]], ['homeFeedVisibility', 'navigation', [STORAGE.homeFeedVisibility]],
     ['navigation', 'navigation', [STORAGE.navigation]], ['navigationLocation', 'navigation', [STORAGE.navigationLocation]], ['openMode', 'navigation', [STORAGE.openMode]],
@@ -14049,7 +14049,6 @@ async function githubDownloadTask() {
       state.homeFeedActivity = mergeHomeFeedActivity(localRestoreCollections[STORAGE.homeFeedActivity], remote.homeFeedActivity);
       saveHomeFeedActivity();
     }
-    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.layout]) && (remote.layoutMode === 'simple' || remote.layoutMode === 'classic')) { state.layoutMode = remote.layoutMode; saveLayoutPreference(); }
     if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.topDisplay]) && remote.topDisplay && typeof remote.topDisplay === 'object') { state.topDisplay = { theme: remote.topDisplay.theme !== false, language: remote.topDisplay.language !== false, messages: remote.topDisplay.messages !== false }; saveTopDisplay(); }
     if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.homeFeedOrder]) && Array.isArray(remote.homeFeedOrder)) { state.homeFeed.order = normalizeHomeFeedOrder(remote.homeFeedOrder); saveHomeFeedOrder(); }
     if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.homeFeedVisibility]) && Array.isArray(remote.homeFeedVisibility)) { state.homeFeed.visible = normalizeHomeFeedVisibility(remote.homeFeedVisibility); saveHomeFeedVisibility(); }
