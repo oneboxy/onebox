@@ -1688,6 +1688,7 @@ main:has(#workspace[data-tool="mine"]) {
   padding-top: 0 !important;
 }
 #workspace[data-tool="messages"] .message-panel {
+  background: var(--bg);
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
