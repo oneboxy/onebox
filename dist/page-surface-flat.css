@@ -179,40 +179,9 @@ Total output lines: 5423
 }
 #workspace[data-tool="mine"] .mine-row:first-child { border-top: 1px solid var(--line); }
 #workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 1px solid var(--line); }
-#workspace[data-tool="mine"] .mine-account-row {
-  min-height: 94px;
-  gap: 14px;
-  padding: 14px 10px;
-  border-top: 0 !important;
-}
-#workspace[data-tool="mine"] .mine-account-avatar {
-  display: grid;
-  flex: 0 0 64px;
-  width: 64px;
-  height: 64px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--panel-2);
-}
-#workspace[data-tool="mine"] .mine-account-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-#workspace[data-tool="mine"] .mine-account-row .mine-row-copy strong {
-  font-size: 17px;
-  font-weight: 650;
-}
 #workspace[data-tool="mine"] .mine-row:hover,
 #workspace[data-tool="mine"] .mine-row:focus-visible {
   background: transparent;
-}
-@media (max-width: 600px) {
-  #workspace[data-tool="mine"] .mine-account-row { min-height: 86px; gap: 12px; padding: 12px 10px; }
-  #workspace[data-tool="mine"] .mine-account-avatar { flex-basis: 56px; width: 56px; height: 56px; border-radius: 11px; }
-  #workspace[data-tool="mine"] .mine-account-row .mine-row-copy strong { font-size: 16px; }
 }
 #workspace[data-tool="reader"] .reader-library-panel { padding: 14px; }
 #workspace[data-tool="reader"] .reader-library-head {
