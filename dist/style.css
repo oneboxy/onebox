@@ -18,11 +18,6 @@
   color-scheme: light;
 }
 
-/* Keep the five-section rail and navigation layout stable after the legacy
-   responsive overrides below this file. */
-.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-#bottomNav.navigation-in-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
 /* Navigation tab --------------------------------------------------------- */
 main:has(#workspace[data-tool="navigation"]) { padding-top: calc(var(--app-header-height) + 8px); }
 #workspace[data-tool="navigation"] { background: transparent; border: 0; box-shadow: none; padding: 0; }
@@ -88,10 +83,9 @@ main:has(#workspace[data-tool="navigation"]) { padding-top: calc(var(--app-heade
 .navigation-folder-draft > span { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .navigation-folder-draft .navigation-site-icon { width: 34px; height: 34px; border-radius: 10px; }
 .navigation-folder-draft strong { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-main:has(#workspace[data-tool="navigation"]) { padding-bottom: 86px; }
-.bottom-nav { grid-template-columns: repeat(5, 1fr); }
+main:has(#workspace[data-tool="navigation"]) { padding-bottom: 18px; }
 @media (max-width: 600px) {
-  main:has(#workspace[data-tool="navigation"]) { padding-top: calc(var(--app-header-height) + 4px); padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  main:has(#workspace[data-tool="navigation"]) { padding-top: calc(var(--app-header-height) + 4px); padding-bottom: 18px; }
   #workspace[data-tool="navigation"] .navigation-page { padding-top: 4px; }
   .navigation-page-head { align-items: flex-start; margin-bottom: 18px; }
   .navigation-page-head h1 { font-size: 29px; }
@@ -432,9 +426,6 @@ textarea { min-height: 130px; resize: vertical; }
 
 #settingsDialog .settings-update-section .settings-preference-control { flex-wrap: nowrap; }
 #settingsDialog .settings-update-section .setting-toggle span { white-space: nowrap; }
-#settingsDialog .settings-top-display-row { align-items: flex-start; }
-#settingsDialog .settings-top-display-control { justify-content: flex-end; gap: 5px 9px; }
-#settingsDialog .settings-top-display-control .setting-toggle { min-height: 30px; }
 
 @media (max-width: 760px) {
   #settingsDialog .settings-preference-control { gap: 8px; }
@@ -867,37 +858,10 @@ main { padding-top: calc(58px + env(safe-area-inset-top) + 55.5px + 12px); }
   #eventDialog .event-date-time-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 7px; }
 }
 
-/* Bottom app navigation --------------------------------------------------- */
+/* App viewport ----------------------------------------------------------- */
 body { overflow: hidden; }
 main { height: calc(100dvh - 112px); max-height: calc(100dvh - 112px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
-.bottom-nav {
-  position: fixed;
-  left: 50%;
-  bottom: 12px;
-  z-index: 70;
-  width: min(460px, calc(100% - 24px));
-  min-height: 62px;
-  transform: translateX(-50%);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 5px;
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: 0 18px 55px rgba(10, 16, 38, .18);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-}
-.bottom-nav[hidden] { display: none; }
-.bottom-tab { position: relative; min-width: 0; min-height: 51px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 700; }
-.bottom-tab-icon { width: 21px; height: 21px; display: grid; place-items: center; }
-.bottom-tab-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.bottom-tab-icon svg.filled-icon,
 .layout-nav-icon svg.filled-icon { fill: currentColor; stroke: none; }
-.bottom-tab.active .bottom-tab-icon { color: var(--primary); }
-.bottom-tab.active { color: var(--primary); background: transparent; border-color: transparent; }
-.bottom-tab sup { position: absolute; top: 5px; right: calc(50% - 21px); min-width: 15px; height: 15px; padding: 0 4px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 9px; line-height: 15px; }
 
 main:has(#workspace[data-tool="home"]), main:has(#workspace[data-tool="messages"]), main:has(#workspace[data-tool="mine"]) { padding-top: calc(58px + env(safe-area-inset-top) + 18px); }
 #workspace[data-tool="home"], #workspace[data-tool="messages"], #workspace[data-tool="mine"] { background: transparent; border: 0; box-shadow: none; padding: 0; }
@@ -961,32 +925,12 @@ main:has(#workspace[data-tool="home"]), main:has(#workspace[data-tool="messages"
 .weekday-option input:checked + span { border-color: var(--primary); background: var(--soft); color: var(--primary); }
 
 @media (max-width: 390px) {
-  .bottom-nav { width: calc(100% - 16px); bottom: 10px; }
-  .bottom-tab { font-size: 10px; }
   .weather-search { grid-template-columns: minmax(0, 1fr) 36px auto auto; gap: 4px; }
   .weather-search > button { min-width: 45px; padding: 0 8px; font-size: 12px; }
   .weather-location-button { width: 36px; min-width: 36px !important; }
   .search-results-head { display: block; }
   .search-results-head small { display: block; margin-top: 2px; }
 }
-
-/* Keep the bottom navigation close to the edge while respecting the iPhone home indicator. */
-.bottom-nav { bottom: max(6px, env(safe-area-inset-bottom)); }
-.bottom-nav.auto-hide-enabled { transition: background .22s ease, border-color .22s ease, box-shadow .22s ease, opacity .22s ease, backdrop-filter .22s ease; }
-.bottom-nav.auto-hide-enabled.is-blurred {
-  background: color-mix(in srgb, var(--panel) 44%, transparent);
-  border-color: color-mix(in srgb, var(--line) 58%, transparent);
-  box-shadow: 0 10px 32px rgba(10, 16, 38, .09);
-  opacity: .68;
-  -webkit-backdrop-filter: blur(26px) saturate(145%);
-  backdrop-filter: blur(26px) saturate(145%);
-}
-.bottom-nav.auto-hide-enabled.is-blurred .bottom-tab { color: color-mix(in srgb, var(--muted) 72%, transparent); }
-.bottom-nav.auto-hide-enabled.is-blurred .bottom-tab.active { color: color-mix(in srgb, var(--primary) 78%, transparent); }
-@media (max-width: 390px) {
-  .bottom-nav { bottom: max(6px, env(safe-area-inset-bottom)); }
-}
-
 /* OneBox 2.15 reader and interaction polish ------------------------------ */
 #toolNav { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 0 2px 4px; scrollbar-width: none; }
 #toolNav::-webkit-scrollbar { display: none; }
@@ -1083,9 +1027,6 @@ select, input, textarea { background: color-mix(in srgb, var(--panel) 88%, var(-
 .reader-note .icon-btn { position: absolute; right: 7px; top: 7px; }
 .annotation-dialog-card { width: min(460px, 100%); }
 .annotation-quote { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid var(--primary); color: var(--muted); background: var(--panel-2); border-radius: 0 10px 10px 0; font-size: 13px; }
-
-/* Move the fixed bottom rail closer to the iPhone edge without touching it. */
-.bottom-nav { bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
 main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 
 @media (max-width: 600px) {
@@ -1642,9 +1583,6 @@ main { padding-top: calc(var(--app-header-height) + 48px + 6px); }
 #workspace[data-tool="home"] .feed-home { padding-top: 30px; }
 #workspace[data-tool="home"] .feed-panel { margin-top: 4px; }
 
-/* The desktop message rail is the same 680px width as the message list. */
-.bottom-nav { width: min(680px, calc(100% - 24px)); }
-
 /* Use the current Huxiu app mark instead of the old single-glyph favicon. */
 #workspace[data-tool="home"] .feed-source-mark.huxiu,
 #workspace[data-tool="home"] .feed-source-tag.huxiu b {
@@ -1669,7 +1607,6 @@ main { padding-top: calc(var(--app-header-height) + 48px + 6px); }
   main { padding-top: calc(var(--app-header-height) + 44px + 6px); }
   #toolNav { width: calc(100% - 12px); padding-inline: 5px; }
   #toolNav .tab { padding-inline: 8px; font-size: 12px; }
-  .bottom-nav { width: calc(100% - 24px); }
   #settingsDialog .settings-preference-control { gap: 9px; }
   #settingsDialog .settings-preference-control select { min-width: 118px; }
 }
@@ -1725,13 +1662,7 @@ main { padding-top: calc(var(--app-header-height) + 48px + 6px); }
   #toolNav .tab,
   #toolNav .tab.active { min-height: 34px; padding-top: 5px; padding-bottom: 6px; }
 }
-
-/* Safari browser mode has no PWA home indicator to reserve.  Keep the fixed
-   navigation close to the viewport edge there; standalone PWA keeps its safe
-   area offset so the home indicator never covers the tabs. */
-.bottom-nav { bottom: 4px; }
 main { padding-bottom: 78px; }
-html.standalone-pwa .bottom-nav { bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
 html.standalone-pwa main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 
 /* 2.18.9 chrome: the header and the active rail share one compact surface.
@@ -1751,11 +1682,7 @@ html.standalone-pwa main { padding-bottom: calc(94px + env(safe-area-inset-botto
 #workspace[data-tool="home"] .feed-source-tab { flex: 0 0 auto; }
 .feed-read-label { color: var(--success); font-size: 11px; font-weight: 750; }
 .feed-item.is-read h2 { color: var(--muted); font-weight: 650; }
-
-/* Safari has no installed-app home indicator to reserve. */
-.bottom-nav { bottom: calc(4px - env(safe-area-inset-bottom)); margin: 0; }
 main { padding-bottom: 70px; }
-html.standalone-pwa .bottom-nav { bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
 html.standalone-pwa main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 
 @media (min-width: 761px) {
@@ -1912,14 +1839,6 @@ main:has(#workspace[data-tool="home"]) { padding-top: calc(var(--app-header-heig
   #workspace[data-tool="home"] .feed-source-tag b { width: 18px; height: 18px; }
   main:has(#workspace[data-tool="home"]) { padding-top: calc(var(--app-header-height) + 1px); padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
-
-/* 2.18.16: let the feed continue behind a soft floating bottom rail. */
-.bottom-nav {
-  background: color-mix(in srgb, var(--panel) 86%, transparent);
-  border-color: color-mix(in srgb, var(--line) 82%, transparent);
-  border-radius: 24px;
-  box-shadow: 0 15px 38px rgba(10, 16, 38, .15), 0 2px 10px rgba(10, 16, 38, .06);
-}
 main { padding-bottom: 18px; }
 main:has(#workspace[data-tool="home"]),
 main:has(#workspace[data-tool="messages"]),
@@ -2033,9 +1952,7 @@ main:not(:has(#workspace[data-tool="home"])):not(:has(#workspace[data-tool="mess
   padding: 8px 6px;
 }
 
-/* 2.18.22 layout modes: classic keeps the current bottom rail and makes its
-   visibility follow scroll direction; simple moves the four main destinations
-   into the header action area. */
+/* Primary section navigation stays in the header action area. */
 .layout-nav {
   display: none;
   align-items: center;
@@ -2092,14 +2009,6 @@ main:not(:has(#workspace[data-tool="home"])):not(:has(#workspace[data-tool="mess
   font-size: 8px;
   line-height: 14px;
 }
-html.layout-simple #bottomNav { display: none !important; }
-html.layout-simple .connection,
-html.layout-simple #notifyBtn,
-html.layout-simple #themeBtn,
-html.layout-simple #languageBtn,
-html.layout-simple #settingsBtn,
-html.layout-simple #updateBtn,
-html.layout-simple #languageControl { display: none !important; }
 @media (max-width: 760px) {
   .layout-nav { gap: 2px; }
   .layout-nav-button { width: 30px; min-width: 30px; height: 30px; border-radius: 9px; }
@@ -2999,22 +2908,7 @@ html[data-theme="dark"][data-color="mono"] {
   border-color: var(--line);
 }
 
-/* Keep the system-level Mine actions monochrome and keep the optional top
-   display switches readable on narrow settings sheets. */
-#settingsDialog .settings-top-display-control {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  width: 100%;
-  gap: 6px;
-}
-#settingsDialog .settings-top-display-control .setting-toggle {
-  min-width: 0;
-  justify-content: flex-start;
-  gap: 4px;
-  font-size: 10px;
-}
-#settingsDialog .settings-top-display-control .setting-toggle span,
+/* Keep the system-level Mine actions monochrome and the footprint switch clear. */
 #settingsDialog #settingsFootprint + span {
   max-width: none;
   overflow: visible;
@@ -3061,40 +2955,6 @@ main:has(#workspace[data-tool="mine"]) { background: transparent; }
   white-space: nowrap;
 }
 .mine-update-copy .mine-row-description { flex: 0 1 auto; }
-
-/* Classic-layout top-display options align with the selects without adding
-   a second set of boxes around each switch. */
-#settingsDialog .settings-top-display-row { align-items: center; }
-#settingsDialog .settings-top-display-control {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 100%;
-  gap: 6px;
-}
-#settingsDialog .settings-top-display-control .setting-toggle {
-  min-width: 0;
-  min-height: 36px;
-  box-sizing: border-box;
-  justify-content: flex-start;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 11px;
-}
-#settingsDialog .settings-top-display-control .setting-toggle input {
-  width: 28px !important;
-  height: 17px !important;
-  flex-basis: 28px;
-}
-#settingsDialog .settings-top-display-control .setting-toggle input::after {
-  top: 3px;
-  left: 3px;
-  width: 9px;
-  height: 9px;
-}
-#settingsDialog .settings-top-display-control .setting-toggle input:checked::after { transform: translateX(11px); }
 
 /* Weather controls stay on one iPhone-sized rail. Search remains a compact
    outlined action; location stays inside the input. */
@@ -3281,8 +3141,6 @@ main:has(#workspace[data-tool="mine"]) { background: transparent; }
   #workspace[data-tool="weather"] .weather-search > button { min-width: 0; padding-inline: 2px; font-size: 11px; }
   #workspace[data-tool="weather"] .weather-card { flex-basis: 208px; min-height: 108px; }
   #workspace[data-tool="weather"] .weather-card.active { flex-basis: min(100%, 224px); }
-  #settingsDialog .settings-top-display-control { gap: 4px; }
-  #settingsDialog .settings-top-display-control .setting-toggle { padding-inline: 3px; font-size: 10px; }
 }
 
 /* 2.18.29: weather selection is identified by its outline only. */
@@ -3323,23 +3181,10 @@ main:has(#workspace[data-tool="mine"]) { background: transparent; }
 }
 
 /* Keep settings labels and controls on the same alignment grid. */
-#settingsDialog .settings-preference-row:not(.settings-top-display-row) { gap: 12px; }
-#settingsDialog .settings-preference-row:not(.settings-top-display-row) h3 { flex: 0 0 78px; }
-#settingsDialog .settings-preference-row:not(.settings-top-display-row) .settings-preference-control { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
-#settingsDialog .settings-preference-row:not(.settings-top-display-row) .settings-preference-control select { width: 100%; min-width: 0; }
-#settingsDialog .settings-top-display-row {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  gap: 12px;
-}
-#settingsDialog .settings-top-display-row h3 { min-width: 0; }
-#settingsDialog .settings-top-display-control {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  justify-content: flex-start;
-  padding: 0;
-}
-#settingsDialog .settings-top-display-control .setting-toggle { min-height: 36px; padding: 0; }
+#settingsDialog .settings-preference-row { gap: 12px; }
+#settingsDialog .settings-preference-row h3 { flex: 0 0 78px; }
+#settingsDialog .settings-preference-row .settings-preference-control { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
+#settingsDialog .settings-preference-row .settings-preference-control select { width: 100%; min-width: 0; }
 
 /* Translation and conversion are two clear cards with compact one-line
    headings. Translation history lives below the current result. */
@@ -3417,8 +3262,7 @@ html.reader-focus main:has(#workspace[data-tool="reader"]) { padding-top: calc(v
 .reader-reading-shell .reader-annotations { flex: 0 0 auto; max-height: 160px; margin-top: 12px; padding: 12px 0 0; overflow: auto; border-top: 1px solid var(--line); }
 
 @media (max-width: 760px) {
-  #settingsDialog .settings-top-display-row { grid-template-columns: 70px minmax(0, 1fr); gap: 9px; }
-  #settingsDialog .settings-preference-row:not(.settings-top-display-row) h3 { flex-basis: 70px; }
+  #settingsDialog .settings-preference-row h3 { flex-basis: 70px; }
   .language-tool-head { gap: 8px; }
   .language-tool-head p { font-size: 11px; }
   .converter-category { grid-template-columns: 1fr; gap: 5px; }
@@ -3483,7 +3327,7 @@ html.reader-focus main:has(#workspace[data-tool="reader"]) { padding-top: calc(v
 .translation-result-history .translation-history-item small { margin-top: 2px; }
 
 /* A new feed keeps the normal home icon and adds only a small accent dot. */
-.layout-nav-icon, .bottom-tab-icon { position: relative; }
+.layout-nav-icon{ position: relative; }
 .nav-update-dot {
   position: absolute;
   top: -3px;
@@ -4527,8 +4371,7 @@ html.reader-focus main:has(#workspace[data-tool="reader"]) {
   min-height: 100svh;
 }
 html.reader-focus .app-header,
-html.reader-focus #toolNav,
-html.reader-focus #bottomNav { visibility: hidden; pointer-events: none; }
+html.reader-focus #toolNav{ visibility: hidden; pointer-events: none; }
 html.reader-focus main:has(#workspace[data-tool="reader"]) { height: 100dvh; max-height: 100dvh; padding: 0; overflow: hidden; }
 html.reader-focus .shell { width: 100%; padding: 0; }
 
@@ -4958,9 +4801,6 @@ html[data-theme="dark"] input:focus,
 html[data-theme="dark"] select:focus,
 html[data-theme="dark"] textarea:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
-}
-html[data-theme="dark"] .bottom-nav {
-  box-shadow: 0 18px 55px rgba(0, 0, 0, .72);
 }
 html[data-theme="dark"] .popover,
 html[data-theme="dark"] .dialog-card,
@@ -8217,17 +8057,11 @@ html[data-theme="dark"] #githubDialog .github-dialog-head { background: var(--pa
     -webkit-overflow-scrolling: auto;
     padding-bottom: 0 !important;
   }
-  html.ios-safari-browser.layout-classic:not(.standalone-pwa):not(.reader-focus) main {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom)) !important;
-  }
   html.ios-safari-browser:not(.standalone-pwa):not(.reader-focus) #workspace {
     min-height: calc(var(--onebox-visual-height, 100dvh) - var(--app-header-height) - 42px);
   }
   html.ios-safari-browser:not(.standalone-pwa):not(.reader-focus) #workspace[data-tool="home"] .feed-panel {
     min-height: 0;
-  }
-  html.ios-safari-browser:not(.standalone-pwa):not(.reader-focus) .bottom-nav {
-    bottom: 0;
   }
 }
 
@@ -8556,9 +8390,6 @@ html.standalone-pwa:not(.reader-focus):has(#workspace[data-tool="home"]) main:ha
     transform: none !important;
   }
 }
-
-/* Navigation is the fifth primary section on every layout. */
-.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 
 /* Navigation launcher ---------------------------------------------------- */
 /* The primary-navigation version must not reserve the hidden tool rail. */
@@ -12752,7 +12583,6 @@ main:has(.ticket-wallet-page) { padding-top: calc(var(--app-header-height) + 8px
     overflow-y: auto;
     padding-bottom: 24px;
   }
-  body:has(.ticket-wallet-page) #bottomNav { display: none; }
   body:has(.ticket-wallet-page) .ticket-wallet-page {
     width: min(1360px, 100%);
     padding-inline: 24px;
@@ -22181,8 +22011,7 @@ html[data-theme-mode="dark-gray"] {
 
 /* Keep the startup homepage skeleton as compact as the live feed. */
 body:has(#workspace > .app-boot-splash.is-home-placeholder) .header-actions { visibility: hidden; }
-body:has(#workspace > .app-boot-splash.is-home-placeholder) #toolNav:empty,
-body:has(#workspace > .app-boot-splash.is-home-placeholder) #bottomNav:empty { display: none !important; }
+body:has(#workspace > .app-boot-splash.is-home-placeholder) #toolNav:empty{ display: none !important; }
 #workspace:has(> .app-boot-splash.is-home-placeholder) {
   min-height: 0 !important;
   padding: 0 !important;

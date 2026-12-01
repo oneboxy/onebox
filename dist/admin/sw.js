@@ -1,4 +1,4 @@
-const CACHE = 'onebox-admin-shell-v4';
+const CACHE = 'onebox-admin-shell-v5';
 const SHELL = ['./', './index.html', './admin.css?v=1.0.1', './admin.js', './manifest.webmanifest', '../reader-sync-config.js', '../icons/onebox-brand-v317-192.png', '../icons/onebox-brand-v317-512.png'];
 const SHELL_URLS = new Set(SHELL.map((path) => new URL(path, self.location.href).pathname));
 self.addEventListener('install', (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())));

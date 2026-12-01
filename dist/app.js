@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1077';
+const APP_VERSION = '2.18.1078';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -47,12 +47,10 @@ const STORAGE = {
   homeFeedOrder: 'onebox.home-feed-order',
   homeFeedVisibility: 'onebox.home-feed-visibility',
   homeFeedVisibilityMigration: 'onebox.home-feed-visibility-migration',
-  layout: 'onebox.layout',
   toolActive: 'onebox.tool-active',
   notificationPreference: 'onebox.notification-preference',
   color: 'onebox.color',
   colorExplicit: 'onebox.color-explicit',
-  topDisplay: 'onebox.top-display',
   footprint: 'onebox.footprint',
   openMode: 'onebox.open-mode',
   github: 'onebox.github',
@@ -609,7 +607,7 @@ function normalizeGithubSyncSelection() {
 function readGithubSyncSelection() { return normalizeGithubSyncSelection(parseStored(STORAGE.githubSyncSelection, GITHUB_CUSTOM_SYNC_DEFAULTS)); }
 function saveGithubSyncSelection() { saveStored(STORAGE.githubSyncSelection, state.githubSyncSelection); }
 const GITHUB_CUSTOM_SYNC_STORAGE_KEYS = Object.freeze({
-  settings: new Set([STORAGE.theme, STORAGE.language, STORAGE.color, STORAGE.colorExplicit, STORAGE.topDisplay, STORAGE.footprint, STORAGE.mascotVisible, STORAGE.mascotDisplayMode, STORAGE.mascotPosition, STORAGE.petProfile]),
+  settings: new Set([STORAGE.theme, STORAGE.language, STORAGE.color, STORAGE.colorExplicit, STORAGE.footprint, STORAGE.mascotVisible, STORAGE.mascotDisplayMode, STORAGE.mascotPosition, STORAGE.petProfile]),
   navigation: new Set([STORAGE.toolOrder, STORAGE.navigation, STORAGE.navigationLocation, STORAGE.openMode, STORAGE.homeFeedOrder, STORAGE.homeFeedVisibility]),
   reading: new Set([STORAGE.readerProgress, STORAGE.readerPreferences, STORAGE.readerLayout, STORAGE.readerDeleted, STORAGE.homeFeedRead, STORAGE.homeFeedActivity]),
   messages: new Set([STORAGE.notifications, STORAGE.notificationPreference]),
@@ -620,7 +618,7 @@ const GITHUB_CUSTOM_SYNC_STORAGE_KEYS = Object.freeze({
   ticketWallet: new Set([STORAGE.ticketWallet, STORAGE.ticketWalletDisplayOrder, STORAGE.ticketWalletTypeFilter, STORAGE.ticketWalletMemories, STORAGE.ticketWalletMapCache, STORAGE.ticketWalletDeleted]),
 });
 const GITHUB_SYNC_GROUP_FIELDS = Object.freeze({
-  settings: ['theme', 'color', 'languageMode', 'language', 'topDisplay', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile'],
+  settings: ['theme', 'color', 'languageMode', 'language', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile'],
   navigation: ['toolOrder', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'navigationLocation', 'openMode'],
   reading: ['library', 'readerPreferences', 'readerLayout', 'homeFeedRead', 'homeFeedActivity', 'readerFiles'],
   messages: ['notifications', 'notificationPreference'],
@@ -842,7 +840,7 @@ const DICT = {
     userAgreement: '用户协议', viewAgreement: '查看协议', agreementTitle: 'OneBox 用户协议', agreementIntro: 'OneBox 是一款本地优先的日常工具应用，主要功能在当前设备上运行。', agreementLocal: '本地数据：未启用同步时，计算历史、日程、天气卡片、翻译历史、通知记录、阅读书架和进度等默认保存在当前设备。', agreementNetwork: '网络服务：首页订阅源、天气和翻译会请求对应的第三方或开源服务；首页文章来自公开订阅源，内容、时效和可用性由来源网站决定。点击文章会打开来源网站，OneBox 不控制第三方页面的登录、广告或隐私规则。', agreementGithub: '云端同步：经你授权后，设置、导航、日程、消息、足迹、书架信息、阅读进度和卡包记录存入 OneBox Cloudflare D1，卡包图片存入 R2；书籍原件和封面保存在你自己的 GitHub 秘密 Gist。管理员可能按其角色权限查看或管理云端个人数据。秘密 Gist 是不公开列出的链接，但不是真正的私有仓库；任何拿到链接的人都可能访问。GitHub 令牌只保存在当前设备，并经 HTTPS 发给 OneBox Worker 验证，不保存在云端数据库。', agreementPermissions: '权限说明：定位仅用于查找当前位置天气；通知仅用于提醒日程和消息；文件选择仅用于导入本地阅读文档。未授权时，相应功能不会正常工作，但不影响其他功能。', agreementDisclaimer: '使用提示：天气、翻译、订阅源和第三方网页可能因网络、服务策略或接口变化而暂时不可用。不要将敏感书籍原件放入秘密 Gist；持有 Gist 链接的人都可能访问。', agreementUpdated: '最后更新',
     addReminder: '添加提醒', reminderText: '提醒内容', remindAt: '提醒时间', noNotifications: '还没有提醒。', once: '单次', everyDay: '每天', workdays: '工作日', restdays: '非工作日', weekly: '每周', weekdays: '重复星期',
     markRead: '全部已读', close: '关闭', system: '跟随系统', light: '浅色', dark: '深色', darkGray: '黑灰',
-    layout: '布局', classicLayout: '传统', simpleLayout: '简约', navigationLocation: '导航位置', navigationLocationMain: '主导航', navigationLocationTools: '工具 Tab', openMode: '打开方式', openCurrent: '当前页打开', openNewTab: '新标签页打开', language: '语言', theme: '主题', color: '颜色', blackWhite: '黑白配', noblePurple: '贵族紫', skyBlue: '天空蓝', notBananaGreen: '不蕉绿', meituanYellow: '美团黄', topDisplay: '顶部显示', footprint: '足迹', showFootprint: '在首页显示', hideFootprint: '不在首页显示', mascot: '宠物', petAccount: '账号', petDescription: '等级、积分与奖励', petSettings: '账号设置', showMascot: '显示宠物', hideMascot: '隐藏宠物', mascotDisplay: '宠物显示', mascotFullBody: '显示全身', mascotHalfBody: '显示半身', petSocialTitle: '社交宠物', petLevel: 'Lv.{level} · {name}', petPoints: '{points} 积分', petNextLevel: '距离下一级还差 {points} 积分', petMaxLevel: '已达到最高等级', petOwner: '绑定：{owner}', petLocalOwner: '当前设备', petGithubOwner: 'GitHub · {owner}', petEarnHint: '阅读文章、读书和使用工具都能获得积分', petArticlePoints: '阅读文章 +3', petBookPoints: '打开书籍 +5', petToolPoints: '使用工具 +2', petOutfits: '服饰兑换', petOutfitLocked: '达到 Lv.{level} 解锁', petOutfitUse: '穿上', petOutfitWearing: '当前穿着', petUnlocked: '已解锁', petInteractions: '技能', petLevelBenefits: '等级权益', petInteractionLocked: 'Lv.{level} 解锁', petPointsEarned: '获得 {points} 积分', petLevelUp: '账号等级提升至 Lv.{level}！', reorderHint: '长按工具标签可以调整顺序',
+    navigationLocation: '导航位置', navigationLocationMain: '主导航', navigationLocationTools: '工具 Tab', openMode: '打开方式', openCurrent: '当前页打开', openNewTab: '新标签页打开', language: '语言', theme: '主题', color: '颜色', blackWhite: '黑白配', noblePurple: '贵族紫', skyBlue: '天空蓝', notBananaGreen: '不蕉绿', meituanYellow: '美团黄', footprint: '足迹', showFootprint: '在首页显示', hideFootprint: '不在首页显示', mascot: '宠物', petAccount: '账号', petDescription: '等级、积分与奖励', petSettings: '账号设置', showMascot: '显示宠物', hideMascot: '隐藏宠物', mascotDisplay: '宠物显示', mascotFullBody: '显示全身', mascotHalfBody: '显示半身', petSocialTitle: '社交宠物', petLevel: 'Lv.{level} · {name}', petPoints: '{points} 积分', petNextLevel: '距离下一级还差 {points} 积分', petMaxLevel: '已达到最高等级', petOwner: '绑定：{owner}', petLocalOwner: '当前设备', petGithubOwner: 'GitHub · {owner}', petEarnHint: '阅读文章、读书和使用工具都能获得积分', petArticlePoints: '阅读文章 +3', petBookPoints: '打开书籍 +5', petToolPoints: '使用工具 +2', petOutfits: '服饰兑换', petOutfitLocked: '达到 Lv.{level} 解锁', petOutfitUse: '穿上', petOutfitWearing: '当前穿着', petUnlocked: '已解锁', petInteractions: '技能', petLevelBenefits: '等级权益', petInteractionLocked: 'Lv.{level} 解锁', petPointsEarned: '获得 {points} 积分', petLevelUp: '账号等级提升至 Lv.{level}！', reorderHint: '长按工具标签可以调整顺序',
     languagePending: '日语、韩语语言包已预留，当前版本先提供中文和英文。',
     bookshelf: '书架', addBook: '添加文档', noBooks: '还没有本地文档。', readerHint: '支持 Markdown、TXT、PDF、EPUB、FB2、MOBI、AZW3；书籍文件走个人 GitHub Gist，同步进度与笔记走 OneBox 云端。', readerMissingSource: '原文件未备份', readerFileMissing: '这份备份没有包含原书文件。请在仍保存原书的设备重新上传，或重新导入同名文件。', openBook: '打开阅读', deleteBook: '删除文档', annotations: '笔记', readerComments: '笔记', readerNotesHint: '已保存的阅读笔记', addAnnotation: '笔记', annotationPlaceholder: '添加你的感受…', saveAnnotation: '保存', annotationHint: '选择文字后长按或点击笔记按钮。', noAnnotations: '还没有笔记。', reading: '正在阅读', closeReader: '关闭阅读', unsupportedFile: '请选择 .md、.markdown、.txt、.pdf、.epub、.fb2、.mobi 或 .azw3 文件。', importFailed: '文档读取失败，请重试。', deleteConfirm: '确定删除这本文档吗？', pdfHint: 'PDF 使用浏览器原生阅读器打开。', epubHint: 'EPUB 已转换为适合 OneBox 的阅读视图。', readerContents: '目录', readerSettings: '阅读设置', readerReadingMethod: '阅读方式', readerTheme: '阅读背景', readerThemePaper: '纸张', readerThemeSepia: '墨水屏', readerThemeGreen: '护眼绿', readerThemeDark: '夜间', readerFontSize: '字号', readerFontFamily: '字体', readerLineHeight: '行距', readerParagraphSpacing: '段落间距', readerLetterSpacing: '字间距', readerAnimation: '翻页动画', readerAnimationSlide: '滑动', readerAnimationCover: '覆盖', readerAnimationNone: '无', readerScroll: '上下滚动', readerPages: '模拟翻页', readerProgress: '进度', readerFullscreen: '全屏', readerExitFullscreen: '退出全屏', readerFullscreenOnOpen: '是否全屏', readerFullscreenOnOpenHint: '下次打开文档时按此设置进入', readerNoContents: '暂无章节目录。', readerSettingsHint: '设置仅作用于当前设备上的阅读内容。', readerTocHint: '选择章节后跳转到对应位置。',
   },
@@ -889,7 +887,7 @@ const DICT = {
     userAgreement: 'User agreement', viewAgreement: 'View agreement', agreementTitle: 'OneBox user agreement', agreementIntro: 'OneBox is a local-first daily tools app. Most features run on this device.', agreementLocal: 'Local data: until sync is enabled, calculator history, events, weather cards, translation history, notifications, the reading shelf and reading progress stay on this device by default.', agreementNetwork: 'Network services: Home subscriptions, weather and translation may request third-party or open-source services. Home articles come from public feeds; their freshness and availability depend on the source site. Opening an article takes you to that site, whose login, advertising and privacy rules are outside OneBox.', agreementGithub: 'Cloud sync: after you authorize it, settings, navigation, events, messages, activity, shelf metadata, reading progress and wallet records are stored in OneBox Cloudflare D1; wallet images are stored in R2. Book originals and covers remain in your personal GitHub secret Gist. Administrators may access personal cloud data according to their assigned roles. A secret Gist is unlisted but not private; anyone with its link may access it. Your GitHub token stays on this device and is sent over HTTPS to the OneBox Worker for identity verification; it is not stored in the cloud database.', agreementPermissions: 'Permissions: location is used only to find weather for your current place; notifications are used for event and message reminders; file access is used to import local reading documents. Other features remain available when these permissions are denied.', agreementDisclaimer: 'Use note: weather, translation, feeds and third-party pages may be temporarily unavailable because of network conditions, service policies or API changes. Do not put sensitive book originals in a secret Gist; anyone with its link may access them.', agreementUpdated: 'Last updated',
     addReminder: 'Add reminder', reminderText: 'Reminder', remindAt: 'When', noNotifications: 'No reminders yet.', once: 'Once', everyDay: 'Every day', workdays: 'Workdays', restdays: 'Rest days', weekly: 'Weekly', weekdays: 'Weekdays',
     markRead: 'Mark all read', close: 'Close', system: 'System', light: 'Light', dark: 'Dark', darkGray: 'Black gray',
-    layout: 'Layout', classicLayout: 'Traditional', simpleLayout: 'Simple', openMode: 'Open links', openCurrent: 'Current page', openNewTab: 'New tab', theme: 'Theme', language: 'Language', color: 'Color', blackWhite: 'Black and white', noblePurple: 'Noble purple', skyBlue: 'Sky blue', notBananaGreen: 'WeChat green', meituanYellow: 'Meituan yellow', topDisplay: 'Show at top', footprint: 'Footprints', showFootprint: 'Show on Home', hideFootprint: 'Hide from Home', mascot: 'Pet', petAccount: 'Account', petDescription: 'Level, points and rewards', petSettings: 'Account settings', showMascot: 'Show pet', hideMascot: 'Hide pet', mascotDisplay: 'Pet display', mascotFullBody: 'Full body', mascotHalfBody: 'Upper body', petSocialTitle: 'Social pet', petLevel: 'Lv.{level} · {name}', petPoints: '{points} points', petNextLevel: '{points} points to the next level', petMaxLevel: 'Highest level reached', petOwner: 'Bound to: {owner}', petLocalOwner: 'This device', petGithubOwner: 'GitHub · {owner}', petEarnHint: 'Read articles, books and use tools to earn points', petArticlePoints: 'Read an article +3', petBookPoints: 'Open a book +5', petToolPoints: 'Use a tool +2', petOutfits: 'Outfit exchange', petOutfitLocked: 'Unlocks at Lv.{level}', petOutfitUse: 'Wear', petOutfitWearing: 'Wearing', petUnlocked: 'Unlocked', petInteractions: 'Skills', petLevelBenefits: 'Level benefits', petInteractionLocked: 'Unlocks at Lv.{level}', petPointsEarned: 'Earned {points} points', petLevelUp: 'Account level increased to Lv.{level}!', homeSourceManage: 'Home settings', homeSourceManageHint: 'Choose sources to show in the home navigation', homeSourceAdd: 'Add', homeSourceRemove: 'Remove', homeSourceEmpty: 'No other sources available', reorderHint: 'Long-press a tool tab to reorder',
+    openMode: 'Open links', openCurrent: 'Current page', openNewTab: 'New tab', theme: 'Theme', language: 'Language', color: 'Color', blackWhite: 'Black and white', noblePurple: 'Noble purple', skyBlue: 'Sky blue', notBananaGreen: 'WeChat green', meituanYellow: 'Meituan yellow', footprint: 'Footprints', showFootprint: 'Show on Home', hideFootprint: 'Hide from Home', mascot: 'Pet', petAccount: 'Account', petDescription: 'Level, points and rewards', petSettings: 'Account settings', showMascot: 'Show pet', hideMascot: 'Hide pet', mascotDisplay: 'Pet display', mascotFullBody: 'Full body', mascotHalfBody: 'Upper body', petSocialTitle: 'Social pet', petLevel: 'Lv.{level} · {name}', petPoints: '{points} points', petNextLevel: '{points} points to the next level', petMaxLevel: 'Highest level reached', petOwner: 'Bound to: {owner}', petLocalOwner: 'This device', petGithubOwner: 'GitHub · {owner}', petEarnHint: 'Read articles, books and use tools to earn points', petArticlePoints: 'Read an article +3', petBookPoints: 'Open a book +5', petToolPoints: 'Use a tool +2', petOutfits: 'Outfit exchange', petOutfitLocked: 'Unlocks at Lv.{level}', petOutfitUse: 'Wear', petOutfitWearing: 'Wearing', petUnlocked: 'Unlocked', petInteractions: 'Skills', petLevelBenefits: 'Level benefits', petInteractionLocked: 'Unlocks at Lv.{level}', petPointsEarned: 'Earned {points} points', petLevelUp: 'Account level increased to Lv.{level}!', homeSourceManage: 'Home settings', homeSourceManageHint: 'Choose sources to show in the home navigation', homeSourceAdd: 'Add', homeSourceRemove: 'Remove', homeSourceEmpty: 'No other sources available', reorderHint: 'Long-press a tool tab to reorder',
     navigationLocation: 'Navigation location', navigationLocationMain: 'Main navigation', navigationLocationTools: 'Tool tabs',
     languagePending: 'Japanese and Korean are reserved for a future language pack. Chinese and English are available now.',
     bookshelf: 'Bookshelf', addBook: 'Add document', noBooks: 'No local documents yet.', readerHint: 'Supports Markdown, TXT, PDF, EPUB, FB2, MOBI and AZW3. Book files use your GitHub Gist; progress and notes sync through OneBox Cloud.', readerMissingSource: 'Original file not backed up', readerFileMissing: 'This backup does not include the original book file. Upload again from the device that still has it, or import a matching file here.', openBook: 'Open', deleteBook: 'Delete', annotations: 'Notes', readerComments: 'Notes', readerNotesHint: 'Saved reading notes', addAnnotation: 'Note', annotationPlaceholder: 'Add your thoughts…', saveAnnotation: 'Save', annotationHint: 'Select text, long-press or use the notes button.', noAnnotations: 'No notes yet.', reading: 'Reading', closeReader: 'Close reader', unsupportedFile: 'Choose .md, .markdown, .txt, .pdf, .epub, .fb2, .mobi or .azw3 files.', importFailed: 'Could not read this document.', deleteConfirm: 'Delete this document?', pdfHint: 'PDF opens in the browser native reader.', epubHint: 'EPUB is converted into an adaptive OneBox reading view.', readerContents: 'Contents', readerSettings: 'Reading settings', readerReadingMethod: 'Reading mode', readerTheme: 'Reading background', readerThemePaper: 'Paper', readerThemeSepia: 'E-ink', readerThemeGreen: 'Green', readerThemeDark: 'Night', readerFontSize: 'Font size', readerFontFamily: 'Font', readerLineHeight: 'Line height', readerParagraphSpacing: 'Paragraph spacing', readerLetterSpacing: 'Letter spacing', readerAnimation: 'Page animation', readerAnimationSlide: 'Slide', readerAnimationCover: 'Cover', readerAnimationNone: 'None', readerScroll: 'Vertical scroll', readerPages: 'Page turn', readerProgress: 'Progress', readerFullscreen: 'Fullscreen', readerExitFullscreen: 'Exit fullscreen', readerFullscreenOnOpen: 'Open in fullscreen', readerFullscreenOnOpenHint: 'Apply this choice the next time a document opens', readerNoContents: 'No chapter contents.', readerSettingsHint: 'These settings apply only to reading on this device.', readerTocHint: 'Choose a chapter to jump to it.',
@@ -940,7 +938,6 @@ DICT.en.accountProviderComingSoon = 'Coming soon';
 const toolName = (id) => t(TOOL_DEFS[id]?.key || id);
 const storedTheme = localStorage.getItem(STORAGE.theme);
 const storedLanguage = localStorage.getItem(STORAGE.language) || 'system';
-const storedLayout = localStorage.getItem(STORAGE.layout);
 const storedColor = localStorage.getItem(STORAGE.color);
 const storedColorExplicit = localStorage.getItem(STORAGE.colorExplicit) === 'true';
 const resolveLanguageMode = (mode) => mode === 'en' || mode === 'zh' ? mode : ((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh');
@@ -960,7 +957,6 @@ const storedNavigation = parseStored(STORAGE.navigation, null);
 const storedNavigationShowNames = localStorage.getItem('onebox.navigation.showNames') !== 'false';
 const storedNavigationLocation = localStorage.getItem(STORAGE.navigationLocation) === 'tools' ? 'tools' : 'main';
 const storedNotificationPreference = parseStored(STORAGE.notificationPreference, 'allow');
-const storedTopDisplay = parseStored(STORAGE.topDisplay, {}) || {};
 const storedFootprint = parseStored(STORAGE.footprint, true) !== false;
 const storedOpenMode = readOpenModePreference();
 const storedMascotVisible = localStorage.getItem(STORAGE.mascotVisible) !== 'false';
@@ -1854,7 +1850,6 @@ const state = {
   color: ['mono', 'purple', 'blue', 'green', 'yellow'].includes(storedColor) && (storedColor !== 'mono' || storedColorExplicit) ? storedColor : 'purple',
   languageMode: ['zh', 'en', 'system'].includes(storedLanguage) ? storedLanguage : 'system',
   language: resolveLanguageMode(storedLanguage),
-  layoutMode: storedLayout === 'classic' ? 'classic' : 'simple',
   toolOrder: initialToolOrder,
   calcExpr: storedCalculator.expr || '', calcHistory: Array.isArray(storedCalculator.history) ? storedCalculator.history : [],
   calcJustEvaluated: false, calcInverse: false, calcHistoryOpen: storedCalculator.historyOpen === true, calcAngle: 'deg', devTools: initialDevTools,
@@ -1878,7 +1873,6 @@ const state = {
   homeFeedActivity: storedHomeFeedActivity && typeof storedHomeFeedActivity === 'object' ? storedHomeFeedActivity : {},
   notifications: parseStored(STORAGE.notifications, []), notificationOpen: false, settingsOpen: false, settingsPageOpen: false, minePage: initialTicketWalletOpen ? 'journey' : '', minePageReturn: '', githubDialogOpen: false, recentReadingOpen: false,
   notificationPreference: storedNotificationPreference === 'deny' ? 'deny' : 'allow',
-  topDisplay: { theme: storedTopDisplay.theme !== false, language: storedTopDisplay.language !== false, messages: storedTopDisplay.messages !== false },
   footprint: storedFootprint,
   homeSourceDialogOpen: false,
   openMode: storedOpenMode,
@@ -2025,17 +2019,13 @@ function applyTheme() {
   }
 }
 function renderHeaderControls() {
-  const simple = state.layoutMode === 'simple';
-  document.documentElement.classList.toggle('layout-simple', simple);
-  document.documentElement.classList.toggle('layout-classic', !simple);
-  const layoutNav = $('#layoutNav');
-  if (layoutNav) layoutNav.hidden = !simple;
-  const topDisplay = state.topDisplay || { theme: true, language: true, messages: true };
-  const visibility = { notifyBtn: false, themeBtn: !simple && topDisplay.theme, languageBtn: !simple && topDisplay.language, settingsBtn: !simple };
+  const visibility = { notifyBtn: false, themeBtn: false, languageBtn: false, settingsBtn: false };
   Object.entries(visibility).forEach(([id, visible]) => {
     const button = $('#' + id);
     if (button) button.hidden = !visible;
   });
+  const connection = $('.connection');
+  if (connection) connection.hidden = true;
   const languageButton = $('#languageBtn');
   if (languageButton) {
     languageButton.innerHTML = languageIcon();
@@ -2061,11 +2051,9 @@ function applyLanguage() {
 }
 function saveThemeLanguage() { localStorage.setItem(STORAGE.theme, state.theme); localStorage.setItem(STORAGE.language, state.languageMode); queuePersistentSnapshot(); }
 function saveColorPreference() { localStorage.setItem(STORAGE.color, state.color); localStorage.setItem(STORAGE.colorExplicit, 'true'); queuePersistentSnapshot(); }
-function saveTopDisplay() { saveStored(STORAGE.topDisplay, state.topDisplay); }
 function saveFootprintPreference() { saveStored(STORAGE.footprint, state.footprint); }
 function saveMascotVisibility() { localStorage.setItem(STORAGE.mascotVisible, state.mascotVisible ? 'true' : 'false'); queuePersistentSnapshot(); }
 function saveMascotDisplayMode() { localStorage.setItem(STORAGE.mascotDisplayMode, state.mascotDisplayMode === 'full' ? 'full' : 'half'); queuePersistentSnapshot(); }
-function saveLayoutPreference() { localStorage.setItem(STORAGE.layout, state.layoutMode); queuePersistentSnapshot(); }
 function cycleTheme() {
   state.theme = state.theme === 'system' ? 'light' : state.theme === 'light' ? 'dark' : 'system';
   saveThemeLanguage(); applyTheme(); render();
@@ -2210,28 +2198,6 @@ function renderTopNav() {
   const entries = mainSectionEntries();
   layoutNav.innerHTML = renderEntries(entries);
 }
-function renderBottomNav() {
-  const bottomNav = $('#bottomNav');
-  if (!bottomNav) return;
-  const classic = state.layoutMode === 'classic';
-  const unread = state.notifications.filter((item) => !item.read).length;
-  bottomNav.hidden = !classic;
-  bottomNav.classList.toggle('auto-hide-enabled', classic);
-  bottomNav.classList.toggle('navigation-in-tools', state.navigationLocation === 'tools');
-  if (!classic) {
-    bottomNav.classList.remove('is-blurred');
-    $('main')?.classList.remove('bottom-nav-blurred');
-  } else if (appScrollTop() <= 8) {
-    bottomNav.classList.remove('is-blurred');
-  }
-  bottomNav.innerHTML = mainSectionEntries().map((item) => {
-    const active = state.tool === 'track' ? item.key === 'mine' : state.section === item.key;
-    const homeUpdateDot = item.key === 'home' && state.homeFeed.hasNew ? '<i class="nav-update-dot" aria-label="' + (state.language === 'en' ? 'New updates' : '有新内容') + '"></i>' : '';
-    return '<button class="bottom-tab ' + (active ? 'active' : '') + '" data-section="' + item.key + '" aria-current="' + (active ? 'page' : 'false') + '" aria-label="' + t(item.key) + '"><span class="bottom-tab-icon" aria-hidden="true">' + sectionIcon(item, active) + homeUpdateDot + '</span><span>' + t(item.key) + '</span>' + (item.key === 'messages' && unread ? '<sup>' + (unread > 99 ? '99+' : unread) + '</sup>' : '') + '</button>';
-  }).join('');
-  $('main')?.classList.toggle('bottom-nav-blurred', Boolean(classic && bottomNav.classList.contains('is-blurred')));
-  renderTopNav();
-}
 function selectTool(id) {
   if (id === 'convert') id = 'translate';
   if (!TOOL_DEFS[id]) id = 'calculator';
@@ -2243,7 +2209,7 @@ function selectTool(id) {
     state.tool = 'navigation';
     saveActiveToolPreference();
     if (location.hash.slice(1) !== 'navigation') history.replaceState(null, '', '#navigation');
-    renderNav(); renderBottomNav(); render();
+    renderNav(); renderTopNav(); render();
     revealActiveTab();
     return;
   }
@@ -2252,7 +2218,7 @@ function selectTool(id) {
   if (id === 'weather') document.querySelector('main')?.scrollTo(0, 0);
   saveActiveToolPreference();
   if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
-  renderNav(); renderBottomNav(); render();
+  renderNav(); renderTopNav(); render();
   revealActiveTab();
 }
 function selectSection(section) {
@@ -2277,8 +2243,8 @@ function selectSection(section) {
   if (state.tool !== previousTool) saveActiveToolPreference();
   const route = section === 'tools' ? state.tool : section;
   if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
-  if (unchanged) { renderBottomNav(); if (wasMineSubpage) render(); return; }
-  renderNav(); renderBottomNav(); render();
+  if (unchanged) { renderTopNav(); if (wasMineSubpage) render(); return; }
+  renderNav(); renderTopNav(); render();
 }
 function saveActiveToolPreference() {
   try { localStorage.setItem(STORAGE.toolActive, state.tool); queuePersistentSnapshot(); } catch { /* private mode can deny storage */ }
@@ -2357,7 +2323,7 @@ function selectHomeFeedSource(sourceId) {
     if (state.section === 'home') {
       render();
       requestAnimationFrame(() => focusActiveHomeFeedTab(true));
-    } else renderBottomNav();
+    } else renderTopNav();
     return undefined;
   }
   loadHomeFeeds(sourceId !== 'ithome', sourceId);
@@ -3159,7 +3125,7 @@ async function refreshHomeFeedSource(source, requestToken, force = false) {
     render();
     restoreHomeFeedPosition(preservedPosition);
     requestAnimationFrame(() => focusActiveHomeFeedTab(false));
-  } else if (state.section !== 'home') renderBottomNav();
+  } else if (state.section !== 'home') renderTopNav();
 }
 function loadHomeFeeds(force = false, sourceId = '') {
   const visibleSources = homeFeedSources();
@@ -3189,7 +3155,7 @@ function loadHomeFeeds(force = false, sourceId = '') {
   });
   syncHomeFeedLoading();
   if (state.section === 'home') { render(); restoreHomeFeedPosition(preservedPosition); }
-  else renderBottomNav();
+  else renderTopNav();
   let nextSource = 0;
   const refreshWorker = async () => {
     while (nextSource < sourcesToLoad.length) {
@@ -4122,7 +4088,6 @@ function applyNavigationPosition(saved) {
     scrollAppTo(Math.min(requestedTop, maxTop), 'instant');
   }
   if (tabs) tabs.scrollLeft = Math.max(0, Number(saved.sourceScrollLeft) || 0);
-  $('#bottomNav')?.classList.remove('is-blurred'); $('main')?.classList.remove('bottom-nav-blurred'); lastMainScrollTop = appScrollTop();
 }
 function restoreNavigationPosition() {
   let saved = null;
@@ -4177,8 +4142,6 @@ function recoverHomeLayoutAfterReturn() {
       const targetTop = Math.min(Math.max(0, currentTop), maxTop);
       if (Math.abs(scrollElement.scrollTop - targetTop) > 1) scrollAppTo(targetTop, 'instant');
     }
-    $('main')?.classList.remove('bottom-nav-blurred');
-    $('#bottomNav')?.classList.remove('is-blurred');
   };
   requestAnimationFrame(restore);
   window.setTimeout(restore, 180);
@@ -4878,7 +4841,7 @@ function openMineSubpage(page) {
     state.ticketWalletMemoryDraft = null;
   }
   history.replaceState(null, '', page === 'journey' ? '#journey' : '#mine');
-  renderNav(); renderBottomNav(); render();
+  renderNav(); renderTopNav(); render();
   if (page === 'journey' && state.ticketWalletOpen) { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
   window.scrollTo(0, 0);
 }
@@ -4895,7 +4858,7 @@ function closeMineSubpage() {
   state.petDialogOpen = false;
   state.githubDialogOpen = false;
   history.replaceState(null, '', '#mine');
-  renderNav(); renderBottomNav(); render();
+  renderNav(); renderTopNav(); render();
   window.scrollTo(0, 0);
 }
 window.OneBoxMinePages = {
@@ -4913,7 +4876,7 @@ function closeTicketWallet() {
   state.minePage = ''; state.ticketWalletOpen = false; state.ticketWalletSelectedId = ''; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null;
   ticketWalletMapFocusId = '';
   closeTicketWalletOriginal();
-  history.replaceState(null, '', '#mine'); renderNav(); renderBottomNav(); render();
+  history.replaceState(null, '', '#mine'); renderNav(); renderTopNav(); render();
 }
 function ticketWalletDefaultTemplate(type) { return type === 'train' ? 'crh-blue-v1' : 'standard-v1'; }
 function openTicketWalletEditor(id = '') {
@@ -12360,7 +12323,7 @@ function syncPayload(readerFiles = null, library = syncLibraryMetadata(), ticket
   const enabled = (group) => selection[group] === true;
   return {
     schema: 2, app: 'OneBox', version: APP_VERSION, savedAt: new Date().toISOString(), storage: syncStorageSnapshot(selection),
-    ...(enabled('settings') ? { theme: state.theme, color: state.color, languageMode: state.languageMode, language: state.language, topDisplay: state.topDisplay, footprint: state.footprint, mascotVisible: state.mascotVisible, mascotDisplayMode: state.mascotDisplayMode, mascotPosition: parseStored(STORAGE.mascotPosition, null), petProfile: state.petProfile } : {}),
+    ...(enabled('settings') ? { theme: state.theme, color: state.color, languageMode: state.languageMode, language: state.language, footprint: state.footprint, mascotVisible: state.mascotVisible, mascotDisplayMode: state.mascotDisplayMode, mascotPosition: parseStored(STORAGE.mascotPosition, null), petProfile: state.petProfile } : {}),
     ...(enabled('navigation') ? { toolOrder: state.toolOrder, homeFeedOrder: state.homeFeed.order, homeFeedVisibility: state.homeFeed.visible, navigation: state.navigation, navigationLocation: state.navigationLocation, openMode: state.openMode } : {}),
     ...(enabled('reading') ? { library, readerPreferences: state.readerPreferences, readerLayout: state.readerLayout, homeFeedRead: state.homeFeedRead, homeFeedActivity: state.homeFeedActivity, readerFiles } : {}),
     ...(enabled('messages') ? { notifications: state.notifications, notificationPreference: state.notificationPreference } : {}),
@@ -12561,7 +12524,7 @@ function mergeGithubUploadBundle(bundle, remote = null, dirtySnapshot = null, ex
   const topLevelFields = [
     ['theme', 'settings', [STORAGE.theme]], ['color', 'settings', [STORAGE.color, STORAGE.colorExplicit]],
     ['languageMode', 'settings', [STORAGE.language]], ['language', 'settings', [STORAGE.language]],
-    ['topDisplay', 'settings', [STORAGE.topDisplay]], ['footprint', 'settings', [STORAGE.footprint]],
+    ['footprint', 'settings', [STORAGE.footprint]],
     ['mascotVisible', 'settings', [STORAGE.mascotVisible]], ['mascotDisplayMode', 'settings', [STORAGE.mascotDisplayMode]], ['mascotPosition', 'settings', [STORAGE.mascotPosition]], ['petProfile', 'settings', [STORAGE.petProfile]],
     ['toolOrder', 'navigation', [STORAGE.toolOrder]], ['homeFeedOrder', 'navigation', [STORAGE.homeFeedOrder]], ['homeFeedVisibility', 'navigation', [STORAGE.homeFeedVisibility]],
     ['navigation', 'navigation', [STORAGE.navigation]], ['navigationLocation', 'navigation', [STORAGE.navigationLocation]], ['openMode', 'navigation', [STORAGE.openMode]],
@@ -12777,7 +12740,7 @@ function parseGithubSyncPayload(content) {
   if (remote?.storage && typeof remote.storage === 'string') {
     try { remote.storage = JSON.parse(remote.storage); } catch { throw Error(t('githubSyncInvalidData')); }
   }
-  const knownKeys = ['schema', 'version', 'theme', 'color', 'languageMode', 'language', 'toolOrder', 'calculator', 'events', 'weatherCards', 'translationHistory', 'notifications', 'library', 'readerFiles', 'readerPreferences', 'readerLayout', 'translationHistoryOpen', 'homeFeedRead', 'homeFeedActivity', 'layoutMode', 'topDisplay', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile', 'notificationPreference', 'openMode'];
+  const knownKeys = ['schema', 'version', 'theme', 'color', 'languageMode', 'language', 'toolOrder', 'calculator', 'events', 'weatherCards', 'translationHistory', 'notifications', 'library', 'readerFiles', 'readerPreferences', 'readerLayout', 'translationHistoryOpen', 'homeFeedRead', 'homeFeedActivity', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile', 'notificationPreference', 'openMode'];
   const hasRecognizableData = remote && typeof remote === 'object' && !Array.isArray(remote) && (Object.prototype.hasOwnProperty.call(remote, 'storage') || knownKeys.some((key) => Object.prototype.hasOwnProperty.call(remote, key)));
   const hasValidStorage = remote?.storage === undefined || remote?.storage === null || (typeof remote.storage === 'object' && !Array.isArray(remote.storage));
   if (!hasRecognizableData || (remote.app !== undefined && remote.app !== 'OneBox') || !hasValidStorage) throw Error(t('githubSyncInvalidData'));
@@ -13301,9 +13264,6 @@ function hydrateGithubRuntimeState() {
   state.translationHistoryOpen = parseStored(STORAGE.translationHistoryOpen, false) === true;
   state.homeFeedRead = parseStored(STORAGE.homeFeedRead, {}) || {};
   state.homeFeedActivity = mergeHomeFeedActivity(state.homeFeedActivity, parseStored(STORAGE.homeFeedActivity, {}));
-  state.layoutMode = localStorage.getItem(STORAGE.layout) === 'classic' ? 'classic' : 'simple';
-  const storedTopDisplay = parseStored(STORAGE.topDisplay, {}) || {};
-  state.topDisplay = { theme: storedTopDisplay.theme !== false, language: storedTopDisplay.language !== false, messages: storedTopDisplay.messages !== false };
   state.homeFeed.order = normalizeHomeFeedOrder(parseStored(STORAGE.homeFeedOrder, state.homeFeed.order));
   state.homeFeed.visible = normalizeHomeFeedVisibility(parseStored(STORAGE.homeFeedVisibility, state.homeFeed.visible));
   state.navigation = normalizeNavigation(parseStored(STORAGE.navigation, state.navigation));
@@ -13357,7 +13317,6 @@ function hydrateGithubSyncRuntimeFromStorage() {
   if (['mono', 'purple', 'blue', 'green', 'yellow'].includes(color)) state.color = color;
   const language = localStorage.getItem(STORAGE.language);
   if (['zh', 'en', 'system'].includes(language)) state.languageMode = language;
-  state.layoutMode = localStorage.getItem(STORAGE.layout) === 'classic' ? 'classic' : 'simple';
   applyLanguage();
   renderNav();
   render();
@@ -14049,7 +14008,6 @@ async function githubDownloadTask() {
       state.homeFeedActivity = mergeHomeFeedActivity(localRestoreCollections[STORAGE.homeFeedActivity], remote.homeFeedActivity);
       saveHomeFeedActivity();
     }
-    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.topDisplay]) && remote.topDisplay && typeof remote.topDisplay === 'object') { state.topDisplay = { theme: remote.topDisplay.theme !== false, language: remote.topDisplay.language !== false, messages: remote.topDisplay.messages !== false }; saveTopDisplay(); }
     if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.homeFeedOrder]) && Array.isArray(remote.homeFeedOrder)) { state.homeFeed.order = normalizeHomeFeedOrder(remote.homeFeedOrder); saveHomeFeedOrder(); }
     if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.homeFeedVisibility]) && Array.isArray(remote.homeFeedVisibility)) { state.homeFeed.visible = normalizeHomeFeedVisibility(remote.homeFeedVisibility); saveHomeFeedVisibility(); }
     const remoteNavigation = remoteGithubNavigation(remote);
@@ -14284,10 +14242,9 @@ function renderSettings(asPageContent = false) {
   const notificationPreference = state.notificationPreference === 'deny' ? 'deny' : 'allow';
   const openMode = '<div class="settings-preference-row"><h3>' + t('openMode') + '</h3><div class="settings-preference-control"><select id="settingsOpenMode"><option value="current" ' + (state.openMode === 'current' ? 'selected' : '') + '>' + t('openCurrent') + '</option><option value="new-tab" ' + (state.openMode === 'new-tab' ? 'selected' : '') + '>' + t('openNewTab') + '</option></select></div></div>';
   const homeFeeds = '';
-  const topDisplay = state.layoutMode === 'classic' ? '<div class="settings-preference-row settings-top-display-row"><h3>' + t('topDisplay') + '</h3><div class="settings-preference-control settings-top-display-control"><label class="setting-toggle"><input type="checkbox" data-top-display="theme" ' + (state.topDisplay.theme ? 'checked' : '') + '><span>' + t('theme') + '</span></label><label class="setting-toggle"><input type="checkbox" data-top-display="language" ' + (state.topDisplay.language ? 'checked' : '') + '><span>' + t('language') + '</span></label></div></div>' : '';
   const petSettings = '<div class="settings-preference-row"><h3>' + escapeHtml(t('mascot')) + '</h3><div class="settings-preference-control"><select id="petVisibility"><option value="show" ' + (state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('showMascot')) + '</option><option value="hide" ' + (!state.mascotVisible ? 'selected' : '') + '>' + escapeHtml(t('hideMascot')) + '</option></select></div></div><div class="settings-preference-row"><h3>' + escapeHtml(t('mascotDisplay')) + '</h3><div class="settings-preference-control"><select id="petDisplayMode"><option value="half" ' + (state.mascotDisplayMode === 'half' ? 'selected' : '') + '>' + escapeHtml(t('mascotHalfBody')) + '</option><option value="full" ' + (state.mascotDisplayMode === 'full' ? 'selected' : '') + '>' + escapeHtml(t('mascotFullBody')) + '</option></select></div></div>';
   dialog.innerHTML = '<div class="dialog-card settings-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><h2>' + t('settings') + '</h2><button class="icon-btn small" data-close-settings aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div>' +
-    '<div class="settings-preferences"><div class="settings-preference-row"><h3>' + t('layout') + '</h3><div class="settings-preference-control"><select id="settingsLayout"><option value="classic" ' + (state.layoutMode === 'classic' ? 'selected' : '') + '>' + t('classicLayout') + '</option><option value="simple" ' + (state.layoutMode === 'simple' ? 'selected' : '') + '>' + t('simpleLayout') + '</option></select></div></div>' + topDisplay + '<div class="settings-preference-row"><h3>' + t('theme') + '</h3><div class="settings-preference-control"><select id="settingsTheme"><option value="system" ' + (state.theme === 'system' ? 'selected' : '') + '>' + t('system') + '</option><option value="light" ' + (state.theme === 'light' ? 'selected' : '') + '>' + t('light') + '</option><option value="dark" ' + (state.theme === 'dark' ? 'selected' : '') + '>' + t('dark') + '</select></div></div><div class="settings-preference-row"><h3>' + t('color') + '</h3><div class="settings-preference-control"><select id="settingsColor"><option value="mono" ' + (state.color === 'mono' ? 'selected' : '') + '>' + t('blackWhite') + '</option><option value="purple" ' + (state.color === 'purple' ? 'selected' : '') + '>' + t('noblePurple') + '</option><option value="blue" ' + (state.color === 'blue' ? 'selected' : '') + '>' + t('skyBlue') + '</option><option value="green" ' + (state.color === 'green' ? 'selected' : '') + '>' + t('notBananaGreen') + '</option><option value="yellow" ' + (state.color === 'yellow' ? 'selected' : '') + '>' + t('meituanYellow') + '</option></select></div></div><div class="settings-preference-row"><h3>' + t('language') + '</h3><div class="settings-preference-control"><select id="settingsLanguage"><option value="system" ' + (state.languageMode === 'system' ? 'selected' : '') + '>' + t('system') + '</option><option value="zh" ' + (state.languageMode === 'zh' ? 'selected' : '') + '>中文</option><option value="en" ' + (state.languageMode === 'en' ? 'selected' : '') + '>English</option></select></div></div><div class="settings-preference-row"><h3>' + t('messages') + '</h3><div class="settings-preference-control"><select id="settingsNotifications"><option value="allow" ' + (notificationPreference === 'allow' ? 'selected' : '') + '>' + t('enableNotifications') + '</option><option value="deny" ' + (notificationPreference === 'deny' ? 'selected' : '') + '>' + t('disableNotifications') + '</option></select></div></div><div class="settings-preference-row"><h3>' + t('footprint') + '</h3><div class="settings-preference-control"><select id="settingsFootprint"><option value="hide" ' + (!state.footprint ? 'selected' : '') + '>' + t('hideFootprint') + '</option><option value="show" ' + (state.footprint ? 'selected' : '') + '>' + t('showFootprint') + '</option></select></div></div>' + homeFeeds + openMode + petSettings + '</div>';
+    '<div class="settings-preferences"><div class="settings-preference-row"><h3>' + t('theme') + '</h3><div class="settings-preference-control"><select id="settingsTheme"><option value="system" ' + (state.theme === 'system' ? 'selected' : '') + '>' + t('system') + '</option><option value="light" ' + (state.theme === 'light' ? 'selected' : '') + '>' + t('light') + '</option><option value="dark" ' + (state.theme === 'dark' ? 'selected' : '') + '>' + t('dark') + '</select></div></div><div class="settings-preference-row"><h3>' + t('color') + '</h3><div class="settings-preference-control"><select id="settingsColor"><option value="mono" ' + (state.color === 'mono' ? 'selected' : '') + '>' + t('blackWhite') + '</option><option value="purple" ' + (state.color === 'purple' ? 'selected' : '') + '>' + t('noblePurple') + '</option><option value="blue" ' + (state.color === 'blue' ? 'selected' : '') + '>' + t('skyBlue') + '</option><option value="green" ' + (state.color === 'green' ? 'selected' : '') + '>' + t('notBananaGreen') + '</option><option value="yellow" ' + (state.color === 'yellow' ? 'selected' : '') + '>' + t('meituanYellow') + '</option></select></div></div><div class="settings-preference-row"><h3>' + t('language') + '</h3><div class="settings-preference-control"><select id="settingsLanguage"><option value="system" ' + (state.languageMode === 'system' ? 'selected' : '') + '>' + t('system') + '</option><option value="zh" ' + (state.languageMode === 'zh' ? 'selected' : '') + '>中文</option><option value="en" ' + (state.languageMode === 'en' ? 'selected' : '') + '>English</option></select></div></div><div class="settings-preference-row"><h3>' + t('messages') + '</h3><div class="settings-preference-control"><select id="settingsNotifications"><option value="allow" ' + (notificationPreference === 'allow' ? 'selected' : '') + '>' + t('enableNotifications') + '</option><option value="deny" ' + (notificationPreference === 'deny' ? 'selected' : '') + '>' + t('disableNotifications') + '</option></select></div></div><div class="settings-preference-row"><h3>' + t('footprint') + '</h3><div class="settings-preference-control"><select id="settingsFootprint"><option value="hide" ' + (!state.footprint ? 'selected' : '') + '>' + t('hideFootprint') + '</option><option value="show" ' + (state.footprint ? 'selected' : '') + '>' + t('showFootprint') + '</option></select></div></div>' + homeFeeds + openMode + petSettings + '</div>';
   dialog.querySelector('.settings-home-feeds-row')?.remove();
   dialog.querySelector('#settingsFootprint')?.closest('.settings-preference-row')?.remove();
   dialog.hidden = false; state.settingsOpen = true;
@@ -14307,7 +14264,7 @@ function closeSettings() { $('#settingsDialog').hidden = true; state.settingsOpe
 function refreshUpdateIndicator() {
   const button = $('#updateBtn');
   if (!button) return;
-  button.hidden = !state.updateAvailable || state.layoutMode === 'simple';
+  button.hidden = true;
   button.setAttribute('aria-label', state.updateAvailable ? t('applyUpdate') : t('checkUpdate'));
   button.dataset.updateAvailable = state.updateAvailable ? 'true' : 'false';
 }
@@ -14619,7 +14576,7 @@ function render() {
     const readerDialog = $('#readerDialog'); if (readerDialog) readerDialog.hidden = true;
   }
   if (state.section === 'tools' && state.tool === 'calendar') ensureHolidayYear(state.month.getFullYear());
-  renderBottomNav();
+  renderTopNav();
   requestAnimationFrame(() => { updateToolTabOverflowControls(); focusActiveToolTab(false); syncDeveloperFullscreenFrame(); if (state.section === 'tools' && state.tool === 'weather') syncWeatherChartScrollPosition(); });
   updateNotificationBadge();
   syncMascotContext();
@@ -16632,7 +16589,7 @@ workspace.addEventListener('click', async (event) => {
     state.section = 'mine'; state.minePage = 'journey'; state.ticketWalletView = nextView; state.ticketWalletOpen = nextView !== 'track';
     if (nextView !== 'journeys') { ticketWalletMapFocusId = ''; ticketWalletMapReturnContext = null; }
     state.ticketWalletMemoryDraft = null;
-    history.replaceState(null, '', '#journey'); renderNav(); renderBottomNav(); render();
+    history.replaceState(null, '', '#journey'); renderNav(); renderTopNav(); render();
     if (state.ticketWalletOpen && nextView === 'tickets') { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
     return;
   }
@@ -17577,17 +17534,6 @@ document.addEventListener('selectstart', () => {
   scheduleReaderNativeSelectionMenuSync();
 }, { passive: true });
 
-$('#bottomNav').addEventListener('click', (event) => {
-  const tab = event.target.closest('[data-section]');
-  if (!tab) return;
-  if (tab.dataset.section === 'home' && event.detail >= 2) {
-    if (state.section !== 'home') selectSection('home');
-    toast(state.language === 'en' ? 'Refreshing home…' : '正在刷新首页…');
-    loadHomeFeeds(true);
-    return;
-  }
-  selectSection(tab.dataset.section);
-});
 $('#layoutNav').addEventListener('click', (event) => {
   const tab = event.target.closest('[data-section]');
   if (!tab) return;
@@ -17601,20 +17547,8 @@ $('#layoutNav').addEventListener('click', (event) => {
 });
 $('#brandLink').addEventListener('click', (event) => { event.preventDefault(); selectSection('home'); });
 $('#languagePicker').addEventListener('change', (event) => { state.languageMode = event.target.value; saveThemeLanguage(); applyLanguage(); renderNav(); render(); if (state.settingsOpen) renderSettings(); });
-let lastMainScrollTop = 0;
-function handleAppScroll(current) {
-  const bottomNav = $('#bottomNav');
-  if (!bottomNav || state.layoutMode !== 'classic') return;
-  if (current <= 8 || current < lastMainScrollTop - 4) bottomNav.classList.remove('is-blurred');
-  else if (current > lastMainScrollTop + 4) bottomNav.classList.add('is-blurred');
-  $('main')?.classList.toggle('bottom-nav-blurred', bottomNav.classList.contains('is-blurred'));
-  lastMainScrollTop = current;
-}
-$('main').addEventListener('scroll', (event) => { handleAppScroll(event.currentTarget.scrollTop); updateMascotScrollState(); }, { passive: true });
-window.addEventListener('scroll', () => {
-  if (isIosSafariBrowser()) handleAppScroll(appScrollTop());
-  updateMascotScrollState();
-}, { passive: true });
+$('main').addEventListener('scroll', updateMascotScrollState, { passive: true });
+window.addEventListener('scroll', updateMascotScrollState, { passive: true });
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && $('#ticketWalletOriginalDialog') && !$('#ticketWalletOriginalDialog').hidden) { closeTicketWalletOriginal(); return; }
@@ -17845,7 +17779,6 @@ function handleSettingsChange(event) {
     if (state.settingsPageOpen) render(); else renderSettings();
     return;
   }
-  if (event.target.id === 'settingsLayout') { state.layoutMode = event.target.value === 'simple' ? 'simple' : 'classic'; saveLayoutPreference(); render(); renderSettings(); }
   if (event.target.id === 'settingsNavigationLocation') {
     state.navigationLocation = event.target.value === 'tools' ? 'tools' : 'main';
     localStorage.setItem(STORAGE.navigationLocation, state.navigationLocation);
@@ -17855,14 +17788,13 @@ function handleSettingsChange(event) {
     if (state.navigationLocation === 'main' && state.section === 'tools' && state.tool === 'navigation') state.section = 'navigation';
     const route = state.section === 'tools' ? state.tool : state.section;
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
-    renderNav(); renderBottomNav(); render(); renderSettings();
+    renderNav(); renderTopNav(); render(); renderSettings();
   }
   if (event.target.id === 'settingsTheme') { state.theme = event.target.value; saveThemeLanguage(); applyTheme(); render(); }
   if (event.target.id === 'settingsColor') { state.color = ['mono', 'purple', 'blue', 'green', 'yellow'].includes(event.target.value) ? event.target.value : 'mono'; saveColorPreference(); applyTheme(); render(); renderSettings(); }
   if (event.target.id === 'settingsLanguage') { state.languageMode = event.target.value; saveThemeLanguage(); applyLanguage(); renderNav(); render(); renderSettings(); }
   if (event.target.id === 'settingsNotifications') { state.notificationPreference = event.target.value; saveStored(STORAGE.notificationPreference, state.notificationPreference); if (state.notificationPreference === 'allow') requestNotifications(); }
   if (event.target.id === 'settingsOpenMode') { state.openMode = event.target.value === 'new-tab' ? 'new-tab' : 'current'; saveStored(STORAGE.openMode, state.openMode); }
-  if (event.target.dataset.topDisplay) { state.topDisplay[event.target.dataset.topDisplay] = event.target.checked; saveTopDisplay(); renderHeaderControls(); renderSettings(); }
 }
 $('#settingsDialog').addEventListener('change', handleSettingsChange);
 $('#workspace').addEventListener('change', (event) => {
@@ -18016,7 +17948,7 @@ window.addEventListener('online', () => { $('#connectionStatus').textContent = t
 window.addEventListener('offline', () => { $('#connectionStatus').textContent = t('offline'); toast(state.language === 'en' ? 'Offline mode' : '已切换到离线模式'); });
 window.addEventListener('hashchange', () => {
   const route = location.hash.slice(1);
-  if (route === 'ticket-wallet' || route === 'journey') { state.section = 'mine'; state.minePage = 'journey'; state.ticketWalletView = 'tickets'; state.settingsPageOpen = false; state.ticketWalletOpen = true; window.scrollTo(0, 0); renderNav(); renderBottomNav(); render(); window.scrollTo(0, 0); scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
+  if (route === 'ticket-wallet' || route === 'journey') { state.section = 'mine'; state.minePage = 'journey'; state.ticketWalletView = 'tickets'; state.settingsPageOpen = false; state.ticketWalletOpen = true; window.scrollTo(0, 0); renderNav(); renderTopNav(); render(); window.scrollTo(0, 0); scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
   else if (['home', 'navigation', 'messages', 'mine'].includes(route)) selectSection(route);
   else selectTool(route);
 });
@@ -18112,4 +18044,4 @@ document.addEventListener('click', (event) => {
   }
   if (overlay && event.target === overlay) { overlay.querySelector('[data-cloud-announcement-read]')?.click(); }
 });
-window.addEventListener('onebox:public-config', () => { renderNav(); renderBottomNav(); render(); });
+window.addEventListener('onebox:public-config', () => { renderNav(); renderTopNav(); render(); });
