@@ -35,6 +35,7 @@ const STORAGE = {
   legacyWeather: 'onebox.weather',
   translationHistory: 'onebox.translation-history',
   notifications: 'onebox.notifications',
+  dismissedMessages: 'onebox.dismissed-messages',
   library: 'onebox.library',
   readerDeleted: 'onebox.reader-deleted',
   readerProgress: 'onebox.reader-progress',
@@ -610,7 +611,7 @@ const GITHUB_CUSTOM_SYNC_STORAGE_KEYS = Object.freeze({
   settings: new Set([STORAGE.theme, STORAGE.language, STORAGE.color, STORAGE.colorExplicit, STORAGE.footprint, STORAGE.mascotVisible, STORAGE.mascotDisplayMode, STORAGE.mascotPosition, STORAGE.petProfile]),
   navigation: new Set([STORAGE.toolOrder, STORAGE.navigation, STORAGE.navigationLocation, STORAGE.openMode, STORAGE.homeFeedOrder, STORAGE.homeFeedVisibility]),
   reading: new Set([STORAGE.readerProgress, STORAGE.readerPreferences, STORAGE.readerLayout, STORAGE.readerDeleted, STORAGE.homeFeedRead, STORAGE.homeFeedActivity]),
-  messages: new Set([STORAGE.notifications, STORAGE.notificationPreference]),
+  messages: new Set([STORAGE.notifications, STORAGE.notificationPreference, STORAGE.dismissedMessages]),
   calendar: new Set([STORAGE.events]),
   weather: new Set([STORAGE.weatherCards, STORAGE.legacyWeather]),
   translation: new Set([STORAGE.translationHistory, STORAGE.translationHistoryOpen]),
@@ -621,7 +622,7 @@ const GITHUB_SYNC_GROUP_FIELDS = Object.freeze({
   settings: ['theme', 'color', 'languageMode', 'language', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile'],
   navigation: ['toolOrder', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'navigationLocation', 'openMode'],
   reading: ['library', 'readerPreferences', 'readerLayout', 'homeFeedRead', 'homeFeedActivity', 'readerFiles'],
-  messages: ['notifications', 'notificationPreference'],
+  messages: ['notifications', 'notificationPreference', 'dismissedMessages'],
   calendar: ['events'],
   weather: ['weatherCards'],
   translation: ['translationHistory', 'translationHistoryOpen'],
@@ -1871,7 +1872,7 @@ const state = {
   ticketWallet: storedTicketWallet, ticketWalletMemories: storedTicketMemories,
   homeFeedRead: storedHomeFeedRead && typeof storedHomeFeedRead === 'object' ? storedHomeFeedRead : {},
   homeFeedActivity: storedHomeFeedActivity && typeof storedHomeFeedActivity === 'object' ? storedHomeFeedActivity : {},
-  notifications: parseStored(STORAGE.notifications, []), notificationOpen: false, settingsOpen: false, settingsPageOpen: false, minePage: initialTicketWalletOpen ? 'journey' : '', minePageReturn: '', githubDialogOpen: false, recentReadingOpen: false,
+  notifications: parseStored(STORAGE.notifications, []), messageView: 'main', dismissedMessages: new Set(parseStored(STORAGE.dismissedMessages, []).filter((id) => typeof id === 'string')), notificationOpen: false, settingsOpen: false, settingsPageOpen: false, minePage: initialTicketWalletOpen ? 'journey' : '', minePageReturn: '', githubDialogOpen: false, recentReadingOpen: false,
   notificationPreference: storedNotificationPreference === 'deny' ? 'deny' : 'allow',
   footprint: storedFootprint,
   homeSourceDialogOpen: false,
@@ -2197,7 +2198,7 @@ function mainSectionEntries() {
 function renderTopNav() {
   const layoutNav = $('#layoutNav');
   if (!layoutNav) return;
-  const unread = state.notifications.filter((item) => !item.read).length;
+  const unread = unreadMessageCount();
   const renderEntries = (entries) => entries.map((item) => {
     const active = state.tool === 'track' ? item.key === 'mine' : state.section === item.key;
     const homeUpdateDot = item.key === 'home' && state.homeFeed.hasNew ? '<i class="nav-update-dot" aria-label="' + (state.language === 'en' ? 'New updates' : '有新内容') + '"></i>' : '';
@@ -4797,17 +4798,56 @@ function createNavigationFolder(nameValue, firstId, secondId) {
 function notificationRowMarkup(item) {
   return '<div class="swipe-row notification-swipe-row" data-swipe-row><div class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div><strong>' + escapeHtml(item.text) + '</strong><small>' + new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(item.at)) + '</small></div></div><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + t('close') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
 }
-function notificationItemsMarkup() {
-  const items = [...state.notifications].sort((a, b) => Number(b.at) - Number(a.at));
-  if (!items.length) return '<p class="empty compact">' + t('noMessages') + '</p>';
-  return items.map(notificationRowMarkup).join('');
+function messageDateLabel(at) {
+  const time = Number(at);
+  if (!Number.isFinite(time) || time <= 0) return '';
+  return new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(time));
+}
+function cloudMessageItems() {
+  return (window.OneBoxCloudConfig?.announcements || []).filter((item) => item.placement === 'message-center' && !state.dismissedMessages.has(String(item.id)));
+}
+function notificationMessageItems() {
+  const cloudItems = cloudMessageItems().filter((item) => item.audience !== 'selected');
+  return [
+    ...state.notifications.map((item) => ({ ...item, messageKind: 'local-notification', at: Number(item.at) || 0 })),
+    ...cloudItems.map((item) => ({ ...item, messageKind: 'cloud-notification', at: Number(item.createdAt || item.startsAt) || 0, text: item.title || item.body || '' })),
+  ].sort((a, b) => b.at - a.at);
+}
+function privateMessageItems() {
+  return cloudMessageItems().filter((item) => item.audience === 'selected').sort((a, b) => (Number(b.createdAt || b.startsAt) || 0) - (Number(a.createdAt || a.startsAt) || 0));
+}
+function unreadMessageCount() {
+  return state.notifications.filter((item) => !item.read).length + cloudMessageItems().filter((item) => !item.read).length;
+}
+function notificationDetailRowMarkup(item) {
+  if (item.messageKind === 'cloud-notification') {
+    return '<div class="swipe-row notification-swipe-row" data-swipe-row><article class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div><strong>' + escapeHtml(item.title || (state.language === 'en' ? 'Notification' : '通知')) + '</strong><small>' + escapeHtml(messageDateLabel(item.at)) + '</small><p>' + escapeHtml(item.body || '') + '</p></div></article><button class="swipe-delete" data-dismiss-message="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete' : '删除') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+  }
+  return notificationRowMarkup(item);
+}
+function privateMessageRowMarkup(item) {
+  const sender = item.sender || item.title || (state.language === 'en' ? 'Private message' : '私信');
+  return '<div class="swipe-row private-message-row" data-swipe-row><article class="private-message-item swipe-content"><div class="private-message-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.4-4.1 2.7-6 6.5-6s6.1 1.9 6.5 6"/></svg></div><div class="private-message-copy"><strong>' + escapeHtml(sender) + '</strong><p>' + escapeHtml(item.body || '') + '</p></div><time>' + escapeHtml(messageDateLabel(item.createdAt || item.startsAt)) + '</time></article><button class="swipe-delete" data-dismiss-message="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete' : '删除') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
 }
 function cloudAnnouncementMarkup(item, compact = false) {
   return '<article class="onebox-cloud-announcement ' + (item.read ? 'is-read' : 'is-unread') + (compact ? ' is-compact' : '') + '" data-cloud-announcement="' + escapeHtml(item.id) + '"><div><strong>' + escapeHtml(item.title || (state.language === 'en' ? 'Announcement' : '公告')) + '</strong><p>' + escapeHtml(item.body || '') + '</p></div>' + (item.read ? '<small>' + (state.language === 'en' ? 'Read' : '已读') + '</small>' : '<button type="button" data-cloud-announcement-read="' + escapeHtml(item.id) + '">' + (state.language === 'en' ? 'Mark read' : '标为已读') + '</button>') + '</article>';
 }
 function renderMessages() {
-  const announcements = (window.OneBoxCloudConfig?.announcements || []).filter((item) => item.placement === 'message-center');
-  return '<div class="section-page message-page"><div class="message-panel">' + (announcements.length ? '<section class="onebox-cloud-announcements"><h2>' + (state.language === 'en' ? 'Announcements' : '公告') + '</h2>' + announcements.map((item) => cloudAnnouncementMarkup(item)).join('') + '</section>' : '') + '<div class="message-panel-head"><button class="secondary compact-action" data-mark-notifications-read>' + t('markRead') + '</button></div><div class="notification-list">' + notificationItemsMarkup() + '</div></div></div>';
+  const notifications = notificationMessageItems();
+  const privateMessages = privateMessageItems();
+  const entries = [];
+  if (notifications.length) {
+    const latest = notifications[0];
+    entries.push({ type: 'notifications', at: latest.at, title: state.language === 'en' ? 'Notifications' : '通知', preview: latest.text || latest.title || latest.body || '', count: notifications.length });
+  }
+  privateMessages.forEach((item) => entries.push({ type: 'private', at: Number(item.createdAt || item.startsAt) || 0, item }));
+  entries.sort((a, b) => b.at - a.at);
+  const list = state.messageView === 'notifications'
+    ? '<header class="message-view-head"><button class="message-back" data-messages-back aria-label="' + (state.language === 'en' ? 'Back' : '返回') + '">‹</button><h1>' + (state.language === 'en' ? 'Notifications' : '通知') + '</h1></header><div class="notification-list">' + (notifications.length ? notifications.map(notificationDetailRowMarkup).join('') : '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>'
+    : '<div class="message-list">' + (entries.length ? entries.map((entry) => entry.type === 'notifications'
+      ? '<button type="button" class="notification-entry" data-open-notifications><span class="notification-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="notification-entry-copy"><strong>' + entry.title + '</strong><small>' + escapeHtml(entry.preview) + '</small></span><time>' + escapeHtml(messageDateLabel(entry.at)) + '</time></button>'
+      : privateMessageRowMarkup(entry.item)).join('') : '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>';
+  return '<div class="section-page message-page"><div class="message-panel">' + list + '</div></div>';
 }
 
 function renderMine() {
@@ -11768,7 +11808,7 @@ function checkNotifications() {
   scheduleNotificationCheck();
 }
 function updateNotificationBadge() {
-  const count = state.notifications.filter((item) => !item.read).length;
+  const count = unreadMessageCount();
   const badge = $('#notificationCount');
   if (badge) { badge.textContent = count > 99 ? '99+' : String(count); badge.hidden = count === 0; }
 }
@@ -11776,7 +11816,7 @@ function renderNotifications() {
   const panel = $('#notificationPanel');
   const items = [...state.notifications].sort((a, b) => Number(b.at) - Number(a.at));
   const list = items.length ? items.map(notificationRowMarkup).join('') : '<p class="empty compact">' + t('noNotifications') + '</p>';
-  panel.innerHTML = '<div class="notification-dialog-card" role="dialog" aria-modal="true" aria-label="' + t('notifications') + '"><div class="dialog-head notification-head"><h2>' + t('notifications') + '</h2><div class="notification-head-actions"><button class="text-btn" data-mark-notifications-read>' + t('markRead') + '</button><button class="icon-btn small" data-close-notifications aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div></div><div class="notification-list">' + list + '</div></div>';
+  panel.innerHTML = '<div class="notification-dialog-card" role="dialog" aria-modal="true" aria-label="' + t('notifications') + '"><div class="dialog-head notification-head"><h2>' + t('notifications') + '</h2><div class="notification-head-actions"><button class="icon-btn small" data-close-notifications aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div></div><div class="notification-list">' + list + '</div></div>';
   panel.hidden = false;
 }
 function closeNotifications() {
@@ -12334,7 +12374,7 @@ function syncPayload(readerFiles = null, library = syncLibraryMetadata(), ticket
     ...(enabled('settings') ? { theme: state.theme, color: state.color, languageMode: state.languageMode, language: state.language, footprint: state.footprint, mascotVisible: state.mascotVisible, mascotDisplayMode: state.mascotDisplayMode, mascotPosition: parseStored(STORAGE.mascotPosition, null), petProfile: state.petProfile } : {}),
     ...(enabled('navigation') ? { toolOrder: state.toolOrder, homeFeedOrder: state.homeFeed.order, homeFeedVisibility: state.homeFeed.visible, navigation: state.navigation, navigationLocation: state.navigationLocation, openMode: state.openMode } : {}),
     ...(enabled('reading') ? { library, readerPreferences: state.readerPreferences, readerLayout: state.readerLayout, homeFeedRead: state.homeFeedRead, homeFeedActivity: state.homeFeedActivity, readerFiles } : {}),
-    ...(enabled('messages') ? { notifications: state.notifications, notificationPreference: state.notificationPreference } : {}),
+    ...(enabled('messages') ? { notifications: state.notifications, notificationPreference: state.notificationPreference, dismissedMessages: [...state.dismissedMessages] } : {}),
     ...(selection.calendar ? { events: state.events } : {}),
     ...(selection.weather ? { weatherCards: state.weatherCards } : {}),
     ...(selection.translation ? { translationHistory: state.translationHistory, translationHistoryOpen: state.translationHistoryOpen } : {}),
@@ -12425,10 +12465,10 @@ function mergeGithubUploadBundle(bundle, remote = null, dirtySnapshot = null, ex
     const localAt = localUpdateAt(keys);
     return localAt > 0 && localAt > remoteUpdateAt(keys);
   };
-  const mergeableTopFields = new Set(['events', 'weatherCards', 'translationHistory', 'notifications', 'homeFeedRead', 'homeFeedActivity', 'navigation', 'calculator', 'library', 'readerFiles', 'ticketWalletFiles']);
+  const mergeableTopFields = new Set(['events', 'weatherCards', 'translationHistory', 'notifications', 'dismissedMessages', 'homeFeedRead', 'homeFeedActivity', 'navigation', 'calculator', 'library', 'readerFiles', 'ticketWalletFiles']);
   const mergeFieldStorageKeys = {
     events: [STORAGE.events], weatherCards: [STORAGE.weatherCards], translationHistory: [STORAGE.translationHistory],
-    notifications: [STORAGE.notifications], homeFeedRead: [STORAGE.homeFeedRead], navigation: [STORAGE.navigation],
+    notifications: [STORAGE.notifications], dismissedMessages: [STORAGE.dismissedMessages], homeFeedRead: [STORAGE.homeFeedRead], navigation: [STORAGE.navigation],
   };
   const mergeField = (key) => {
     if (!Object.prototype.hasOwnProperty.call(payload, key) || !Object.prototype.hasOwnProperty.call(remote || {}, key)) return;
@@ -12438,7 +12478,7 @@ function mergeGithubUploadBundle(bundle, remote = null, dirtySnapshot = null, ex
   };
 
   if (remote && typeof remote === 'object') {
-    ['events', 'weatherCards', 'translationHistory', 'notifications', 'homeFeedRead', 'navigation'].forEach(mergeField);
+    ['events', 'weatherCards', 'translationHistory', 'notifications', 'dismissedMessages', 'homeFeedRead', 'navigation'].forEach(mergeField);
     if (payload.homeFeedActivity && remote.homeFeedActivity) payload.homeFeedActivity = mergeHomeFeedActivity(payload.homeFeedActivity, remote.homeFeedActivity);
     if (selection.navigation && payload.navigation) {
       const remoteNavigation = remoteGithubNavigation(remote);
@@ -12538,7 +12578,7 @@ function mergeGithubUploadBundle(bundle, remote = null, dirtySnapshot = null, ex
     ['navigation', 'navigation', [STORAGE.navigation]], ['navigationLocation', 'navigation', [STORAGE.navigationLocation]], ['openMode', 'navigation', [STORAGE.openMode]],
     ['library', 'reading', [STORAGE.library]], ['readerFiles', 'reading', [STORAGE.library]], ['readerPreferences', 'reading', [STORAGE.readerPreferences]],
     ['readerLayout', 'reading', [STORAGE.readerLayout]], ['homeFeedRead', 'reading', [STORAGE.homeFeedRead]], ['homeFeedActivity', 'reading', [STORAGE.homeFeedActivity]],
-    ['notifications', 'messages', [STORAGE.notifications]], ['notificationPreference', 'messages', [STORAGE.notificationPreference]],
+    ['notifications', 'messages', [STORAGE.notifications]], ['notificationPreference', 'messages', [STORAGE.notificationPreference]], ['dismissedMessages', 'messages', [STORAGE.dismissedMessages]],
     ['events', 'calendar', [STORAGE.events]], ['weatherCards', 'weather', [STORAGE.weatherCards]],
     ['translationHistory', 'translation', [STORAGE.translationHistory]], ['translationHistoryOpen', 'translation', [STORAGE.translationHistoryOpen]],
     ['calculator', 'calculator', [STORAGE.calculator]],
@@ -12748,7 +12788,7 @@ function parseGithubSyncPayload(content) {
   if (remote?.storage && typeof remote.storage === 'string') {
     try { remote.storage = JSON.parse(remote.storage); } catch { throw Error(t('githubSyncInvalidData')); }
   }
-  const knownKeys = ['schema', 'version', 'theme', 'color', 'languageMode', 'language', 'toolOrder', 'calculator', 'events', 'weatherCards', 'translationHistory', 'notifications', 'library', 'readerFiles', 'readerPreferences', 'readerLayout', 'translationHistoryOpen', 'homeFeedRead', 'homeFeedActivity', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile', 'notificationPreference', 'openMode'];
+  const knownKeys = ['schema', 'version', 'theme', 'color', 'languageMode', 'language', 'toolOrder', 'calculator', 'events', 'weatherCards', 'translationHistory', 'notifications', 'dismissedMessages', 'library', 'readerFiles', 'readerPreferences', 'readerLayout', 'translationHistoryOpen', 'homeFeedRead', 'homeFeedActivity', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile', 'notificationPreference', 'openMode'];
   const hasRecognizableData = remote && typeof remote === 'object' && !Array.isArray(remote) && (Object.prototype.hasOwnProperty.call(remote, 'storage') || knownKeys.some((key) => Object.prototype.hasOwnProperty.call(remote, key)));
   const hasValidStorage = remote?.storage === undefined || remote?.storage === null || (typeof remote.storage === 'object' && !Array.isArray(remote.storage));
   if (!hasRecognizableData || (remote.app !== undefined && remote.app !== 'OneBox') || !hasValidStorage) throw Error(t('githubSyncInvalidData'));
@@ -13140,7 +13180,7 @@ function remoteGithubNavigation(remote) {
   }
   return stored && typeof stored === 'object' ? stored : null;
 }
-const GITHUB_MERGE_STORAGE_KEYS = new Set([STORAGE.events, STORAGE.weatherCards, STORAGE.translationHistory, STORAGE.notifications, STORAGE.homeFeedActivity]);
+const GITHUB_MERGE_STORAGE_KEYS = new Set([STORAGE.events, STORAGE.weatherCards, STORAGE.translationHistory, STORAGE.notifications, STORAGE.dismissedMessages, STORAGE.homeFeedActivity]);
 function mergeGithubStorageValue(key, localValue, remoteValue) {
   if (key === STORAGE.readerProgress) return mergeReaderProgressStorageValue(remoteValue, localValue);
   if (key === STORAGE.readerDeleted) {
@@ -13188,6 +13228,7 @@ function captureGithubRestoreCollections() {
     [STORAGE.weatherCards]: parseStored(STORAGE.weatherCards, []),
     [STORAGE.translationHistory]: parseStored(STORAGE.translationHistory, []),
     [STORAGE.notifications]: parseStored(STORAGE.notifications, []),
+    [STORAGE.dismissedMessages]: parseStored(STORAGE.dismissedMessages, []),
     [STORAGE.homeFeedRead]: parseStored(STORAGE.homeFeedRead, {}) || {},
     [STORAGE.homeFeedActivity]: parseStored(STORAGE.homeFeedActivity, {}) || {},
   };
@@ -13999,6 +14040,10 @@ async function githubDownloadTask() {
     }
     if (githubSyncCustomGroupEnabled('translation') && Array.isArray(remote.translationHistory)) { state.translationHistory = mergeGithubRestoreCollection(remote, STORAGE.translationHistory, localRestoreCollections[STORAGE.translationHistory], remote.translationHistory); saveTranslationHistory(); }
     if (messagesEnabled && Array.isArray(remote.notifications)) { state.notifications = mergeGithubRestoreCollection(remote, STORAGE.notifications, localRestoreCollections[STORAGE.notifications], remote.notifications); saveNotifications(); }
+    if (messagesEnabled && Array.isArray(remote.dismissedMessages)) {
+      remote.dismissedMessages.forEach((id) => { if (typeof id === 'string' && id) state.dismissedMessages.add(id); });
+      saveStored(STORAGE.dismissedMessages, [...state.dismissedMessages]);
+    }
     if (readingEnabled && Array.isArray(readerRestore.library)) {
       const restoredIds = new Set(readerRestore.restoredIds || []);
       state.library = readerSyncLibrary({ library: mergeReaderLibraryByUpdatedAt(state.library, readerRestore.library) }).map((book) => {
@@ -14544,6 +14589,7 @@ function render() {
     }
   }
   const allModulesUnavailable = !cloudModuleEnabled(currentRouteModule());
+  if (state.section !== 'messages') state.messageView = 'main';
   // Persist the last measured position before replacing the viewport, never its transient zero.
   if (state.readerMode === 'reading' && $('[data-reader-content]')) flushReaderProgress(false);
   if (state.readerMode === 'reading') readerPositionRestoring = true;
@@ -15701,7 +15747,22 @@ function finishTicketWalletHorizontalGesture(gesture) {
     }
     return false;
   }
-  if (!gesture?.ticketWalletId) return false;
+  if (!gesture?.ticketWalletId) {
+    if (!gesture?.row?.hasAttribute('data-swipe-row')) return false;
+    const isOpen = gesture.row.classList.contains('swiped');
+    if (gesture.dx < -42 && Math.abs(gesture.dx) > Math.abs(gesture.dy) + 10) {
+      $$('.swipe-row.swiped').forEach((row) => { if (row !== gesture.row) row.classList.remove('swiped'); });
+      gesture.row.classList.add('swiped');
+      swipeSuppressClickUntil = Date.now() + 300;
+      return true;
+    }
+    if (gesture.dx > 28 && Math.abs(gesture.dx) > Math.abs(gesture.dy) + 8 && isOpen) {
+      gesture.row.classList.remove('swiped');
+      swipeSuppressClickUntil = Date.now() + 250;
+      return true;
+    }
+    return false;
+  }
   const isPackRow = gesture.row.dataset.ticketWalletPackRow === 'true';
   if (isPackRow) {
     if (Math.abs(gesture.dx) > 14 && Math.abs(gesture.dx) > Math.abs(gesture.dy) + 8) {
@@ -17031,8 +17092,11 @@ workspace.addEventListener('click', async (event) => {
   if (event.target.closest('[data-open-recent-reading]')) return renderRecentReading();
   if (event.target.closest('[data-open-agreement-page]')) return openMineSubpage('agreement');
   const messageDelete = event.target.closest('[data-delete-notification]');
-  if (messageDelete) { state.notifications = state.notifications.filter((item) => item.id !== messageDelete.dataset.deleteNotification); saveNotifications(); render(); return; }
-  if (event.target.closest('[data-mark-notifications-read]')) { state.notifications.forEach((item) => { item.read = true; }); saveNotifications(); render(); return; }
+  if (messageDelete) { state.notifications = state.notifications.filter((item) => item.id !== messageDelete.dataset.deleteNotification); saveNotifications(); updateNotificationBadge(); render(); return; }
+  if (event.target.closest('[data-open-notifications]')) { state.messageView = 'notifications'; render(); return; }
+  if (event.target.closest('[data-messages-back]')) { state.messageView = 'main'; render(); return; }
+  const dismissMessage = event.target.closest('[data-dismiss-message]');
+  if (dismissMessage) { state.dismissedMessages.add(String(dismissMessage.dataset.dismissMessage)); saveStored(STORAGE.dismissedMessages, [...state.dismissedMessages]); updateNotificationBadge(); render(); return; }
   const key = event.target.closest('[data-key]');
   if (key) return calculatorKey(key.dataset.key);
   const scienceKey = event.target.closest('[data-science-key]');
@@ -17883,7 +17947,6 @@ $('#notificationPanel').addEventListener('click', (event) => {
   if (event.target === $('#notificationPanel') || event.target.closest('[data-close-notifications]')) return closeNotifications();
   const deleteNotification = event.target.closest('[data-delete-notification]');
   if (deleteNotification) { state.notifications = state.notifications.filter((item) => item.id !== deleteNotification.dataset.deleteNotification); saveNotifications(); renderNotifications(); updateNotificationBadge(); }
-  if (event.target.closest('[data-mark-notifications-read]')) { state.notifications.forEach((item) => { item.read = true; }); saveNotifications(); renderNotifications(); updateNotificationBadge(); }
 });
 document.addEventListener('click', (event) => {
   const visibilityToggle = event.target.closest('[data-pet-visibility-toggle]');

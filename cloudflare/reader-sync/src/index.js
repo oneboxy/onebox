@@ -256,10 +256,10 @@ async function publicConfig(request, env) {
     if (!user || user.status === 'active') {
       const readRows = await env.DB.prepare('SELECT announcement_id FROM onebox_announcement_reads WHERE user_id = ?').bind(identity.id).all();
       const readSet = new Set((readRows.results || []).map((row) => row.announcement_id));
-      const items = await env.DB.prepare("SELECT announcement_id, content_json, audience, target_users_json FROM onebox_announcements WHERE status IN ('published', 'scheduled') AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY created_at DESC LIMIT 100")
+      const items = await env.DB.prepare("SELECT announcement_id, content_json, audience, target_users_json, created_at FROM onebox_announcements WHERE status IN ('published', 'scheduled') AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY created_at DESC LIMIT 100")
         .bind(now, now).all();
       announcements = (items.results || []).filter((row) => row.audience === 'all' || parseJson(row.target_users_json, []).includes(identity.id))
-        .map((row) => ({ id: row.announcement_id, ...parseJson(row.content_json, {}), read: readSet.has(row.announcement_id) }));
+        .map((row) => ({ ...parseJson(row.content_json, {}), id: row.announcement_id, audience: row.audience, createdAt: Number(row.created_at) || 0, read: readSet.has(row.announcement_id) }));
     }
   }
   return responseJson({ modules, ads, announcements, generatedAt: now });

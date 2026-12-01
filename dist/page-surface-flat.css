@@ -1705,9 +1705,79 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="messages"] .message-page,
 #workspace[data-tool="messages"] .message-panel,
 #workspace[data-tool="messages"] .notification-list,
-#workspace[data-tool="messages"] .notification-swipe-row {
+#workspace[data-tool="messages"] .notification-swipe-row,
+#workspace[data-tool="messages"] .private-message-row,
+#workspace[data-tool="messages"] .private-message-item {
   background: transparent !important;
 }
+#workspace[data-tool="messages"] .notification-entry,
+#workspace[data-tool="messages"] .message-back {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#workspace[data-tool="messages"] .message-list { display: grid; gap: 0; }
+#workspace[data-tool="messages"] .notification-entry,
+#workspace[data-tool="messages"] .private-message-item {
+  display: flex;
+  width: 100%;
+  min-height: 66px;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line) !important;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#workspace[data-tool="messages"] .notification-swipe-row,
+#workspace[data-tool="messages"] .private-message-row {
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+}
+#workspace[data-tool="messages"] .notification-item,
+#workspace[data-tool="messages"] .private-message-item { border-radius: 0 !important; }
+#workspace[data-tool="messages"] .notification-entry-copy,
+#workspace[data-tool="messages"] .private-message-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
+#workspace[data-tool="messages"] .notification-entry-copy small,
+#workspace[data-tool="messages"] .private-message-copy p {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#workspace[data-tool="messages"] .notification-entry time,
+#workspace[data-tool="messages"] .private-message-item time { flex: 0 0 auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+#workspace[data-tool="messages"] .notification-entry-icon,
+#workspace[data-tool="messages"] .private-message-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+#workspace[data-tool="messages"] .notification-entry-icon svg,
+#workspace[data-tool="messages"] .private-message-avatar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#workspace[data-tool="messages"] .private-message-row .swipe-content { display: flex; width: 100%; align-items: center; gap: 11px; }
+#workspace[data-tool="messages"] .private-message-item { border: 0 !important; cursor: default; }
+#workspace[data-tool="messages"] .message-view-head { display: flex; min-height: 48px; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+#workspace[data-tool="messages"] .message-view-head h1 { margin: 0; font-size: 16px; }
+#workspace[data-tool="messages"] .message-back { width: 34px; height: 34px; padding: 0; color: var(--ink); font-size: 28px; line-height: 1; cursor: pointer; }
+#workspace[data-tool="messages"] .message-page .swipe-delete { width: 68px; border: 0; background: var(--danger) !important; color: #fff !important; }
 #workspace[data-tool="mine"] .mine-row:first-child { border-top: 0 !important; }
 #workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 0 !important; }
 #workspace[data-tool="mine"] .mine-row[data-open-agreement-page] { border-bottom: 0 !important; }

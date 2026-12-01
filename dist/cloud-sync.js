@@ -15,7 +15,7 @@
     'onebox.theme','onebox.language','onebox.color','onebox.color-explicit','onebox.footprint','onebox.open-mode','onebox.mascot-position','onebox.mascot-visible','onebox.mascot-display-mode','onebox.pet-profile',
     'onebox.tool-order','onebox.navigation','onebox.navigation-location','onebox.home-feed-order','onebox.home-feed-visibility','onebox.home-feed-active',
     'onebox.home-feed-read','onebox.home-feed-activity','onebox.reader-progress','onebox.reader-deleted','onebox.reader-preferences','onebox.reader-layout','onebox.reader-stats','onebox.reader-opds','onebox.library',
-    'onebox.notifications','onebox.notification-preference','onebox.events','onebox.weather-cards','onebox.weather',
+    'onebox.notifications','onebox.notification-preference','onebox.dismissed-messages','onebox.events','onebox.weather-cards','onebox.weather',
     'onebox.translation-history','onebox.translation-history-open','onebox.calculator','onebox.dev-tools',
     'onebox.ticket-wallet','onebox.ticket-wallet-display-order','onebox.ticket-wallet-type-filter','onebox.ticket-wallet-memories','onebox.ticket-wallet-deleted'
   ]);
@@ -24,7 +24,7 @@
     settings: new Set(['onebox.theme','onebox.language','onebox.color','onebox.color-explicit','onebox.footprint','onebox.open-mode','onebox.mascot-position','onebox.mascot-visible','onebox.mascot-display-mode','onebox.pet-profile']),
     navigation: new Set(['onebox.tool-order','onebox.navigation','onebox.navigation-location','onebox.home-feed-order','onebox.home-feed-visibility','onebox.home-feed-active']),
     reading: new Set(['onebox.home-feed-read','onebox.home-feed-activity','onebox.reader-progress','onebox.reader-deleted','onebox.reader-preferences','onebox.reader-layout','onebox.reader-stats','onebox.reader-opds','onebox.library']),
-    messages: new Set(['onebox.notifications','onebox.notification-preference']), calendar: new Set(['onebox.events']),
+    messages: new Set(['onebox.notifications','onebox.notification-preference','onebox.dismissed-messages']), calendar: new Set(['onebox.events']),
     weather: new Set(['onebox.weather-cards','onebox.weather']), translation: new Set(['onebox.translation-history','onebox.translation-history-open']),
     calculator: new Set(['onebox.calculator','onebox.dev-tools']),
     ticketWallet: new Set(['onebox.ticket-wallet','onebox.ticket-wallet-display-order','onebox.ticket-wallet-type-filter','onebox.ticket-wallet-memories','onebox.ticket-wallet-deleted']),
