@@ -1784,7 +1784,6 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="messages"] .private-message-item { border: 0 !important; cursor: default; }
 #workspace[data-tool="messages"] .message-view-head { display: flex; min-height: 48px; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 #workspace[data-tool="messages"] .message-view-head h1 { margin: 0; font-size: 16px; }
-#workspace[data-tool="messages"] .message-page .notification-list { margin: 0; }
 #workspace[data-tool="messages"] .message-back { width: 34px; height: 34px; padding: 0; color: var(--ink); font-size: 28px; line-height: 1; cursor: pointer; }
 #workspace[data-tool="messages"] .message-page .swipe-delete { width: 68px; border: 0; background: var(--danger) !important; color: #fff !important; visibility: hidden; pointer-events: none; }
 #workspace[data-tool="messages"] .message-page .swipe-row.swiped .swipe-delete { visibility: visible; pointer-events: auto; }
