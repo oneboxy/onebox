@@ -171,14 +171,25 @@ Total output lines: 5423
   box-shadow: none;
 }
 #workspace[data-tool="mine"] .mine-row {
-  padding: 12px 10px;
+  position: relative;
+  padding: 13px 10px;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
   border-radius: 0;
 }
-#workspace[data-tool="mine"] .mine-row:first-child { border-top: 1px solid var(--line); }
-#workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 1px solid var(--line); }
+#workspace[data-tool="mine"] .mine-row::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 52px;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 50%, transparent);
+  content: '';
+  pointer-events: none;
+}
+#workspace[data-tool="mine"] .mine-row:first-child { border-top: 0; }
+#workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 0; }
 #workspace[data-tool="mine"] .mine-row:hover,
 #workspace[data-tool="mine"] .mine-row:focus-visible {
   background: transparent;
@@ -1683,7 +1694,7 @@ main:has(#workspace[data-tool="mine"]) {
 }
 #workspace[data-tool="mine"] .mine-row:first-child { border-top: 0 !important; }
 #workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 0 !important; }
-#workspace[data-tool="mine"] .mine-row[data-open-agreement-page] { border-bottom: 1px solid var(--line) !important; }
+#workspace[data-tool="mine"] .mine-row[data-open-agreement-page] { border-bottom: 0 !important; }
 
 /* Mine child pages share a compact title rail without the extra strokes. */
 #workspace[data-tool="mine"] .settings-page-head,
