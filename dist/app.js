@@ -2580,6 +2580,14 @@ function feedCategoryClass(label, source) {
   if (/快报|要闻|资讯|新闻|风闻/.test(label)) return 'deep-read';
   return ({ huxiu: 'deep-read', zhihu: 'rank', v2ex: 'network', weibo: 'rank', bilibili: 'rank', guancha: 'deep-read', hupu: 'network', xiaohongshu: 'original', douyin: 'rank', thepaper: 'deep-read', jiemian: 'deep-read' })[source.id] || '';
 }
+function feedCategoryHue(label) {
+  let hash = 2166136261;
+  for (const character of String(label || '').trim().toLocaleLowerCase()) {
+    hash ^= character.codePointAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % 360;
+}
 function normalizeFeedItem(item, source, overrides = {}) {
   const title = feedText(item.title || item.name); const link = safeExternalUrl(item.link || item.guid);
   if (!title || !link) return null;
@@ -3189,7 +3197,7 @@ function renderFeedItem(item, extraClass = '', inCategoryPage = false) {
   const safeCategoryClass = ['rank', 'deep-read', 'original', 'review', 'network', 'science'].includes(item.categoryClass) ? item.categoryClass : feedCategoryClass(categoryLabel, source);
   const categoryBadgeClass = ithomeCategory ? ithomeCategory.id : safeCategoryClass;
   const categoryAction = inCategoryPage ? ' data-category-page-select="' + escapeHtml(categoryLabel) + '"' : ' data-feed-category-open data-category-source="' + escapeHtml(source.id) + '" data-category-label="' + escapeHtml(categoryLabel) + '"';
-  const categoryBadge = categoryLabel ? '<button class="feed-item-category' + (categoryBadgeClass ? ' is-' + categoryBadgeClass : '') + '" type="button"' + categoryAction + ' aria-label="' + escapeHtml((state.language === 'en' ? 'More from ' : '查看') + categoryLabel) + '">' + escapeHtml(categoryLabel) + '</button>' : '';
+  const categoryBadge = categoryLabel ? '<button class="feed-item-category has-category-hue' + (categoryBadgeClass ? ' is-' + categoryBadgeClass : '') + '" style="--feed-category-hue:' + feedCategoryHue(categoryLabel) + '" type="button"' + categoryAction + ' aria-label="' + escapeHtml((state.language === 'en' ? 'More from ' : '查看') + categoryLabel) + '">' + escapeHtml(categoryLabel) + '</button>' : '';
   const meta = '<div class="feed-item-meta' + (categoryBadge ? ' has-ithome-category' : '') + '"><span class="feed-source-tag ' + source.className + '"><b><img src="' + escapeHtml(source.icon) + '" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.style.display=\'inline\'"><span class="feed-source-fallback">' + escapeHtml(source.badge) + '</span></b>' + escapeHtml(source.name) + '</span><time datetime="' + escapeHtml(new Date(feedItemTimestamp(item) || Date.now()).toISOString()) + '">' + escapeHtml(feedDate(item)) + '</time>' + categoryBadge + feedReactionActionsMarkup(item.id) + '</div>';
   const read = Boolean(state.homeFeedRead[item.id]);
   return '<article class="feed-item ' + (extraClass ? escapeHtml(extraClass) + ' ' : '') + (thumbnail ? 'has-media ' : '') + (read ? 'is-read' : '') + '" data-feed-id="' + escapeHtml(item.id) + '" data-feed-link="' + escapeHtml(item.link) + '" tabindex="0" role="link"><div class="feed-item-body"><h2>' + escapeHtml(item.title) + '</h2>' + (item.description ? '<p>' + escapeHtml(item.description) + '</p>' : '') + '</div>' + (image ? '<div class="feed-item-side">' + image + '</div>' : '') + meta + '</article>';
@@ -4278,7 +4286,7 @@ function renderHomeCategoryPage() {
     const categoryClass = source.id === 'ithome'
       ? (ITHOME_CATEGORIES.find((category) => category.label === label)?.id || '')
       : safeCategoryClass;
-    return '<button type="button" class="feed-item-category home-category-tab' + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (selected === label ? ' is-active' : '') + '" role="tab" aria-selected="' + (selected === label) + '" data-category-page-select="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>';
+    return '<button type="button" class="feed-item-category has-category-hue home-category-tab' + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (selected === label ? ' is-active' : '') + '" style="--feed-category-hue:' + feedCategoryHue(label) + '" role="tab" aria-selected="' + (selected === label) + '" data-category-page-select="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>';
   }).join('');
   const items = selected ? loadedItems.filter((item) => homeCategoryLabel(item, source) === selected) : loadedItems;
   const feed = items.length ? '<div class="feed-list">' + items.map((item) => renderFeedItem(item, '', true)).join('') + '</div>' : '<p class="empty feed-empty">' + (state.language === 'en' ? 'No loaded articles in this category' : '当前已加载内容中暂无此分类文章') + '</p>';
@@ -4796,7 +4804,7 @@ function createNavigationFolder(nameValue, firstId, secondId) {
   saveNavigation(); state.navigationFolderDraft = null; state.navigationDialog = { kind: 'folder', folderId: folder.id }; render(); toast(t('navigationFolderCreated'));
 }
 function notificationRowMarkup(item) {
-  const leadingIcon = item.source === 'agenda' ? '<span class="notification-agenda-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>' : '';
+  const leadingIcon = item.source === 'agenda' ? '<span class="notification-agenda-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 9h16M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg></span>' : '';
   return '<div class="swipe-row notification-swipe-row" data-swipe-row><div class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div class="notification-row-content">' + leadingIcon + '<div class="notification-item-copy"><div class="notification-item-meta"><strong>' + escapeHtml(item.text) + '</strong><time>' + escapeHtml(messageDateLabel(item.at)) + '</time></div></div></div></div><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + t('close') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
 }
 function messageDateLabel(at) {

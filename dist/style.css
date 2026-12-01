@@ -1202,6 +1202,10 @@ html.reader-focus #readerDialog .reader-dialog-card { width: min(720px, 100%); m
 .feed-item-category.is-it-account,
 .feed-item-category.is-5g,
 .feed-item-category.is-network { --feed-category-accent: #477f97; }
+.feed-item-category.has-category-hue { --feed-category-accent: hsl(var(--feed-category-hue) 64% 43%); }
+html[data-theme="dark"] .feed-item-category.has-category-hue,
+html[data-theme-mode="dark-gray"] .feed-item-category.has-category-hue,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) .feed-item-category.has-category-hue { --feed-category-accent: hsl(var(--feed-category-hue) 72% 68%); }
 /* Keep the source-scoped category rail in the core stylesheet so the
    installed PWA and browser load the same horizontal layout. */
 #workspace[data-tool="home"] .home-category-page { padding-top: 8px; }
@@ -22180,13 +22184,13 @@ main:has(#workspace[data-tool="home"] .home-category-page) {
   padding-inline: 8px 14px;
 }
 #workspace[data-tool="home"] .home-category-tab {
-  min-height: 28px;
-  padding: 3px 7px;
+  min-height: 26px;
+  padding: 2px 6px;
   border-radius: 6px;
   border-color: var(--line);
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.2;
 }
 #workspace[data-tool="home"] .home-category-tab.is-active {
@@ -22199,7 +22203,7 @@ main:has(#workspace[data-tool="home"] .home-category-page) {
   #workspace[data-tool="home"] .home-category-page .feed-panel { min-height: calc(100dvh - var(--app-header-height) - 2px); }
   #workspace[data-tool="home"] .home-category-back { flex-basis: 36px; width: 36px; height: 40px; margin-left: 3px; }
   #workspace[data-tool="home"] .home-category-tabs { min-height: 40px; gap: 7px; padding-inline: 6px 12px; }
-  #workspace[data-tool="home"] .home-category-tab { min-height: 28px; padding: 3px 7px; font-size: 12px; }
+  #workspace[data-tool="home"] .home-category-tab { min-height: 26px; padding: 2px 6px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dev-tools-page.dev-is-fullscreen .dev-mode-option { transition: none; }
