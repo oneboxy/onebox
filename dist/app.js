@@ -4796,12 +4796,24 @@ function createNavigationFolder(nameValue, firstId, secondId) {
   saveNavigation(); state.navigationFolderDraft = null; state.navigationDialog = { kind: 'folder', folderId: folder.id }; render(); toast(t('navigationFolderCreated'));
 }
 function notificationRowMarkup(item) {
-  return '<div class="swipe-row notification-swipe-row" data-swipe-row><div class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div><strong>' + escapeHtml(item.text) + '</strong><small>' + new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(item.at)) + '</small></div></div><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + t('close') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+  return '<div class="swipe-row notification-swipe-row" data-swipe-row><div class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div class="notification-item-copy"><div class="notification-item-meta"><strong>' + escapeHtml(item.text) + '</strong><time>' + escapeHtml(messageDateLabel(item.at)) + '</time></div></div></div><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + t('close') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
 }
 function messageDateLabel(at) {
-  const time = Number(at);
-  if (!Number.isFinite(time) || time <= 0) return '';
-  return new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(time));
+  const timestamp = Number(at);
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return '';
+  const date = new Date(timestamp), now = new Date();
+  const time = new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(date, now)) return time;
+  const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1);
+  if (sameDay(date, yesterday)) return state.language === 'en' ? 'Yesterday ' + time : '昨天 ' + time;
+  const month = date.getMonth() + 1, day = date.getDate();
+  const oneYearAgo = new Date(now); oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+  const oneYearAhead = new Date(now); oneYearAhead.setFullYear(oneYearAhead.getFullYear() + 1);
+  if (date <= oneYearAgo || date >= oneYearAhead) {
+    return state.language === 'en' ? new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric' }).format(date) + ' ' + time : date.getFullYear() + '年' + month + '月' + day + '日 ' + time;
+  }
+  return state.language === 'en' ? month + '/' + day + ' ' + time : month + '月' + day + '日 ' + time;
 }
 function cloudMessageItems() {
   return (window.OneBoxCloudConfig?.announcements || []).filter((item) => item.placement === 'message-center' && !state.dismissedMessages.has(String(item.id)));
@@ -4821,7 +4833,7 @@ function unreadMessageCount() {
 }
 function notificationDetailRowMarkup(item) {
   if (item.messageKind === 'cloud-notification') {
-    return '<div class="swipe-row notification-swipe-row" data-swipe-row><article class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div><strong>' + escapeHtml(item.title || (state.language === 'en' ? 'Notification' : '通知')) + '</strong><small>' + escapeHtml(messageDateLabel(item.at)) + '</small><p>' + escapeHtml(item.body || '') + '</p></div></article><button class="swipe-delete" data-dismiss-message="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete' : '删除') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+    return '<div class="swipe-row notification-swipe-row" data-swipe-row><article class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div class="notification-item-copy"><div class="notification-item-meta"><strong>' + escapeHtml(item.title || (state.language === 'en' ? 'Notification' : '通知')) + '</strong><time>' + escapeHtml(messageDateLabel(item.at)) + '</time></div><p>' + escapeHtml(item.body || '') + '</p></div></article><button class="swipe-delete" data-dismiss-message="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete' : '删除') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
   }
   return notificationRowMarkup(item);
 }

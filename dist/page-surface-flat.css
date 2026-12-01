@@ -1692,6 +1692,9 @@ main:has(#workspace[data-tool="mine"]) {
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 12px 0 0 !important;
 }
 #workspace[data-tool="messages"] .notification-swipe-row,
 #workspace[data-tool="messages"] .notification-item,
@@ -1729,7 +1732,7 @@ main:has(#workspace[data-tool="messages"]),
   align-items: center;
   gap: 11px;
   padding: 10px 8px;
-  border-bottom: 1px solid var(--line) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 56%, transparent) !important;
   color: var(--ink);
   text-align: left;
   font: inherit;
@@ -1738,7 +1741,7 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="messages"] .notification-swipe-row,
 #workspace[data-tool="messages"] .private-message-row {
   border: 0 !important;
-  border-bottom: 1px solid var(--line) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 56%, transparent) !important;
   border-radius: 0 !important;
 }
 #workspace[data-tool="messages"] .notification-item,
@@ -1758,7 +1761,12 @@ main:has(#workspace[data-tool="messages"]),
   white-space: nowrap;
 }
 #workspace[data-tool="messages"] .notification-entry time,
-#workspace[data-tool="messages"] .private-message-item time { flex: 0 0 auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+#workspace[data-tool="messages"] .private-message-item time,
+#workspace[data-tool="messages"] .notification-item-meta time { flex: 0 0 auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+#workspace[data-tool="messages"] .notification-item-copy { display: block; min-width: 0; flex: 1 1 auto; }
+#workspace[data-tool="messages"] .notification-item-meta { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: 10px; }
+#workspace[data-tool="messages"] .notification-item-meta strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#workspace[data-tool="messages"] .notification-item-copy p { margin: 3px 0 0; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
 #workspace[data-tool="messages"] .notification-entry-icon,
 #workspace[data-tool="messages"] .private-message-avatar {
   display: grid;
@@ -1776,8 +1784,10 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="messages"] .private-message-item { border: 0 !important; cursor: default; }
 #workspace[data-tool="messages"] .message-view-head { display: flex; min-height: 48px; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 #workspace[data-tool="messages"] .message-view-head h1 { margin: 0; font-size: 16px; }
+#workspace[data-tool="messages"] .message-page .notification-list { margin: 0; }
 #workspace[data-tool="messages"] .message-back { width: 34px; height: 34px; padding: 0; color: var(--ink); font-size: 28px; line-height: 1; cursor: pointer; }
-#workspace[data-tool="messages"] .message-page .swipe-delete { width: 68px; border: 0; background: var(--danger) !important; color: #fff !important; }
+#workspace[data-tool="messages"] .message-page .swipe-delete { width: 68px; border: 0; background: var(--danger) !important; color: #fff !important; visibility: hidden; pointer-events: none; }
+#workspace[data-tool="messages"] .message-page .swipe-row.swiped .swipe-delete { visibility: visible; pointer-events: auto; }
 #workspace[data-tool="mine"] .mine-row:first-child { border-top: 0 !important; }
 #workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 0 !important; }
 #workspace[data-tool="mine"] .mine-row[data-open-agreement-page] { border-bottom: 0 !important; }
