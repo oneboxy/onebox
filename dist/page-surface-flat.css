@@ -181,7 +181,7 @@ Total output lines: 5423
 #workspace[data-tool="mine"] .mine-row:last-child { border-bottom: 1px solid var(--line); }
 #workspace[data-tool="mine"] .mine-row:hover,
 #workspace[data-tool="mine"] .mine-row:focus-visible {
-  background: color-mix(in srgb, var(--panel-2) 64%, transparent);
+  background: transparent;
 }
 #workspace[data-tool="reader"] .reader-library-panel { padding: 14px; }
 #workspace[data-tool="reader"] .reader-library-head {
