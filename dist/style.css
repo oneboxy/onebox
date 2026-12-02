@@ -22570,6 +22570,65 @@ main:has(#workspace[data-tool="home"] .home-category-page) {
 }
 
 
+/* Keep category colors quiet in the rail and clearer in article metadata. */
+.feed-item-category.has-category-hue:not(.home-category-tab) {
+  --feed-category-accent: hsl(var(--feed-category-hue) 56% 43%);
+  border-color: color-mix(in srgb, var(--feed-category-accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--feed-category-accent) 7%, var(--panel));
+  color: color-mix(in srgb, var(--feed-category-accent) 76%, var(--ink));
+}
+#workspace[data-tool="home"] .home-category-tab:not(.is-active) {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+}
+#workspace[data-tool="home"] .home-category-tab.is-active {
+  border-color: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 60%, var(--line)) !important;
+  background: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 11%, var(--panel)) !important;
+  color: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 78%, var(--ink)) !important;
+}
+html[data-theme="dark"] .feed-item-category.has-category-hue:not(.home-category-tab),
+html[data-theme-mode="dark-gray"] .feed-item-category.has-category-hue:not(.home-category-tab),
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) .feed-item-category.has-category-hue:not(.home-category-tab) {
+  --feed-category-accent: hsl(var(--feed-category-hue) 68% 68%);
+  border-color: color-mix(in srgb, var(--feed-category-accent) 46%, var(--line));
+  background: color-mix(in srgb, var(--feed-category-accent) 13%, var(--panel));
+  color: color-mix(in srgb, var(--feed-category-accent) 86%, var(--ink));
+}
+#workspace[data-tool="home"] .home-category-back {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 78px;
+  height: 36px !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 4px 0 7px !important;
+  padding: 0 7px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+}
+#workspace[data-tool="home"] .home-category-back:hover,
+#workspace[data-tool="home"] .home-category-back:active {
+  background: color-mix(in srgb, var(--ink) 5%, transparent) !important;
+  color: var(--ink) !important;
+}
+#workspace[data-tool="home"] .home-category-back-arrow { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#workspace[data-tool="home"] .home-category-back-label { font-weight: 600; }
+#workspace[data-tool="home"] .home-category-back .home-category-source-mark { width: 17px; height: 17px; border-radius: 5px; }
+@media (max-width: 760px) {
+  #workspace[data-tool="home"] .home-category-back { min-width: 76px; height: 36px !important; margin-left: 4px !important; gap: 4px; padding-inline: 5px !important; font-size: 10px; }
+  #workspace[data-tool="home"] .home-category-back-arrow { width: 13px; height: 13px; }
+  #workspace[data-tool="home"] .home-category-back .home-category-source-mark { width: 16px; height: 16px; }
+}
+
+
 /* Use a true black canvas in dark modes while retaining dark panel surfaces. */
 html[data-theme="dark"],
 html[data-theme-mode="dark-gray"] {
