@@ -2580,13 +2580,17 @@ function feedCategoryClass(label, source) {
   if (/快报|要闻|资讯|新闻|风闻/.test(label)) return 'deep-read';
   return ({ huxiu: 'deep-read', zhihu: 'rank', v2ex: 'network', weibo: 'rank', bilibili: 'rank', guancha: 'deep-read', hupu: 'network', xiaohongshu: 'original', douyin: 'rank', thepaper: 'deep-read', jiemian: 'deep-read' })[source.id] || '';
 }
+const FEED_CATEGORY_HUE_PALETTE = [0, 180, 90, 270, 45, 225, 135, 315, 22, 202, 112, 292, 67, 247, 157, 337, 11, 191, 101, 281, 56, 236, 146, 326, 33, 213, 123];
 function feedCategoryHue(label) {
+  const normalized = String(label || '').trim().toLocaleLowerCase();
+  const knownCategoryIndex = ITHOME_CATEGORIES.findIndex((category) => category.label.toLocaleLowerCase() === normalized);
+  if (knownCategoryIndex >= 0) return FEED_CATEGORY_HUE_PALETTE[knownCategoryIndex];
   let hash = 2166136261;
-  for (const character of String(label || '').trim().toLocaleLowerCase()) {
+  for (const character of normalized) {
     hash ^= character.codePointAt(0);
     hash = Math.imul(hash, 16777619);
   }
-  return (hash >>> 0) % 360;
+  return Math.round(((hash >>> 0) * 137.50776405003785) % 360);
 }
 function normalizeFeedItem(item, source, overrides = {}) {
   const title = feedText(item.title || item.name); const link = safeExternalUrl(item.link || item.guid);
