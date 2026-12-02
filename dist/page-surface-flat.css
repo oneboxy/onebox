@@ -1775,7 +1775,7 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="messages"] .agenda-chat-message { width: 100%; padding: 0 2px; background: transparent !important; }
 #workspace[data-tool="messages"] .agenda-chat-message-inner { width: fit-content; max-width: min(84%, 560px); }
 #workspace[data-tool="messages"] .agenda-chat-message time { display: block; margin: 0 0 5px 4px; color: var(--muted); font-size: 11px; line-height: 1.3; }
-#workspace[data-tool="messages"] .agenda-chat-bubble { width: fit-content; max-width: 100%; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--line) 82%, transparent); border-radius: 4px 14px 14px 14px; background: var(--panel-2); color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
+#workspace[data-tool="messages"] .agenda-chat-bubble { width: fit-content; max-width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; background: var(--panel); color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
 #workspace[data-tool="messages"] .notification-entry-icon,
 #workspace[data-tool="messages"] .private-message-avatar {
   display: grid;
