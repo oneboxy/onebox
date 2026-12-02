@@ -4830,14 +4830,9 @@ function cloudMessageItems() {
 function notificationMessageItems() {
   const cloudItems = cloudMessageItems().filter((item) => item.audience !== 'selected');
   return [
-    ...state.notifications.filter((item) => item.source !== 'agenda').map((item) => ({ ...item, messageKind: 'local-notification', at: Number(item.at) || 0 })),
+    ...state.notifications.map((item) => ({ ...item, messageKind: 'local-notification', at: Number(item.at) || 0 })),
     ...cloudItems.map((item) => ({ ...item, messageKind: 'cloud-notification', at: Number(item.createdAt || item.startsAt) || 0, text: item.title || item.body || '' })),
   ].sort((a, b) => b.at - a.at);
-}
-function agendaNotificationItems() {
-  return state.notifications.filter((item) => item.source === 'agenda')
-    .map((item) => ({ ...item, messageKind: 'local-notification', at: Number(item.at) || 0 }))
-    .sort((a, b) => b.at - a.at);
 }
 function privateMessageItems() {
   return cloudMessageItems().filter((item) => item.audience === 'selected').sort((a, b) => (Number(b.createdAt || b.startsAt) || 0) - (Number(a.createdAt || a.startsAt) || 0));
@@ -4860,27 +4855,18 @@ function cloudAnnouncementMarkup(item, compact = false) {
 }
 function renderMessages() {
   const notifications = notificationMessageItems();
-  const agendaNotifications = agendaNotificationItems();
   const privateMessages = privateMessageItems();
   const entries = [];
   if (notifications.length) {
     const latest = notifications[0];
     entries.push({ type: 'notifications', at: latest.at, title: state.language === 'en' ? 'Notifications' : '通知', preview: latest.text || latest.title || latest.body || '', count: notifications.length });
   }
-  if (agendaNotifications.length) {
-    const latest = agendaNotifications[0];
-    entries.push({ type: 'agenda-notifications', at: latest.at, title: state.language === 'en' ? 'Schedule notifications' : '日程通知', preview: latest.text || '', count: agendaNotifications.length });
-  }
   privateMessages.forEach((item) => entries.push({ type: 'private', at: Number(item.createdAt || item.startsAt) || 0, item }));
   entries.sort((a, b) => b.at - a.at);
-  const selectedNotifications = state.messageView === 'agenda-notifications' ? agendaNotifications : notifications;
-  const selectedTitle = state.messageView === 'agenda-notifications' ? (state.language === 'en' ? 'Schedule notifications' : '日程通知') : (state.language === 'en' ? 'Notifications' : '通知');
-  const list = state.messageView !== 'main'
-    ? '<header class="message-view-head"><button class="message-back" data-messages-back aria-label="' + (state.language === 'en' ? 'Back' : '返回') + '">‹</button><h1>' + selectedTitle + '</h1></header><div class="notification-list">' + (selectedNotifications.length ? selectedNotifications.map(notificationDetailRowMarkup).join('') : '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>'
+  const list = state.messageView === 'notifications'
+    ? '<header class="message-view-head"><button class="message-back" data-messages-back aria-label="' + (state.language === 'en' ? 'Back' : '返回') + '">‹</button><h1>' + (state.language === 'en' ? 'Notifications' : '通知') + '</h1></header><div class="notification-list">' + (notifications.length ? notifications.map(notificationDetailRowMarkup).join('') : '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>'
     : '<div class="message-list">' + (entries.length ? entries.map((entry) => entry.type === 'notifications'
       ? '<button type="button" class="notification-entry" data-open-notifications><span class="notification-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="notification-entry-copy"><strong>' + entry.title + '</strong><small>' + escapeHtml(entry.preview) + '</small></span><time>' + escapeHtml(messageDateLabel(entry.at)) + '</time></button>'
-      : entry.type === 'agenda-notifications'
-        ? '<button type="button" class="notification-entry" data-open-agenda-notifications><span class="notification-entry-icon agenda-notification-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 9h16M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg></span><span class="notification-entry-copy"><strong>' + entry.title + '</strong><small>' + escapeHtml(entry.preview) + '</small></span><time>' + escapeHtml(messageDateLabel(entry.at)) + '</time></button>'
       : privateMessageRowMarkup(entry.item)).join('') : '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>';
   return '<div class="section-page message-page"><div class="message-panel">' + list + '</div></div>';
 }
@@ -17129,7 +17115,6 @@ workspace.addEventListener('click', async (event) => {
   const messageDelete = event.target.closest('[data-delete-notification]');
   if (messageDelete) { state.notifications = state.notifications.filter((item) => item.id !== messageDelete.dataset.deleteNotification); saveNotifications(); updateNotificationBadge(); render(); return; }
   if (event.target.closest('[data-open-notifications]')) { state.messageView = 'notifications'; render(); return; }
-  if (event.target.closest('[data-open-agenda-notifications]')) { state.messageView = 'agenda-notifications'; render(); return; }
   if (event.target.closest('[data-messages-back]')) { state.messageView = 'main'; render(); return; }
   const dismissMessage = event.target.closest('[data-dismiss-message]');
   if (dismissMessage) { state.dismissedMessages.add(String(dismissMessage.dataset.dismissMessage)); saveStored(STORAGE.dismissedMessages, [...state.dismissedMessages]); updateNotificationBadge(); render(); return; }
