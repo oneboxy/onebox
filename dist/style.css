@@ -22706,3 +22706,17 @@ html[data-theme-mode="dark-gray"] #homeSourceNav .feed-source-panel.home-categor
   background: #000000 !important;
   background-color: #000000 !important;
 }
+
+/* Home source management follows the page canvas; selected sources get a
+   restrained theme-accent fill while unselected sources stay transparent. */
+#homeSourceDialog .home-source-dialog-card,
+#homeSourceDialog .dialog-head {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+#homeSourceDialog .home-source-option {
+  background: transparent !important;
+}
+#homeSourceDialog .home-source-option.is-selected {
+  background: color-mix(in srgb, var(--primary) 10%, var(--bg)) !important;
+}
