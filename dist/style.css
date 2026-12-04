@@ -7056,14 +7056,14 @@ html[data-theme-mode="dark-gray"] .key {
   place-items: center;
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom));
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
+  border-radius: 12px;
+  background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .16);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -7077,15 +7077,15 @@ html[data-theme-mode="dark-gray"] .key {
 .home-source-floating-add:active {
   transform: none;
   color: var(--ink);
-  background: var(--panel-2);
+  background: var(--bg);
 }
 #homeSourceRefreshFloatingButton {
-  bottom: calc(72px + env(safe-area-inset-bottom));
+  bottom: calc(68px + env(safe-area-inset-bottom));
   cursor: pointer;
   touch-action: manipulation;
 }
 #homeSourceTopFloatingButton {
-  bottom: calc(120px + env(safe-area-inset-bottom));
+  bottom: calc(112px + env(safe-area-inset-bottom));
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -7109,8 +7109,8 @@ html[data-theme-mode="dark-gray"] .key {
   outline-offset: 3px;
 }
 .home-source-floating-add svg {
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -7317,10 +7317,10 @@ body.has-open-modal main {
 @media (max-width: 600px) {
   #homeSourceNav .feed-source-panel { padding-right: 0; }
   #homeSourceNav .feed-source-scroll-button[data-feed-source-scroll="next"] { right: 0; }
-  .home-source-floating-add { right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 36px; height: 36px; border-radius: 11px; }
-  .home-source-floating-add svg { width: 17px; height: 17px; }
-  #homeSourceRefreshFloatingButton { bottom: calc(130px + env(safe-area-inset-bottom)); }
-  #homeSourceTopFloatingButton { bottom: calc(174px + env(safe-area-inset-bottom)); }
+  .home-source-floating-add { right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 32px; height: 32px; border-radius: 10px; }
+  .home-source-floating-add svg { width: 15px; height: 15px; }
+  #homeSourceRefreshFloatingButton { bottom: calc(126px + env(safe-area-inset-bottom)); }
+  #homeSourceTopFloatingButton { bottom: calc(166px + env(safe-area-inset-bottom)); }
   #homeSourceDialog {
     align-items: flex-end;
     padding: 12px 10px calc(10px + env(safe-area-inset-bottom));

@@ -185,7 +185,7 @@ homeSourceRefreshFloatingButton.className = 'home-source-floating-add home-sourc
 homeSourceRefreshFloatingButton.type = 'button';
 homeSourceRefreshFloatingButton.hidden = true;
 homeSourceRefreshFloatingButton.setAttribute('aria-label', '刷新首页信息');
-homeSourceRefreshFloatingButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg>';
+homeSourceRefreshFloatingButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.93 9"/><path d="M20 4v5h-5"/></svg>';
 document.body.appendChild(homeSourceRefreshFloatingButton);
 const homeSourceTopFloatingButton = document.createElement('button');
 homeSourceTopFloatingButton.id = 'homeSourceTopFloatingButton';
