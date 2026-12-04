@@ -22155,10 +22155,10 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #toolNav:empty{ disp
 }
 
 /* Keep category navigation alongside the fixed home rail, outside the page
-   swipe and document scroll containers. Its surface remains fully transparent. */
+   swipe and document scroll containers, with the same canvas color. */
 #homeSourceNav:has(.home-category-nav) {
-  background: transparent !important;
-  background-color: transparent !important;
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
 }
 #homeSourceNav .feed-source-panel.home-category-nav {
   display: flex;
@@ -22168,8 +22168,8 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #toolNav:empty{ disp
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
-  background: transparent !important;
-  background-color: transparent !important;
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
   box-shadow: none !important;
 }
 #homeSourceNav .home-category-back {
@@ -22227,15 +22227,15 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #toolNav:empty{ disp
 }
 html[data-theme="dark"] #homeSourceNav:has(.home-category-nav),
 html[data-theme-mode="dark-gray"] #homeSourceNav:has(.home-category-nav) {
-  background: transparent !important;
-  background-color: transparent !important;
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
 }
 
 /* 2.18.58: align the fixed home source rail with the page canvas. Category
    pages use their own rail, so reclaim the unused home-rail offset there. */
 #homeSourceNav .feed-source-panel {
   --feed-source-panel-bg: var(--bg);
-  background: transparent !important;
+  background: var(--bg) !important;
   box-shadow: none !important;
 }
 main:has(#workspace[data-tool="home"] .home-category-page) {
@@ -22681,19 +22681,19 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
 /* A category rail is rendered as a child of the fixed home source navigation,
    never inside the scrolling or translated page content. */
 #homeSourceNav:has(.home-category-nav) {
-  background: transparent !important;
-  background-color: transparent !important;
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
 }
 html[data-theme="dark"] #homeSourceNav:has(.home-category-nav),
 html[data-theme-mode="dark-gray"] #homeSourceNav:has(.home-category-nav) {
-  background: transparent !important;
-  background-color: transparent !important;
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
 }
 
-/* Keep the full source rail transparent over the page in both themes. */
+/* Keep the full source rail on the same opaque canvas color in both themes. */
 #homeSourceNav,
 #homeSourceNav .feed-source-panel {
-  background: transparent !important;
-  background-color: transparent !important;
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
   box-shadow: none !important;
 }
