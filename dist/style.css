@@ -22697,3 +22697,12 @@ html[data-theme-mode="dark-gray"] #homeSourceNav:has(.home-category-nav) {
   background-color: transparent !important;
   box-shadow: none !important;
 }
+
+/* Match the category rail to the fixed app header's true-black dark surface. */
+html[data-theme="dark"] #homeSourceNav:has(.home-category-nav),
+html[data-theme-mode="dark-gray"] #homeSourceNav:has(.home-category-nav),
+html[data-theme="dark"] #homeSourceNav .feed-source-panel.home-category-nav,
+html[data-theme-mode="dark-gray"] #homeSourceNav .feed-source-panel.home-category-nav {
+  background: #000000 !important;
+  background-color: #000000 !important;
+}
