@@ -22154,6 +22154,83 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #toolNav:empty{ disp
   .dev-tools-page.dev-is-fullscreen .dev-mode-option-label { font-size: 7px; }
 }
 
+/* Keep category navigation alongside the fixed home rail, outside the page
+   swipe and document scroll containers. Its surface remains fully transparent. */
+#homeSourceNav:has(.home-category-nav) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+#homeSourceNav .feed-source-panel.home-category-nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+#homeSourceNav .home-category-back {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 42px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+#homeSourceNav .home-category-back .home-category-source-mark { width: 20px; height: 20px; border-radius: 5px; }
+#homeSourceNav .home-category-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  min-height: 42px;
+  gap: 8px;
+  padding: 0 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+}
+#homeSourceNav .home-category-tabs::-webkit-scrollbar { display: none; }
+#homeSourceNav .home-category-tab {
+  box-sizing: border-box;
+  height: 22px;
+  min-height: 22px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 18px;
+}
+#homeSourceNav .home-category-tab.is-active {
+  border-color: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 68%, var(--line));
+  background: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 10%, transparent);
+  color: color-mix(in srgb, var(--feed-category-accent, var(--primary)) 72%, var(--ink));
+}
+@media (max-width: 760px) {
+  #homeSourceNav .home-category-back { flex-basis: 36px; width: 36px; height: 40px; margin-left: 3px; }
+  #homeSourceNav .home-category-tabs { min-height: 40px; gap: 7px; padding-inline: 6px 12px; }
+  #homeSourceNav .home-category-tab { padding: 1px 5px; font-size: 10.5px; }
+}
+html[data-theme="dark"] #homeSourceNav:has(.home-category-nav),
+html[data-theme-mode="dark-gray"] #homeSourceNav:has(.home-category-nav) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
 /* 2.18.58: align the fixed home source rail with the page canvas. Category
    pages use their own rail, so reclaim the unused home-rail offset there. */
 #homeSourceNav .feed-source-panel {
@@ -22162,7 +22239,7 @@ body:has(#workspace > .app-boot-splash.is-home-placeholder) #toolNav:empty{ disp
   box-shadow: none !important;
 }
 main:has(#workspace[data-tool="home"] .home-category-page) {
-  padding-top: calc(var(--app-header-height) + 2px) !important;
+  padding-top: calc(var(--app-header-height) + 44px) !important;
 }
 #workspace[data-tool="home"] .home-category-page.feed-home {
   padding-top: 0 !important;
@@ -22200,7 +22277,7 @@ main:has(#workspace[data-tool="home"] .home-category-page) {
 }
 @media (max-width: 760px) {
   #workspace[data-tool="home"] .home-category-page { padding: 0 0 18px !important; }
-  #workspace[data-tool="home"] .home-category-page .feed-panel { min-height: calc(100dvh - var(--app-header-height) - 2px); }
+  #workspace[data-tool="home"] .home-category-page .feed-panel { min-height: calc(100dvh - var(--app-header-height) - 44px); }
   #workspace[data-tool="home"] .home-category-back { flex-basis: 36px; width: 36px; height: 40px; margin-left: 3px; }
   #workspace[data-tool="home"] .home-category-tabs { min-height: 40px; gap: 7px; padding-inline: 6px 12px; }
   #workspace[data-tool="home"] .home-category-tab { min-height: 26px; padding: 2px 6px; font-size: 11px; }
@@ -22601,35 +22678,22 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
   background-color: #000000 !important;
 }
 
-/* Keep source-scoped category controls visible while the article list scrolls. */
-#workspace[data-tool="home"] .home-category-nav {
-  position: sticky;
-  top: calc(var(--app-header-height) + 1px);
-  z-index: 35;
-  background: var(--panel);
-  isolation: isolate;
+/* A category rail is rendered as a child of the fixed home source navigation,
+   never inside the scrolling or translated page content. */
+#homeSourceNav:has(.home-category-nav) {
+  background: transparent !important;
+  background-color: transparent !important;
 }
-#workspace[data-tool="home"] .home-category-back .home-category-source-mark {
-  width: 20px;
-  height: 20px;
+html[data-theme="dark"] #homeSourceNav:has(.home-category-nav),
+html[data-theme-mode="dark-gray"] #homeSourceNav:has(.home-category-nav) {
+  background: transparent !important;
+  background-color: transparent !important;
 }
-#workspace[data-tool="home"] .home-category-tab {
-  box-sizing: border-box;
-  height: 22px;
-  min-height: 22px;
-  padding: 1px 6px;
-  font-size: 11px;
-  line-height: 18px;
-}
-@media (max-width: 760px) {
-  #workspace[data-tool="home"] .home-category-back .home-category-source-mark {
-    width: 20px;
-    height: 20px;
-  }
-  #workspace[data-tool="home"] .home-category-tab {
-    height: 22px;
-    min-height: 22px;
-    padding: 1px 5px;
-    font-size: 10.5px;
-  }
+
+/* Keep the full source rail transparent over the page in both themes. */
+#homeSourceNav,
+#homeSourceNav .feed-source-panel {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
 }

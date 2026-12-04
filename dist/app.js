@@ -216,9 +216,9 @@ function syncDesktopPageTabs() {
     if (nav.parentNode !== desktopPageTabs) desktopPageTabs.appendChild(nav);
     return;
   }
-  if (homeSourceNavPlaceholder.parentNode && homeSourceNav.parentNode !== homeSourceNavPlaceholder.parentNode) {
-    homeSourceNavPlaceholder.parentNode.insertBefore(homeSourceNav, homeSourceNavPlaceholder.nextSibling);
-  }
+  // Keep the fixed source/category rail outside <main>. On iOS, a fixed
+  // descendant of main's overflow scroller can still move or get clipped.
+  if (homeSourceNav.parentNode !== document.body) document.body.appendChild(homeSourceNav);
   if (toolNavPlaceholder.parentNode && nav.parentNode !== toolNavPlaceholder.parentNode) {
     toolNavPlaceholder.parentNode.insertBefore(nav, toolNavPlaceholder.nextSibling);
   }
@@ -4242,7 +4242,7 @@ function closeHomeSourceDialog() {
 }
 function renderHomeSourceNav() {
   const categoryPageOpen = Boolean(state.homeFeed.categoryPage);
-  homeSourceNav.hidden = state.section !== 'home' || categoryPageOpen;
+  homeSourceNav.hidden = state.section !== 'home';
   homeSourceAddFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
   homeSourceRefreshFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
   syncHomeSourceTopFloatingButton();
@@ -4255,7 +4255,9 @@ function renderHomeSourceNav() {
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
   const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
   const previousScrollLeft = previousTabs?.scrollLeft || 0;
-  homeSourceNav.innerHTML = state.section === 'home' && !categoryPageOpen ? '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div><button class="feed-source-scroll-button" data-feed-source-scroll="toggle" data-scroll-direction="right" type="button" hidden aria-label="' + escapeHtml(t('feedTabNext')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg></button></div>' : '';
+  homeSourceNav.innerHTML = state.section !== 'home' ? '' : categoryPageOpen
+    ? homeCategoryNavigationMarkup()
+    : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div><button class="feed-source-scroll-button" data-feed-source-scroll="toggle" data-scroll-direction="right" type="button" hidden aria-label="' + escapeHtml(t('feedTabNext')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg></button></div>';
   const nextTabs = homeSourceNav.querySelector('.feed-source-tabs');
   if (nextTabs) {
     nextTabs.scrollLeft = Math.min(previousScrollLeft, Math.max(0, nextTabs.scrollWidth - nextTabs.clientWidth));
@@ -4274,16 +4276,19 @@ function homeCategoryLabel(item, source = feedSource(item)) {
   if (source.id === 'ithome') return ITHOME_CATEGORIES.find((category) => category.id === item.category)?.label || ITHOME_CATEGORIES[0].label;
   return item.categoryLabel || item.category || source.defaultCategory || '';
 }
-function renderHomeCategoryPage() {
+function homeCategoryPageData() {
   const page = state.homeFeed.categoryPage;
   const source = RSS_SOURCES.find((entry) => entry.id === page?.sourceId);
-  if (!page || !source) { state.homeFeed.categoryPage = null; return renderHome(); }
+  if (!page || !source) return null;
   const loadedItems = homeCategorySourceItems(source.id)
     .filter((item) => feedSource(item).id === source.id)
     .sort((a, b) => (feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0));
   const labels = [...new Set(loadedItems.map((item) => homeCategoryLabel(item, source)).filter((label) => label && label !== '全部'))];
   if (page.selectedCategory && !labels.includes(page.selectedCategory)) page.selectedCategory = labels[0] || '';
   const selected = page.selectedCategory || labels[0] || '';
+  return { page, source, loadedItems, labels, selected };
+}
+function homeCategoryTabsMarkup({ source, loadedItems, labels, selected }) {
   const tabs = labels.map((label) => {
     const sample = loadedItems.find((item) => homeCategoryLabel(item, source) === label);
     const safeCategoryClass = ['rank', 'deep-read', 'original', 'review', 'network', 'science'].includes(sample?.categoryClass) ? sample.categoryClass : feedCategoryClass(label, source);
@@ -4292,14 +4297,27 @@ function renderHomeCategoryPage() {
       : safeCategoryClass;
     return '<button type="button" class="feed-item-category has-category-hue home-category-tab' + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (selected === label ? ' is-active' : '') + '" style="--feed-category-hue:' + feedCategoryHue(label) + '" role="tab" aria-selected="' + (selected === label) + '" data-category-page-select="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>';
   }).join('');
+  return tabs;
+}
+function homeCategoryNavigationMarkup() {
+  const data = homeCategoryPageData();
+  if (!data) return '';
+  const { page, source, loadedItems, labels, selected } = data;
+  const backLabel = state.language === 'en' ? 'Back to home' : '返回首页';
+  const ariaLabel = (state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '');
+  return '<div class="feed-source-panel home-category-nav"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel + ' · ' + source.name) + '" title="' + escapeHtml(backLabel) + '">' + homeTabMarkMarkup(source, 'home-category-source-mark') + '</button><div class="feed-source-tabs home-category-tabs" role="tablist" aria-label="' + escapeHtml(ariaLabel) + '">' + homeCategoryTabsMarkup(data) + '</div></div>';
+}
+function renderHomeCategoryPage() {
+  const data = homeCategoryPageData();
+  if (!data) { state.homeFeed.categoryPage = null; return renderHome(); }
+  const { source, loadedItems, selected } = data;
   const items = selected ? loadedItems.filter((item) => homeCategoryLabel(item, source) === selected) : loadedItems;
   const feed = items.length ? '<div class="feed-list">' + items.map((item) => renderFeedItem(item, '', true)).join('') + '</div>' : '<p class="empty feed-empty">' + (state.language === 'en' ? 'No loaded articles in this category' : '当前已加载内容中暂无此分类文章') + '</p>';
-  const backLabel = state.language === 'en' ? 'Back to home' : '返回首页';
-  return '<div class="home-page feed-home home-category-page"><section class="feed-panel"><div class="home-category-nav"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel + ' · ' + source.name) + '" title="' + escapeHtml(backLabel) + '">' + homeTabMarkMarkup(source, 'home-category-source-mark') + '</button><div class="home-category-tabs" role="tablist" aria-label="' + escapeHtml((state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '')) + '">' + tabs + '</div></div>' + feed + '</section></div>';
+  return '<div class="home-page feed-home home-category-page"><section class="feed-panel">' + feed + '</section></div>';
 }
 function scrollSelectedHomeCategoryTabIntoView() {
   if (state.section !== 'home' || !state.homeFeed.categoryPage) return;
-  const tabs = workspace.querySelector('.home-category-tabs');
+  const tabs = homeSourceNav.querySelector('.home-category-tabs');
   const selected = tabs?.querySelector('.home-category-tab.is-active');
   if (!tabs || !selected) return;
   const tabsRect = tabs.getBoundingClientRect();
@@ -16175,6 +16193,26 @@ homeSourceNav.addEventListener('pointerdown', (event) => {
 homeSourceNav.addEventListener('pointerup', endLongPress);
 homeSourceNav.addEventListener('pointercancel', endLongPress);
 homeSourceNav.addEventListener('click', (event) => {
+  const categoryBack = event.target.closest('[data-home-category-back]');
+  if (categoryBack && state.homeFeed.categoryPage) {
+    event.preventDefault();
+    event.stopPropagation();
+    const returnPosition = state.homeFeed.categoryPage.returnPosition;
+    state.homeFeed.categoryPage = null;
+    render();
+    restoreHomeFeedPosition(returnPosition);
+    return;
+  }
+  const categorySelection = event.target.closest('[data-category-page-select]');
+  if (categorySelection && state.homeFeed.categoryPage) {
+    event.preventDefault();
+    event.stopPropagation();
+    const preservedPosition = { top: appScrollTop() };
+    state.homeFeed.categoryPage.selectedCategory = categorySelection.dataset.categoryPageSelect || '全部';
+    render();
+    requestAnimationFrame(() => scrollAppTo(Math.max(0, Number(preservedPosition.top) || 0), 'instant'));
+    return;
+  }
   const scrollButton = event.target.closest('[data-feed-source-scroll="toggle"]');
   if (scrollButton) {
     event.preventDefault();
