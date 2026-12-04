@@ -22720,3 +22720,34 @@ html[data-theme-mode="dark-gray"] #homeSourceNav .feed-source-panel.home-categor
 #homeSourceDialog .home-source-option.is-selected {
   background: color-mix(in srgb, var(--primary) 10%, var(--bg)) !important;
 }
+
+/* Make each source tile the toggle control. Keep both states unfilled and use
+   only a quiet, theme-aware solid border to indicate selection. */
+#homeSourceDialog button.home-source-option {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--line) 72%, var(--bg));
+  border-radius: 10px;
+  background: transparent !important;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none;
+  transition: border-color .16s ease;
+}
+#homeSourceDialog button.home-source-option.is-selected {
+  border-color: color-mix(in srgb, var(--line) 72%, var(--ink));
+  background: transparent !important;
+}
+#homeSourceDialog button.home-source-option:hover,
+#homeSourceDialog button.home-source-option:active {
+  background: transparent !important;
+  transform: none;
+}
+#homeSourceDialog button.home-source-option:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  outline-offset: 2px;
+}

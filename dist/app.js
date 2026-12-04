@@ -4220,8 +4220,7 @@ function homeSourcePickerMarkup() {
   const options = orderedEntries.map((entry) => {
     const selected = homeTabIsVisible(entry.id);
     const actionLabel = selected ? t('homeSourceRemove') : t('homeSourceAdd');
-    const actionIcon = selected ? '<path d="M6 12h12"/>' : '<path d="M12 6v12M6 12h12"/>';
-    return '<div class="home-source-option ' + (selected ? 'is-selected' : '') + '"><span class="home-source-option-mark">' + homeTabMarkMarkup(entry) + '</span><span class="home-source-option-copy"><strong>' + escapeHtml(entry.name) + '</strong></span><button class="home-source-option-action" type="button" data-home-source-toggle="' + escapeHtml(entry.id) + '" aria-label="' + escapeHtml(actionLabel + ' ' + entry.name) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + actionIcon + '</svg></button></div>';
+    return '<button class="home-source-option ' + (selected ? 'is-selected' : '') + '" type="button" data-home-source-toggle="' + escapeHtml(entry.id) + '" aria-pressed="' + selected + '" aria-label="' + escapeHtml(actionLabel + ' ' + entry.name) + '"><span class="home-source-option-mark">' + homeTabMarkMarkup(entry) + '</span><span class="home-source-option-copy"><strong>' + escapeHtml(entry.name) + '</strong></span></button>';
   }).join('');
   return '<div class="dialog-card home-source-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><div><h2>' + escapeHtml(t('homeSourceManage')) + '</h2></div><button class="home-source-dialog-close" type="button" data-close-home-source aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="home-source-options">' + (options || '<p class="empty compact">' + escapeHtml(t('homeSourceEmpty')) + '</p>') + '</div></div>';
 }
