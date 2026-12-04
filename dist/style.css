@@ -22751,3 +22751,46 @@ html[data-theme-mode="dark-gray"] #homeSourceNav .feed-source-panel.home-categor
   outline: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
   outline-offset: 2px;
 }
+
+/* Keep the picker order independent from selection, and make the centered
+   source mark and label easy to scan. Selected tiles use a high-contrast
+   monochrome fill that reverses with the active theme. */
+#homeSourceDialog button.home-source-option {
+  justify-content: center;
+  gap: 6px;
+  padding: 3px;
+  text-align: center;
+}
+#homeSourceDialog button.home-source-option .home-source-option-copy {
+  flex: 0 1 auto;
+  width: auto;
+  align-items: center;
+}
+#homeSourceDialog button.home-source-option .home-source-option-copy strong {
+  width: auto;
+  text-align: center;
+}
+#homeSourceDialog button.home-source-option.is-selected,
+#homeSourceDialog button.home-source-option.is-selected:hover,
+#homeSourceDialog button.home-source-option.is-selected:active {
+  border-color: #000;
+  background: #000 !important;
+  color: #fff;
+}
+#homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong {
+  color: #fff !important;
+}
+html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected,
+html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected:hover,
+html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected:active,
+html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected,
+html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected:hover,
+html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected:active {
+  border-color: #fff;
+  background: #fff !important;
+  color: #000;
+}
+html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong,
+html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong {
+  color: #000 !important;
+}

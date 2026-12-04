@@ -150,7 +150,9 @@ function boundedHomeFeedIdMap(value, limit = HOME_FEED_PENDING_LIMIT) {
   if (!value || typeof value !== 'object') return {};
   return Object.fromEntries(Object.entries(value).map(([sourceId, ids]) => [sourceId, Array.isArray(ids) ? [...new Set(ids)].slice(-limit) : []]));
 }
-const DEFAULT_HOME_FEED_ORDER = RSS_SOURCES.map((source) => source.id);
+// Keep the source picker and the home navigation in a stable initial order.
+// User drag reordering is persisted separately in STORAGE.homeFeedOrder.
+const DEFAULT_HOME_FEED_ORDER = ['ithome', 'v2ex', 'thepaper', 'guancha', 'huxiu', 'weibo', 'xiaohongshu', 'jiemian', 'bilibili', 'zhihu', 'douyin'];
 const DEFAULT_HOME_FEED_VISIBLE = RSS_SOURCES.filter((source) => source.visibleByDefault !== false).map((source) => source.id);
 const NAVIGATION_SESSION_KEY = 'onebox-navigation-position';
 const HIDDEN_TOOL_TABS = new Set(['translate']);
@@ -4213,11 +4215,7 @@ function homeSourceTabsMarkup() {
 }
 function homeSourcePickerMarkup() {
   const entries = homeTabEntries();
-  const orderedEntries = [
-    ...entries.filter((entry) => !homeTabIsVisible(entry.id)),
-    ...entries.filter((entry) => homeTabIsVisible(entry.id))
-  ];
-  const options = orderedEntries.map((entry) => {
+  const options = entries.map((entry) => {
     const selected = homeTabIsVisible(entry.id);
     const actionLabel = selected ? t('homeSourceRemove') : t('homeSourceAdd');
     return '<button class="home-source-option ' + (selected ? 'is-selected' : '') + '" type="button" data-home-source-toggle="' + escapeHtml(entry.id) + '" aria-pressed="' + selected + '" aria-label="' + escapeHtml(actionLabel + ' ' + entry.name) + '"><span class="home-source-option-mark">' + homeTabMarkMarkup(entry) + '</span><span class="home-source-option-copy"><strong>' + escapeHtml(entry.name) + '</strong></span></button>';
