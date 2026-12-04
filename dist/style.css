@@ -22786,11 +22786,11 @@ html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected:
 html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected,
 html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected:hover,
 html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected:active {
-  border-color: #fff;
-  background: #fff !important;
-  color: #000;
+  border-color: color-mix(in srgb, var(--ink) 24%, var(--line));
+  background: color-mix(in srgb, var(--ink) 9%, var(--bg)) !important;
+  color: var(--ink);
 }
 html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong,
 html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong {
-  color: #000 !important;
+  color: var(--ink) !important;
 }
