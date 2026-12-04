@@ -22600,3 +22600,36 @@ html[data-theme-mode="dark-gray"] #toolNav,
 html[data-theme-mode="dark-gray"] #homeSourceNav {
   background-color: #000000 !important;
 }
+
+/* Keep source-scoped category controls visible while the article list scrolls. */
+#workspace[data-tool="home"] .home-category-nav {
+  position: sticky;
+  top: calc(var(--app-header-height) + 1px);
+  z-index: 35;
+  background: var(--panel);
+  isolation: isolate;
+}
+#workspace[data-tool="home"] .home-category-back .home-category-source-mark {
+  width: 20px;
+  height: 20px;
+}
+#workspace[data-tool="home"] .home-category-tab {
+  box-sizing: border-box;
+  height: 22px;
+  min-height: 22px;
+  padding: 1px 6px;
+  font-size: 11px;
+  line-height: 18px;
+}
+@media (max-width: 760px) {
+  #workspace[data-tool="home"] .home-category-back .home-category-source-mark {
+    width: 20px;
+    height: 20px;
+  }
+  #workspace[data-tool="home"] .home-category-tab {
+    height: 22px;
+    min-height: 22px;
+    padding: 1px 5px;
+    font-size: 10.5px;
+  }
+}
