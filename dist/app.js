@@ -584,11 +584,11 @@ homeSourceAddFloatingButton.addEventListener('click', (event) => {
   openHomeSourceDialog();
 });
 homeSourceRefreshFloatingButton.addEventListener('click', () => {
-  if (state.section !== 'home' || state.homeFeed.categoryPage) return;
+  if (state.section !== 'home') return;
   loadHomeFeeds(true);
 });
 homeSourceTopFloatingButton.addEventListener('click', () => {
-  if (state.section !== 'home' || state.homeFeed.categoryPage) return;
+  if (state.section !== 'home') return;
   scrollAppTo(0, 'smooth');
 });
 window.addEventListener('resize', restoreHomeSourceFloatingPosition, { passive: true });
@@ -953,6 +953,8 @@ const storedReaderLayout = localStorage.getItem(STORAGE.readerLayout) || 'grid';
 const storedHomeFeeds = parseStored(STORAGE.homeFeeds, {}) || {};
 const storedHomeFeedRead = parseStored(STORAGE.homeFeedRead, {}) || {};
 const storedHomeFeedActivity = parseStored(STORAGE.homeFeedActivity, {}) || {};
+const HOME_FEED_CATEGORY_TAGS_VISIBLE_KEY = 'onebox.home-feed-category-tags-visible';
+const storedHomeFeedCategoryTagsVisible = parseStored(HOME_FEED_CATEGORY_TAGS_VISIBLE_KEY, {}) || {};
 const storedHomeFeedActivityFiltersVisible = localStorage.getItem('onebox.home-feed-activity-filters-visible') === 'true';
 const storedHomeFeedOrder = parseStored(STORAGE.homeFeedOrder, DEFAULT_HOME_FEED_ORDER);
 const storedHomeFeedVisibility = parseStored(STORAGE.homeFeedVisibility, null);
@@ -1870,7 +1872,7 @@ const state = {
   library: normalizeReaderLibrary(storedLibrary),
   readerBookId: null, readerUrl: '', readerAssetUrls: [], readerContent: '', readerHint: '', readerToc: [], readerDialog: '', readerChromeHidden: false, readerImmersive: false, readerMode: 'library', readerReadingMode: 'scroll', readerPage: 0, readerSelectedText: '', readerSelection: null, readerAnnotationDraft: null, readerSelectionInput: 'mouse', readerLayout: storedReaderLayout === 'list' ? 'list' : 'grid', annotationBookId: null,
   readerPreferences: { theme: ['paper', 'sepia', 'green', 'dark'].includes(storedReaderPreferences.theme) ? storedReaderPreferences.theme : 'paper', fontSize: Number.isFinite(Number(storedReaderPreferences.fontSize)) ? Math.min(26, Math.max(15, Number(storedReaderPreferences.fontSize))) : 18, fontFamily: ['system', 'serif', 'mono'].includes(storedReaderPreferences.fontFamily) ? storedReaderPreferences.fontFamily : 'system', lineHeight: Number.isFinite(Number(storedReaderPreferences.lineHeight)) ? Math.min(2.2, Math.max(1.35, Number(storedReaderPreferences.lineHeight))) : 1.8, paragraphSpacing: Number.isFinite(Number(storedReaderPreferences.paragraphSpacing)) ? Math.min(28, Math.max(6, Number(storedReaderPreferences.paragraphSpacing))) : 14, letterSpacing: Number.isFinite(Number(storedReaderPreferences.letterSpacing)) ? Math.min(2, Math.max(0, Number(storedReaderPreferences.letterSpacing))) : 0, pageAnimation: ['slide', 'none'].includes(storedReaderPreferences.pageAnimation) ? storedReaderPreferences.pageAnimation : 'slide', readingMode: storedReaderPreferences.readingMode === 'pages' ? 'pages' : 'scroll', fullscreenOnOpen: storedReaderPreferences.fullscreenOnOpen === true },
-  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', activityFiltersVisible: storedHomeFeedActivityFiltersVisible, categoryPage: null, hasNew: false, loading: false, errors: {}, stale: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
+  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', activityFiltersVisible: storedHomeFeedActivityFiltersVisible, categoryTagsVisible: storedHomeFeedCategoryTagsVisible && typeof storedHomeFeedCategoryTagsVisible === 'object' && !Array.isArray(storedHomeFeedCategoryTagsVisible) ? storedHomeFeedCategoryTagsVisible : {}, categoryFilters: {}, hasNew: false, loading: false, errors: {}, stale: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
   navigation: normalizeNavigation(storedNavigation), navigationLocation: storedNavigationLocation, navigationShowNames: storedNavigationShowNames, navigationDialog: null, navigationFolderDraft: null,
   ticketWalletOpen: initialTicketWalletOpen, ticketWalletView: 'tickets', ticketWalletCardLayout: storedTicketWalletCardLayout, ticketWalletTypeFilter: normalizeTicketWalletFilter(storedTicketWalletTypeFilter), ticketWalletSelectedId: '', ticketWalletDisplayOrder: Array.isArray(storedTicketWalletDisplayOrder) ? storedTicketWalletDisplayOrder.filter((id) => typeof id === 'string') : [], ticketWalletEditorOpen: false, ticketWalletEditorStage: 'choose', ticketWalletEditingId: '', ticketWalletDraft: null, ticketWalletMemoryDraft: null, ticketWalletRecognition: { status: 'idle', progress: 0, message: '' },
   ticketWallet: storedTicketWallet, ticketWalletMemories: storedTicketMemories,
@@ -2241,8 +2243,6 @@ function selectSection(section) {
   if (section === 'navigation' && state.navigationLocation === 'tools') return selectTool('navigation');
   if (section !== 'mine') { state.ticketWalletOpen = false; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null; state.settingsPageOpen = false; state.minePage = ''; }
   else if (state.settingsPageOpen || state.ticketWalletOpen || state.minePage) { state.ticketWalletOpen = false; state.settingsPageOpen = false; state.minePage = ''; }
-  const wasHomeCategoryPage = Boolean(state.homeFeed.categoryPage);
-  if (wasHomeCategoryPage) state.homeFeed.categoryPage = null;
   const previousTool = state.tool;
   if (section === 'tools') {
     if (state.navigationLocation === 'tools' && cloudModuleEnabled('navigation')) state.tool = 'navigation';
@@ -2250,7 +2250,7 @@ function selectSection(section) {
       state.tool = Object.keys(TOOL_DEFS).find((id) => id !== 'navigation' && id !== 'track' && !HIDDEN_TOOL_TABS.has(id) && cloudModuleEnabled(toolModuleKey(id))) || 'calculator';
     }
   }
-  const unchanged = state.section === section && state.tool === previousTool && !wasHomeCategoryPage;
+  const unchanged = state.section === section && state.tool === previousTool;
   state.section = section;
   if (section === 'home') state.homeFeed.hasNew = false;
   if (state.tool !== previousTool) saveActiveToolPreference();
@@ -2311,7 +2311,6 @@ function swapHomeFeedSources(from, to) {
 }
 function selectHomeFeedSource(sourceId) {
   if (!homeTabIds().includes(sourceId)) return;
-  if (state.homeFeed.active === sourceId && sourceId === 'ithome') return;
   state.homeFeed.active = sourceId;
   saveActiveHomeFeedPreference();
   if (sourceId === 'footprint') {
@@ -3195,16 +3194,16 @@ function feedReactionActionsMarkup(id) {
   const reaction = state.homeFeedActivity[id]?.reaction || '';
   return '<span class="feed-item-reactions" role="group" aria-label="' + escapeHtml(t('feedArticleFeedback')) + '"><button class="feed-reaction-button ' + (reaction === 'like' ? 'is-active is-like' : '') + '" type="button" data-feed-reaction="like" aria-label="' + escapeHtml(t('feedLike')) + '" title="' + escapeHtml(t('feedLike')) + '" aria-pressed="' + (reaction === 'like') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v10H4V10h3Zm3 10h7.2a2 2 0 0 0 1.96-1.6l1.4-7A2 2 0 0 0 18.6 9H14l.65-3.1A2.4 2.4 0 0 0 12.3 3L8 10v10Z"/></svg></button><button class="feed-reaction-button ' + (reaction === 'dislike' ? 'is-active is-dislike' : '') + '" type="button" data-feed-reaction="dislike" aria-label="' + escapeHtml(t('feedDislike')) + '" title="' + escapeHtml(t('feedDislike')) + '" aria-pressed="' + (reaction === 'dislike') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V4h3v10h-3Zm-3-10H6.8a2 2 0 0 0-1.96 1.6l-1.4 7A2 2 0 0 0 5.4 15H10l-.65 3.1A2.4 2.4 0 0 0 11.7 21l4.3-7V4Z"/></svg></button></span>';
 }
-function renderFeedItem(item, extraClass = '', inCategoryPage = false) {
+function renderFeedItem(item, extraClass = '') {
   const source = feedSource(item);
   const rawThumbnail = usableFeedImage(item.thumbnail, source);
   const thumbnail = feedImageUrl(rawThumbnail) || rawThumbnail;
   const image = rawThumbnail ? '<span class="feed-item-media"><img class="feed-item-image" src="' + escapeHtml(thumbnail) + '" data-fallback="' + escapeHtml(rawThumbnail) + '" alt="" loading="lazy" onerror="if(this.dataset.fallback&&this.getAttribute(\'src\')!==this.dataset.fallback){this.src=this.dataset.fallback;return;}var media=this.closest(\'.feed-item-media\');if(media)media.remove();var side=this.closest(\'.feed-item-side\');if(side&&!side.children.length)side.remove();var article=this.closest(\'.feed-item\');if(article)article.classList.remove(\'has-media\');"></span>' : '';
   const ithomeCategory = source.id === 'ithome' ? ITHOME_CATEGORIES.find((category) => category.id === item.category) || ITHOME_CATEGORIES[0] : null;
-  const categoryLabel = homeCategoryLabel(item, source);
+  const categoryLabel = homeFeedCategoryLabel(item, source);
   const safeCategoryClass = ['rank', 'deep-read', 'original', 'review', 'network', 'science'].includes(item.categoryClass) ? item.categoryClass : feedCategoryClass(categoryLabel, source);
   const categoryBadgeClass = ithomeCategory ? ithomeCategory.id : safeCategoryClass;
-  const categoryAction = inCategoryPage ? ' data-category-page-select="' + escapeHtml(categoryLabel) + '"' : ' data-feed-category-open data-category-source="' + escapeHtml(source.id) + '" data-category-label="' + escapeHtml(categoryLabel) + '"';
+  const categoryAction = ' data-feed-category-filter data-category-source="' + escapeHtml(source.id) + '" data-category-label="' + escapeHtml(categoryLabel) + '"';
   const categoryBadge = categoryLabel ? '<button class="feed-item-category has-category-hue' + (categoryBadgeClass ? ' is-' + categoryBadgeClass : '') + '" style="--feed-category-hue:' + feedCategoryHue(categoryLabel) + '" type="button"' + categoryAction + ' aria-label="' + escapeHtml((state.language === 'en' ? 'More from ' : '查看') + categoryLabel) + '">' + escapeHtml(categoryLabel) + '</button>' : '';
   const meta = '<div class="feed-item-meta' + (categoryBadge ? ' has-ithome-category' : '') + '"><span class="feed-source-tag ' + source.className + '"><b><img src="' + escapeHtml(source.icon) + '" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.style.display=\'inline\'"><span class="feed-source-fallback">' + escapeHtml(source.badge) + '</span></b>' + escapeHtml(source.name) + '</span><time datetime="' + escapeHtml(new Date(feedItemTimestamp(item) || Date.now()).toISOString()) + '">' + escapeHtml(feedDate(item)) + '</time>' + categoryBadge + feedReactionActionsMarkup(item.id) + '</div>';
   const read = Boolean(state.homeFeedRead[item.id]);
@@ -3802,7 +3801,7 @@ function mascotTopActionActive() {
 }
 function syncHomeSourceTopFloatingButton() {
   const threshold = 320;
-  homeSourceTopFloatingButton.hidden = state.section !== 'home' || Boolean(state.homeFeed.categoryPage) || appScrollTop() < threshold;
+  homeSourceTopFloatingButton.hidden = state.section !== 'home' || appScrollTop() < threshold;
 }
 function syncMascotContext() {
   const root = mascotRuntime.root;
@@ -4240,10 +4239,9 @@ function closeHomeSourceDialog() {
   state.homeSourceDialogOpen = false;
 }
 function renderHomeSourceNav() {
-  const categoryPageOpen = Boolean(state.homeFeed.categoryPage);
   homeSourceNav.hidden = state.section !== 'home';
-  homeSourceAddFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
-  homeSourceRefreshFloatingButton.hidden = state.section !== 'home' || categoryPageOpen;
+  homeSourceAddFloatingButton.hidden = state.section !== 'home';
+  homeSourceRefreshFloatingButton.hidden = state.section !== 'home';
   syncHomeSourceTopFloatingButton();
   homeSourceAddFloatingButton.setAttribute('aria-label', t('homeSourceManage'));
   homeSourceAddFloatingButton.title = (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
@@ -4252,9 +4250,7 @@ function renderHomeSourceNav() {
   homeSourceTopFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Back to top' : '返回顶部');
   homeSourceTopFloatingButton.title = (state.language === 'en' ? 'Back to top' : '返回顶部');
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
-  const nextMarkup = state.section !== 'home' ? '' : categoryPageOpen
-    ? homeCategoryNavigationMarkup()
-    : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div></div>';
+  const nextMarkup = state.section !== 'home' ? '' : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div></div>';
   // Feed responses trigger renders while source tabs themselves remain
   // unchanged. Replacing this rail every time hides the overflow arrow then
   // shows it again on the next frame, which looks like a flashing tab icon.
@@ -4274,62 +4270,39 @@ function homeCategorySourceItems(sourceId) {
   }
   return (state.homeFeed.sources[sourceId]?.items || []).filter((item) => !isStaleGeneratedLocalFeedItem(item));
 }
-function homeCategoryLabel(item, source = feedSource(item)) {
+function homeFeedCategoryLabel(item, source = feedSource(item)) {
   if (source.id === 'ithome') return ITHOME_CATEGORIES.find((category) => category.id === item.category)?.label || ITHOME_CATEGORIES[0].label;
   return item.categoryLabel || item.category || source.defaultCategory || '';
 }
-function homeCategoryPageData() {
-  const page = state.homeFeed.categoryPage;
-  const source = RSS_SOURCES.find((entry) => entry.id === page?.sourceId);
-  if (!page || !source) return null;
-  const loadedItems = homeCategorySourceItems(source.id)
-    .filter((item) => feedSource(item).id === source.id)
-    .sort((a, b) => (feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0));
-  const labels = [...new Set(loadedItems.map((item) => homeCategoryLabel(item, source)).filter((label) => label && label !== '全部'))];
-  if (page.selectedCategory && !labels.includes(page.selectedCategory)) page.selectedCategory = labels[0] || '';
-  const selected = page.selectedCategory || labels[0] || '';
-  return { page, source, loadedItems, labels, selected };
+function homeFeedCategoryLabels(sourceId) {
+  const source = RSS_SOURCES.find((entry) => entry.id === sourceId);
+  if (!source) return [];
+  const items = homeCategorySourceItems(sourceId);
+  return [...new Set(items.filter((item) => feedSource(item).id === sourceId).map((item) => homeFeedCategoryLabel(item, source)).filter((label) => label && label !== '全部'))];
 }
-function homeCategoryTabsMarkup({ source, loadedItems, labels, selected }) {
-  const tabs = labels.map((label) => {
-    const sample = loadedItems.find((item) => homeCategoryLabel(item, source) === label);
-    const safeCategoryClass = ['rank', 'deep-read', 'original', 'review', 'network', 'science'].includes(sample?.categoryClass) ? sample.categoryClass : feedCategoryClass(label, source);
-    const categoryClass = source.id === 'ithome'
-      ? (ITHOME_CATEGORIES.find((category) => category.label === label)?.id || '')
-      : safeCategoryClass;
-    return '<button type="button" class="feed-item-category has-category-hue home-category-tab' + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (selected === label ? ' is-active' : '') + '" style="--feed-category-hue:' + feedCategoryHue(label) + '" role="tab" aria-selected="' + (selected === label) + '" data-category-page-select="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>';
-  }).join('');
-  return tabs;
+function renderHomeFeedCategoryTags(sourceId) {
+  const labels = homeFeedCategoryLabels(sourceId);
+  if (!labels.length) return '';
+  const selected = state.homeFeed.categoryFilters[sourceId] || '';
+  const options = ['', ...labels];
+  return '<div class="home-feed-category-tags" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Article categories' : '文章分类') + '">' + options.map((label) => {
+    const active = selected === label;
+    const hue = label ? ' style="--feed-category-hue:' + feedCategoryHue(label) + '"' : '';
+    const categoryClass = label ? feedCategoryClass(label, RSS_SOURCES.find((entry) => entry.id === sourceId)) : '';
+    return '<button type="button" class="feed-item-category home-feed-category-tag' + (label ? ' has-category-hue' : '') + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (active ? ' is-active' : '') + '"' + hue + ' data-feed-category-filter data-category-source="' + escapeHtml(sourceId) + '" data-category-label="' + escapeHtml(label) + '" aria-pressed="' + active + '">' + escapeHtml(label || (state.language === 'en' ? 'All' : '全部')) + '</button>';
+  }).join('') + '</div>';
 }
-function homeCategoryNavigationMarkup() {
-  const data = homeCategoryPageData();
-  if (!data) return '';
-  const { page, source, loadedItems, labels, selected } = data;
-  const backLabel = state.language === 'en' ? 'Back to home' : '返回首页';
-  const ariaLabel = (state.language === 'en' ? 'Categories for ' : source.name + '分类') + (state.language === 'en' ? source.name : '');
-  return '<div class="feed-source-panel home-category-nav"><button class="home-category-back" type="button" data-home-category-back aria-label="' + escapeHtml(backLabel + ' · ' + source.name) + '" title="' + escapeHtml(backLabel) + '">' + homeTabMarkMarkup(source, 'home-category-source-mark') + '</button><div class="feed-source-tabs home-category-tabs" role="tablist" aria-label="' + escapeHtml(ariaLabel) + '">' + homeCategoryTabsMarkup(data) + '</div></div>';
-}
-function renderHomeCategoryPage() {
-  const data = homeCategoryPageData();
-  if (!data) { state.homeFeed.categoryPage = null; return renderHome(); }
-  const { source, loadedItems, selected } = data;
-  const items = selected ? loadedItems.filter((item) => homeCategoryLabel(item, source) === selected) : loadedItems;
-  const feed = items.length ? '<div class="feed-list">' + items.map((item) => renderFeedItem(item, '', true)).join('') + '</div>' : '<p class="empty feed-empty">' + (state.language === 'en' ? 'No loaded articles in this category' : '当前已加载内容中暂无此分类文章') + '</p>';
-  return '<div class="home-page feed-home home-category-page"><section class="feed-panel">' + feed + '</section></div>';
-}
-function scrollSelectedHomeCategoryTabIntoView() {
-  if (state.section !== 'home' || !state.homeFeed.categoryPage) return;
-  const tabs = homeSourceNav.querySelector('.home-category-tabs');
-  const selected = tabs?.querySelector('.home-category-tab.is-active');
-  if (!tabs || !selected) return;
-  const tabsRect = tabs.getBoundingClientRect();
-  const selectedRect = selected.getBoundingClientRect();
-  const selectedCenter = selectedRect.left - tabsRect.left + tabs.scrollLeft + selectedRect.width / 2;
-  const maxScroll = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
-  tabs.scrollLeft = Math.min(maxScroll, Math.max(0, selectedCenter - tabs.clientWidth / 2));
+function selectHomeFeedCategory(sourceId, label) {
+  if (!RSS_SOURCES.some((source) => source.id === sourceId)) return;
+  state.homeFeed.active = sourceId;
+  state.homeFeed.categoryFilters[sourceId] = label || '';
+  state.homeFeed.categoryTagsVisible[sourceId] = true;
+  saveActiveHomeFeedPreference();
+  try { localStorage.setItem(HOME_FEED_CATEGORY_TAGS_VISIBLE_KEY, JSON.stringify(state.homeFeed.categoryTagsVisible)); } catch { /* storage may be unavailable */ }
+  render();
+  requestAnimationFrame(() => scrollAppTo(0, 'instant'));
 }
 function renderHome() {
-  if (state.homeFeed.categoryPage) return renderHomeCategoryPage();
   const isFootprint = state.homeFeed.active === 'footprint';
   const sourceItems = isFootprint ? recentFeedItems() : state.homeFeed.active === 'ithome'
     ? (() => {
@@ -4345,7 +4318,9 @@ function renderHome() {
   const pendingIds = homeFeedPendingIds(state.homeFeed.active);
   const newIds = homeFeedNewIds(state.homeFeed.active);
   const newCount = isFootprint ? 0 : homeFeedPendingCount(state.homeFeed.active, allItems);
-  const items = isFootprint ? allItems : allItems.filter((item) => !pendingIds.has(item.id));
+  let items = isFootprint ? allItems : allItems.filter((item) => !pendingIds.has(item.id));
+  const selectedCategory = !isFootprint ? (state.homeFeed.categoryFilters[state.homeFeed.active] || '') : '';
+  if (selectedCategory) items = items.filter((item) => homeFeedCategoryLabel(item, feedSource(item)) === selectedCategory);
   if (!isFootprint) items.sort((a, b) => {
     const newOrder = Number(newIds.has(b.id)) - Number(newIds.has(a.id));
     return newOrder || ((feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0));
@@ -4367,11 +4342,12 @@ function renderHome() {
     return separator + renderFeedItem(item, followsNewItems ? 'has-history-divider' : '');
   }).join('');
   const emptyActivityKey = state.homeFeed.activityFilter === 'like' ? 'feedFootprintEmptyLike' : state.homeFeed.activityFilter === 'dislike' ? 'feedFootprintEmptyDislike' : 'feedFootprintEmptyRead';
-  const feedBody = state.homeFeed.loading && !hasItems && !isFootprint ? '<div class="feed-loading"><span></span><span></span><span></span></div>' : hasItems ? '<div class="feed-list">' + feedList + '</div>' : '<p class="empty feed-empty">' + (isFootprint ? t(emptyActivityKey) : t('feedEmpty')) + '</p>';
+  const feedBody = state.homeFeed.loading && !hasItems && !isFootprint ? '<div class="feed-loading"><span></span><span></span><span></span></div>' : hasItems ? '<div class="feed-list">' + feedList + '</div>' : '<p class="empty feed-empty">' + (isFootprint ? t(emptyActivityKey) : selectedCategory ? (state.language === 'en' ? 'No articles in this category' : '暂无此分类文章') : t('feedEmpty')) + '</p>';
   const refreshState = state.homeFeed.loading ? '<div class="feed-refresh-state" role="status" aria-label="' + escapeHtml(t('feedLoading')) + '"><span></span></div>' : '';
   const newContentAction = !state.homeFeed.loading && !homeFeedSourceRequesting() && newCount ? '<div class="feed-new-content-action-wrap"><button class="feed-new-content-action" type="button" data-feed-only-new>' + escapeHtml(homeFeedNewActionLabel(newCount)) + '</button></div>' : '';
   const loadMoreAction = hasMoreItems ? '<div class="feed-load-more-wrap"><button class="feed-load-more" type="button" data-feed-load-more>' + escapeHtml(t('feedLoadMore')) + '</button></div>' : '';
-  return '<div class="home-page feed-home"><section class="feed-panel">' + (isFootprint && state.homeFeed.activityFiltersVisible ? renderHomeFeedActivityFilters() : '') + refreshState + newContentAction + feedBody + loadMoreAction + '<p class="feed-hint">' + t('feedProxyHint') + (state.homeFeed.updatedAt ? ' · ' + t('feedLastRefresh') + ' ' + escapeHtml(feedDate(state.homeFeed.updatedAt)) : '') + '</p></section></div>';
+  const categoryTags = isFootprint ? (state.homeFeed.activityFiltersVisible ? renderHomeFeedActivityFilters() : '') : (state.homeFeed.categoryTagsVisible[state.homeFeed.active] ? renderHomeFeedCategoryTags(state.homeFeed.active) : '');
+  return '<div class="home-page feed-home"><section class="feed-panel">' + categoryTags + refreshState + newContentAction + feedBody + loadMoreAction + '<p class="feed-hint">' + t('feedProxyHint') + (state.homeFeed.updatedAt ? ' · ' + t('feedLastRefresh') + ' ' + escapeHtml(feedDate(state.homeFeed.updatedAt)) : '') + '</p></section></div>';
 }
 function navigationIconMarkup(site, extraClass = '') {
   const generatedSources = navigationIconSources(site?.url);
@@ -14676,7 +14652,6 @@ function render() {
   document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
   workspace.innerHTML = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.minePage === 'journey' && state.ticketWalletView === 'track' ? renderJourneyTrack() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
   if (state.section === 'mine' && state.minePage === 'pet') mountPetLevelCarousel(workspace.querySelector('[data-pet-level-carousel]'));
-  if (state.section === 'home' && state.homeFeed.categoryPage) requestAnimationFrame(scrollSelectedHomeCategoryTabIntoView);
   injectCloudContent();
   workspace.setAttribute('aria-busy', 'false');
   if (state.section === 'mine' && state.ticketWalletOpen && state.ticketWalletView === 'tickets') syncTicketWalletFocusStack();
@@ -15282,9 +15257,7 @@ function pageSwipeIndex(items) {
 function pageSwipeTarget(event) {
   const main = event.target.closest('main');
   if (!main || event.pointerType === 'mouse' || pageSwipeAnimationToken) return null;
-  // Keep the global page-swipe gesture out of this source-scoped view so its
-  // horizontal category rail can use native touch scrolling.
-  if (state.section === 'home' && state.homeFeed.categoryPage) return null;
+  // Keep the global page-swipe gesture out of horizontal filter rails.
   // A calculator key tap remains a normal click unless the pointer actually
   // moves horizontally; once it becomes a page swipe, suppress the key click.
   if (state.section === 'mine' && state.ticketWalletOpen && (state.ticketWalletSelectedId || ticketWalletMapReturnContext)) return null;
@@ -16192,30 +16165,10 @@ homeSourceNav.addEventListener('pointerdown', (event) => {
   const source = event.target.closest('[data-feed-source]');
   if (source?.dataset.feedSourceIndex != null) startLongPress(source, 'feed', Number(source.dataset.feedSourceIndex), event);
 });
-let lastHomeFootprintTapAt = 0;
+let lastHomeSourceTabTap = { id: '', at: 0 };
 homeSourceNav.addEventListener('pointerup', endLongPress);
 homeSourceNav.addEventListener('pointercancel', endLongPress);
 homeSourceNav.addEventListener('click', (event) => {
-  const categoryBack = event.target.closest('[data-home-category-back]');
-  if (categoryBack && state.homeFeed.categoryPage) {
-    event.preventDefault();
-    event.stopPropagation();
-    const returnPosition = state.homeFeed.categoryPage.returnPosition;
-    state.homeFeed.categoryPage = null;
-    render();
-    restoreHomeFeedPosition(returnPosition);
-    return;
-  }
-  const categorySelection = event.target.closest('[data-category-page-select]');
-  if (categorySelection && state.homeFeed.categoryPage) {
-    event.preventDefault();
-    event.stopPropagation();
-    const preservedPosition = { top: appScrollTop() };
-    state.homeFeed.categoryPage.selectedCategory = categorySelection.dataset.categoryPageSelect || '全部';
-    render();
-    requestAnimationFrame(() => scrollAppTo(Math.max(0, Number(preservedPosition.top) || 0), 'instant'));
-    return;
-  }
   const scrollButton = event.target.closest('[data-feed-source-scroll="toggle"]');
   if (scrollButton) {
     event.preventDefault();
@@ -16230,16 +16183,18 @@ homeSourceNav.addEventListener('click', (event) => {
   // event here so one tap can only start one refresh/render transaction.
   event.preventDefault();
   event.stopPropagation();
-  if (feedSource.dataset.feedSource === 'footprint') {
-    const now = Date.now();
-    const isDoubleTap = lastHomeFootprintTapAt > 0 && now - lastHomeFootprintTapAt <= 500;
-    lastHomeFootprintTapAt = isDoubleTap ? 0 : now;
-    if (isDoubleTap) {
-      state.homeFeed.activityFiltersVisible = !state.homeFeed.activityFiltersVisible;
-      try { localStorage.setItem('onebox.home-feed-activity-filters-visible', String(state.homeFeed.activityFiltersVisible)); } catch { /* storage may be unavailable */ }
-    }
-  } else lastHomeFootprintTapAt = 0;
-  selectHomeFeedSource(feedSource.dataset.feedSource);
+  const sourceId = feedSource.dataset.feedSource;
+  const now = Date.now();
+  const isDoubleTap = lastHomeSourceTabTap.id === sourceId && lastHomeSourceTabTap.at > 0 && now - lastHomeSourceTabTap.at <= 500;
+  lastHomeSourceTabTap = isDoubleTap ? { id: '', at: 0 } : { id: sourceId, at: now };
+  if (isDoubleTap && sourceId === 'footprint') {
+    state.homeFeed.activityFiltersVisible = !state.homeFeed.activityFiltersVisible;
+    try { localStorage.setItem('onebox.home-feed-activity-filters-visible', String(state.homeFeed.activityFiltersVisible)); } catch { /* storage may be unavailable */ }
+  } else if (isDoubleTap) {
+    state.homeFeed.categoryTagsVisible[sourceId] = !state.homeFeed.categoryTagsVisible[sourceId];
+    try { localStorage.setItem(HOME_FEED_CATEGORY_TAGS_VISIBLE_KEY, JSON.stringify(state.homeFeed.categoryTagsVisible)); } catch { /* storage may be unavailable */ }
+  }
+  selectHomeFeedSource(sourceId);
 });
 homeSourceNav.addEventListener('dragstart', (event) => { const source = event.target.closest('[data-feed-source]'); if (source) event.dataTransfer.setData('text/plain', source.dataset.feedSourceIndex); });
 homeSourceNav.addEventListener('dragover', (event) => { if (event.target.closest('[data-feed-source]')) event.preventDefault(); });
@@ -16613,37 +16568,10 @@ workspace.addEventListener('click', async (event) => {
     return;
   }
   if (Date.now() < reorderSuppressClickUntil || Date.now() < pageSwipeSuppressClickUntil) { event.preventDefault(); return; }
-  const categoryBack = event.target.closest('[data-home-category-back]');
-  if (categoryBack && state.homeFeed.categoryPage) {
+  const categoryFilter = event.target.closest('[data-feed-category-filter]');
+  if (categoryFilter && state.section === 'home') {
     event.preventDefault(); event.stopPropagation();
-    const returnPosition = state.homeFeed.categoryPage.returnPosition;
-    state.homeFeed.categoryPage = null;
-    render();
-    restoreHomeFeedPosition(returnPosition);
-    return;
-  }
-  const categorySelection = event.target.closest('[data-category-page-select]');
-  if (categorySelection && state.homeFeed.categoryPage) {
-    event.preventDefault(); event.stopPropagation();
-    const preservedPosition = { top: appScrollTop() };
-    state.homeFeed.categoryPage.selectedCategory = categorySelection.dataset.categoryPageSelect || '全部';
-    render();
-    requestAnimationFrame(() => scrollAppTo(Math.max(0, Number(preservedPosition.top) || 0), 'instant'));
-    return;
-  }
-  const categoryOpen = event.target.closest('[data-feed-category-open]');
-  if (categoryOpen && state.section === 'home') {
-    event.preventDefault(); event.stopPropagation();
-    const sourceId = categoryOpen.dataset.categorySource || state.homeFeed.active;
-    const source = RSS_SOURCES.find((entry) => entry.id === sourceId);
-    if (!source) return;
-    state.homeFeed.categoryPage = {
-      sourceId,
-      selectedCategory: categoryOpen.dataset.categoryLabel || '全部',
-      returnPosition: captureHomeFeedPosition(),
-    };
-    render();
-    scrollAppTo(0, 'instant');
+    selectHomeFeedCategory(categoryFilter.dataset.categorySource || state.homeFeed.active, categoryFilter.dataset.categoryLabel || '');
     return;
   }
   if (event.target.closest('[data-mine-page-back]')) { closeMineSubpage(); return; }
