@@ -953,6 +953,7 @@ const storedReaderLayout = localStorage.getItem(STORAGE.readerLayout) || 'grid';
 const storedHomeFeeds = parseStored(STORAGE.homeFeeds, {}) || {};
 const storedHomeFeedRead = parseStored(STORAGE.homeFeedRead, {}) || {};
 const storedHomeFeedActivity = parseStored(STORAGE.homeFeedActivity, {}) || {};
+const storedHomeFeedActivityFiltersVisible = localStorage.getItem('onebox.home-feed-activity-filters-visible') === 'true';
 const storedHomeFeedOrder = parseStored(STORAGE.homeFeedOrder, DEFAULT_HOME_FEED_ORDER);
 const storedHomeFeedVisibility = parseStored(STORAGE.homeFeedVisibility, null);
 const storedHomeFeedActive = localStorage.getItem(STORAGE.homeFeedActive) || '';
@@ -1808,8 +1809,9 @@ function homeTabIsVisible(id) {
 }
 function homeTabEntries() {
   const sources = state?.homeFeed?.order?.map((id) => RSS_SOURCES.find((source) => source.id === id)).filter(Boolean) || RSS_SOURCES;
-  return [{ id: 'footprint', name: t('footprint'), badge: '足', className: 'footprint', local: true }, ...sources];
+  return [{ id: 'footprint', name: homeFeedFootprintName(), badge: '足', className: 'footprint', local: true }, ...sources];
 }
+function homeFeedFootprintName() { return state.language === 'en' ? 'Memories' : '一合'; }
 function homeTabMarkMarkup(entry, extraClass = '') {
   if (entry.id === 'footprint') return '<span class="feed-source-mark footprint' + (extraClass ? ' ' + extraClass : '') + '"><img src="icons/onebox-brand-v317-64.png?v=' + APP_VERSION + '" alt="" aria-hidden="true"></span>';
   return homeFeedSourceMarkMarkup(entry, extraClass);
@@ -1868,7 +1870,7 @@ const state = {
   library: normalizeReaderLibrary(storedLibrary),
   readerBookId: null, readerUrl: '', readerAssetUrls: [], readerContent: '', readerHint: '', readerToc: [], readerDialog: '', readerChromeHidden: false, readerImmersive: false, readerMode: 'library', readerReadingMode: 'scroll', readerPage: 0, readerSelectedText: '', readerSelection: null, readerAnnotationDraft: null, readerSelectionInput: 'mouse', readerLayout: storedReaderLayout === 'list' ? 'list' : 'grid', annotationBookId: null,
   readerPreferences: { theme: ['paper', 'sepia', 'green', 'dark'].includes(storedReaderPreferences.theme) ? storedReaderPreferences.theme : 'paper', fontSize: Number.isFinite(Number(storedReaderPreferences.fontSize)) ? Math.min(26, Math.max(15, Number(storedReaderPreferences.fontSize))) : 18, fontFamily: ['system', 'serif', 'mono'].includes(storedReaderPreferences.fontFamily) ? storedReaderPreferences.fontFamily : 'system', lineHeight: Number.isFinite(Number(storedReaderPreferences.lineHeight)) ? Math.min(2.2, Math.max(1.35, Number(storedReaderPreferences.lineHeight))) : 1.8, paragraphSpacing: Number.isFinite(Number(storedReaderPreferences.paragraphSpacing)) ? Math.min(28, Math.max(6, Number(storedReaderPreferences.paragraphSpacing))) : 14, letterSpacing: Number.isFinite(Number(storedReaderPreferences.letterSpacing)) ? Math.min(2, Math.max(0, Number(storedReaderPreferences.letterSpacing))) : 0, pageAnimation: ['slide', 'none'].includes(storedReaderPreferences.pageAnimation) ? storedReaderPreferences.pageAnimation : 'slide', readingMode: storedReaderPreferences.readingMode === 'pages' ? 'pages' : 'scroll', fullscreenOnOpen: storedReaderPreferences.fullscreenOnOpen === true },
-  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', categoryPage: null, hasNew: false, loading: false, errors: {}, stale: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
+  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', activityFiltersVisible: storedHomeFeedActivityFiltersVisible, categoryPage: null, hasNew: false, loading: false, errors: {}, stale: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
   navigation: normalizeNavigation(storedNavigation), navigationLocation: storedNavigationLocation, navigationShowNames: storedNavigationShowNames, navigationDialog: null, navigationFolderDraft: null,
   ticketWalletOpen: initialTicketWalletOpen, ticketWalletView: 'tickets', ticketWalletCardLayout: storedTicketWalletCardLayout, ticketWalletTypeFilter: normalizeTicketWalletFilter(storedTicketWalletTypeFilter), ticketWalletSelectedId: '', ticketWalletDisplayOrder: Array.isArray(storedTicketWalletDisplayOrder) ? storedTicketWalletDisplayOrder.filter((id) => typeof id === 'string') : [], ticketWalletEditorOpen: false, ticketWalletEditorStage: 'choose', ticketWalletEditingId: '', ticketWalletDraft: null, ticketWalletMemoryDraft: null, ticketWalletRecognition: { status: 'idle', progress: 0, message: '' },
   ticketWallet: storedTicketWallet, ticketWalletMemories: storedTicketMemories,
@@ -4210,7 +4212,7 @@ function homeSourceTabsMarkup() {
   const sourceTabs = sources.map((source, index) => {
     return '<button class="feed-source-tab ' + (state.homeFeed.active === source.id ? 'active' : '') + '" draggable="true" data-feed-source="' + source.id + '" data-feed-source-index="' + index + '">' + homeTabMarkMarkup(source) + '<span>' + escapeHtml(source.name) + '</span></button>';
   }).join('');
-  const footprintTab = state.footprint ? '<button class="feed-source-tab ' + (state.homeFeed.active === 'footprint' ? 'active' : '') + '" data-feed-source="footprint" aria-label="' + t('footprint') + '">' + homeTabMarkMarkup({ id: 'footprint' }) + '<span>' + t('footprint') + '</span></button>' : '';
+  const footprintTab = state.footprint ? '<button class="feed-source-tab ' + (state.homeFeed.active === 'footprint' ? 'active' : '') + '" data-feed-source="footprint" aria-label="' + homeFeedFootprintName() + '">' + homeTabMarkMarkup({ id: 'footprint' }) + '<span>' + homeFeedFootprintName() + '</span></button>' : '';
   return footprintTab + sourceTabs;
 }
 function homeSourcePickerMarkup() {
@@ -4369,7 +4371,7 @@ function renderHome() {
   const refreshState = state.homeFeed.loading ? '<div class="feed-refresh-state" role="status" aria-label="' + escapeHtml(t('feedLoading')) + '"><span></span></div>' : '';
   const newContentAction = !state.homeFeed.loading && !homeFeedSourceRequesting() && newCount ? '<div class="feed-new-content-action-wrap"><button class="feed-new-content-action" type="button" data-feed-only-new>' + escapeHtml(homeFeedNewActionLabel(newCount)) + '</button></div>' : '';
   const loadMoreAction = hasMoreItems ? '<div class="feed-load-more-wrap"><button class="feed-load-more" type="button" data-feed-load-more>' + escapeHtml(t('feedLoadMore')) + '</button></div>' : '';
-  return '<div class="home-page feed-home"><section class="feed-panel">' + (isFootprint ? renderHomeFeedActivityFilters() : '') + refreshState + newContentAction + feedBody + loadMoreAction + '<p class="feed-hint">' + t('feedProxyHint') + (state.homeFeed.updatedAt ? ' · ' + t('feedLastRefresh') + ' ' + escapeHtml(feedDate(state.homeFeed.updatedAt)) : '') + '</p></section></div>';
+  return '<div class="home-page feed-home"><section class="feed-panel">' + (isFootprint && state.homeFeed.activityFiltersVisible ? renderHomeFeedActivityFilters() : '') + refreshState + newContentAction + feedBody + loadMoreAction + '<p class="feed-hint">' + t('feedProxyHint') + (state.homeFeed.updatedAt ? ' · ' + t('feedLastRefresh') + ' ' + escapeHtml(feedDate(state.homeFeed.updatedAt)) : '') + '</p></section></div>';
 }
 function navigationIconMarkup(site, extraClass = '') {
   const generatedSources = navigationIconSources(site?.url);
@@ -6991,7 +6993,7 @@ function renderHomeFeedActivityFilters() {
   const options = [
     ['read', t('feedFootprintRead')], ['like', t('feedFootprintLike')], ['dislike', t('feedFootprintDislike')],
   ];
-  return '<div class="feed-activity-filters" role="tablist" aria-label="' + escapeHtml(t('footprint')) + '">' + options.map(([id, label]) => '<button type="button" class="feed-activity-filter ' + (state.homeFeed.activityFilter === id ? 'active' : '') + '" data-feed-activity-filter="' + id + '" role="tab" aria-selected="' + (state.homeFeed.activityFilter === id) + '">' + escapeHtml(label) + '<span>' + counts[id] + '</span></button>').join('') + '</div>';
+  return '<div class="feed-activity-filters" role="group" aria-label="' + homeFeedFootprintName() + '">' + options.map(([id, label]) => '<button type="button" class="feed-activity-filter ' + (state.homeFeed.activityFilter === id ? 'active' : '') + '" data-feed-activity-filter="' + id + '" aria-pressed="' + (state.homeFeed.activityFilter === id) + '">' + escapeHtml(label) + '<span>' + counts[id] + '</span></button>').join('') + '</div>';
 }
 function renderRecentReading() {
   const dialog = $('#recentReadingDialog');
@@ -16190,6 +16192,7 @@ homeSourceNav.addEventListener('pointerdown', (event) => {
   const source = event.target.closest('[data-feed-source]');
   if (source?.dataset.feedSourceIndex != null) startLongPress(source, 'feed', Number(source.dataset.feedSourceIndex), event);
 });
+let lastHomeFootprintTapAt = 0;
 homeSourceNav.addEventListener('pointerup', endLongPress);
 homeSourceNav.addEventListener('pointercancel', endLongPress);
 homeSourceNav.addEventListener('click', (event) => {
@@ -16227,6 +16230,15 @@ homeSourceNav.addEventListener('click', (event) => {
   // event here so one tap can only start one refresh/render transaction.
   event.preventDefault();
   event.stopPropagation();
+  if (feedSource.dataset.feedSource === 'footprint') {
+    const now = Date.now();
+    const isDoubleTap = lastHomeFootprintTapAt > 0 && now - lastHomeFootprintTapAt <= 500;
+    lastHomeFootprintTapAt = isDoubleTap ? 0 : now;
+    if (isDoubleTap) {
+      state.homeFeed.activityFiltersVisible = !state.homeFeed.activityFiltersVisible;
+      try { localStorage.setItem('onebox.home-feed-activity-filters-visible', String(state.homeFeed.activityFiltersVisible)); } catch { /* storage may be unavailable */ }
+    }
+  } else lastHomeFootprintTapAt = 0;
   selectHomeFeedSource(feedSource.dataset.feedSource);
 });
 homeSourceNav.addEventListener('dragstart', (event) => { const source = event.target.closest('[data-feed-source]'); if (source) event.dataTransfer.setData('text/plain', source.dataset.feedSourceIndex); });

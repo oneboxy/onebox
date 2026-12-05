@@ -4223,11 +4223,11 @@ main:has(#workspace[data-tool="calculator"]) {
 .feed-reaction-button.is-like { color: var(--primary); }
 .feed-reaction-button.is-dislike { color: var(--danger); }
 .feed-reaction-button.is-active { border-color: color-mix(in srgb, currentColor 30%, var(--line)); background: color-mix(in srgb, currentColor 10%, var(--panel)); }
-.feed-activity-filters { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 16px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.feed-activity-filters { display: flex; align-items: center; gap: 7px; min-height: 0; padding: 8px 14px; overflow-x: auto; scrollbar-width: none; }
 .feed-activity-filters::-webkit-scrollbar { display: none; }
-.feed-activity-filter { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 30px; padding: 5px 10px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
+.feed-activity-filter { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; min-height: 27px; padding: 3px 9px; border: 1px solid color-mix(in srgb, var(--line) 82%, transparent); border-radius: 8px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
 .feed-activity-filter span { color: inherit; font-variant-numeric: tabular-nums; }
-.feed-activity-filter.active { border-color: color-mix(in srgb, var(--primary) 38%, var(--line)); background: color-mix(in srgb, var(--primary) 9%, var(--panel)); color: var(--primary); font-weight: 750; }
+.feed-activity-filter.active { border-color: color-mix(in srgb, var(--primary) 44%, var(--line)); background: color-mix(in srgb, var(--primary) 8%, var(--panel)); color: var(--primary); font-weight: 700; }
 .jiemian-flash-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .jiemian-flash-footer .feed-item-reactions { margin-top: 8px; }
 
