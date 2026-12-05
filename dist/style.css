@@ -22527,8 +22527,8 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
   background-color: var(--bg) !important;
 }
 
-/* Each source tile is the toggle control. Keep both states theme-aware, with
-   a slightly deeper selected surface and accent border. */
+/* Source picker states use neutral theme surfaces; the selected tile gets a
+   deeper fill and a clearer neutral border. */
 #homeSourceDialog button.home-source-option {
   box-sizing: border-box;
   position: relative;
@@ -22546,7 +22546,7 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
   transition: border-color .16s ease, background-color .16s ease;
 }
 #homeSourceDialog button.home-source-option.is-selected {
-  border-color: color-mix(in srgb, var(--primary) 48%, var(--line));
+  border-color: color-mix(in srgb, var(--line) 70%, var(--ink) 30%);
   background: color-mix(in srgb, var(--soft) 82%, var(--ink) 18%) !important;
 }
 #homeSourceDialog button.home-source-option:hover,
@@ -22578,7 +22578,7 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
 #homeSourceDialog button.home-source-option.is-selected,
 #homeSourceDialog button.home-source-option.is-selected:hover,
 #homeSourceDialog button.home-source-option.is-selected:active {
-  border-color: color-mix(in srgb, var(--primary) 48%, var(--line));
+  border-color: color-mix(in srgb, var(--line) 70%, var(--ink) 30%);
   background: color-mix(in srgb, var(--soft) 82%, var(--ink) 18%) !important;
   color: var(--ink);
 }
@@ -22599,10 +22599,28 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
 #homeSourceDialog button.home-source-option.is-selected,
 #homeSourceDialog button.home-source-option.is-selected:hover,
 #homeSourceDialog button.home-source-option.is-selected:active {
-  border-color: color-mix(in srgb, var(--primary) 48%, var(--line));
+  border-color: color-mix(in srgb, var(--line) 70%, var(--ink) 30%);
   background: color-mix(in srgb, var(--soft) 82%, var(--ink) 18%) !important;
   color: var(--ink);
 }
 #homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong {
   color: var(--ink) !important;
+}
+
+/* Dark surfaces need the selected card to move toward the page background;
+   mixing in the light text color would make it brighter than the idle card. */
+html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected,
+html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected:hover,
+html[data-theme="dark"] #homeSourceDialog button.home-source-option.is-selected:active,
+html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected,
+html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected:hover,
+html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is-selected:active {
+  background: color-mix(in srgb, var(--panel-2) 72%, var(--bg) 28%) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #homeSourceDialog button.home-source-option.is-selected,
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #homeSourceDialog button.home-source-option.is-selected:hover,
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #homeSourceDialog button.home-source-option.is-selected:active {
+    background: color-mix(in srgb, var(--panel-2) 72%, var(--bg) 28%) !important;
+  }
 }
