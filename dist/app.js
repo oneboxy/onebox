@@ -855,6 +855,7 @@ function normalizeDevTools(value) {
   const timestampCustomCities = (Array.isArray(source.timestampCustomCities) ? source.timestampCustomCities : []).map((item) => ({ id: String(item?.id || '').trim().slice(0, 80), countryKey: String(item?.countryKey || ''), name: String(item?.name || '').trim().slice(0, 60), timeZone: String(item?.timeZone || '').trim().slice(0, 100) })).filter((item) => /^[a-zA-Z0-9_-]{1,80}$/.test(item.id) && countryKeys.has(item.countryKey) && item.name && validDeveloperTimeZone(item.timeZone)).slice(0, 100);
   const timestampCityOrder = Object.fromEntries(DEV_TIMESTAMP_COUNTRIES.map((country) => [country.key, Array.isArray(source.timestampCityOrder?.[country.key]) ? [...new Set(source.timestampCityOrder[country.key].map((key) => String(key).slice(0, 120)))].slice(0, 120) : []]));
   const timestampExpandedCountries = Array.isArray(source.timestampExpandedCountries) ? [...new Set(source.timestampExpandedCountries.map(String).filter((key) => countryKeys.has(key)))] : [];
+  const timestampCollapsedCountries = Array.isArray(source.timestampCollapsedCountries) ? [...new Set(source.timestampCollapsedCountries.map(String).filter((key) => countryKeys.has(key)))] : [];
   const legacyTimestampCountryOrder = ['United States', 'Japan', 'United Kingdom', 'Germany', 'Canada', 'China', 'Vietnam'];
   const preferredTimestampCountryOrder = DEV_TIMESTAMP_COUNTRIES.map((country) => country.key);
   const storedTimestampCountryOrder = Array.isArray(source.timestampCountryOrder) ? [...new Set(source.timestampCountryOrder.map(String).filter((key) => countryKeys.has(key)))].slice(0, DEV_TIMESTAMP_COUNTRIES.length) : [];
@@ -878,7 +879,7 @@ function normalizeDevTools(value) {
     historyOpen: source.historyOpen === true,
     compareLeft: String(source.compareLeft || ''), compareRight: String(source.compareRight || ''), compareOutput: String(source.compareOutput || ''), compareStatus: String(source.compareStatus || ''),
     textInput: String(source.textInput || ''), textOutput: source.textOutput && typeof source.textOutput === 'object' ? source.textOutput : null,
-    timestampMode: source.timestampMode === 'date' ? 'date' : 'timestamp', timestampUnit: ['s', 'ms', 'auto'].includes(source.timestampUnit) ? source.timestampUnit : 's', timestampValue: String(source.timestampValue || ''), timestampDate: String(source.timestampDate || ''), timestampOutput: String(source.timestampOutput || ''), timestampStatus: String(source.timestampStatus || ''), timestampLive: false, timestampCustomCities, timestampCityOrder, timestampExpandedCountries, timestampCountryOrder, timestampAddCityCountry: '',
+    timestampMode: source.timestampMode === 'date' ? 'date' : 'timestamp', timestampUnit: ['s', 'ms', 'auto'].includes(source.timestampUnit) ? source.timestampUnit : 's', timestampValue: String(source.timestampValue || ''), timestampDate: String(source.timestampDate || ''), timestampOutput: String(source.timestampOutput || ''), timestampStatus: String(source.timestampStatus || ''), timestampLive: false, timestampCustomCities, timestampCityOrder, timestampExpandedCountries, timestampCollapsedCountries, timestampCountryOrder, timestampAddCityCountry: '',
     records,
   };
 }
@@ -10929,30 +10930,20 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
     if (rightIndex >= 0) return 1;
     return 0;
   });
-  const addCityLabel = english ? 'Add city' : '添加城市';
   const addCityIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-  const expandIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
-  const dragLabel = english ? ', long press to reorder countries' : '，长按拖动调整国家顺序';
-  const dragGrip = '<button type="button" class="dev-timestamp-country-grip dev-timestamp-country-drag-handle" data-dev-country-drag-handle="true" aria-label="' + escapeHtml(english ? 'Hold and drag to reorder countries' : '按住并拖动以调整国家顺序') + '" title="' + escapeHtml(english ? 'Hold and drag to reorder' : '按住并拖动排序') + '"><svg viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="4" r="1.2"/><circle cx="9" cy="4" r="1.2"/><circle cx="3" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="3" cy="14" r="1.2"/><circle cx="9" cy="14" r="1.2"/></svg></button>';
   const groups = countryGroupEntries.map(([countryKey, rows]) => {
     const country = rows[0]?.group || (english ? 'Other' : '其他');
-    const expanded = dev.timestampExpandedCountries.includes(countryKey);
-    const visibleRows = expanded ? rows : rows.slice(0, 3);
-    const expandLabel = expanded
-      ? (english ? 'Show fewer cities' : '收起城市')
-      : (english ? 'Show all cities' : '展开全部城市');
-    const expandButton = rows.length > 3
-      ? '<button type="button" class="dev-timestamp-icon-button dev-timestamp-expand-cities" data-dev-action="timestamp-city-expand" data-dev-country-key="' + escapeHtml(countryKey) + '" aria-label="' + escapeHtml(expandLabel) + '" title="' + escapeHtml(expandLabel) + '" aria-expanded="' + String(expanded) + '">' + expandIcon + '</button>'
-      : '';
-    const header = '<div class="dev-timestamp-country-header-cell" data-dev-country-key="' + escapeHtml(countryKey) + '" data-dev-country-id="' + escapeHtml(countryKey) + '" role="heading" aria-level="5" aria-label="' + escapeHtml(country + dragLabel) + '"><span class="dev-timestamp-country-flag" aria-hidden="true">' + (countryFlags[country] || flagOther) + '</span><strong class="dev-timestamp-country-name">' + escapeHtml(country) + '</strong>' + dragGrip + expandButton + '</div>';
-    return { countryKey, country, rows: visibleRows, header };
+    const collapsed = dev.timestampCollapsedCountries.includes(countryKey);
+    const flagLabel = country + (english ? (collapsed ? ', expand cities; long press to reorder' : ', collapse cities; long press to reorder') : (collapsed ? '，点击展开城市，长按拖动排序' : '，点击折叠城市，长按拖动排序'));
+    const flagButton = '<button type="button" class="dev-timestamp-country-flag-button dev-timestamp-country-drag-handle" data-dev-country-drag-handle="true" data-dev-action="timestamp-city-expand" data-dev-country-key="' + escapeHtml(countryKey) + '" aria-label="' + escapeHtml(flagLabel) + '" aria-expanded="' + String(!collapsed) + '" title="' + escapeHtml(english ? 'Click to fold or unfold; long press to reorder' : '点击折叠或展开，长按拖动排序') + '"><span class="dev-timestamp-country-flag" aria-hidden="true">' + (countryFlags[country] || flagOther) + '</span></button>';
+    const header = '<div class="dev-timestamp-country-header-cell' + (collapsed ? ' is-cities-collapsed' : '') + '" data-dev-country-key="' + escapeHtml(countryKey) + '" data-dev-country-id="' + escapeHtml(countryKey) + '" data-dev-cities-collapsed="' + String(collapsed) + '" role="heading" aria-level="5" aria-label="' + escapeHtml(country) + '">' + flagButton + '<strong class="dev-timestamp-country-name">' + escapeHtml(country) + '</strong></div>';
+    return { countryKey, country, rows, header };
   });
   const matrixStyle = ' style="--dev-timestamp-country-count:' + Math.max(1, groups.length) + '"';
   const countryRows = groups.map((group) => {
     const cells = group.rows.map((row) => {
       const cityName = row.displayLabel || row.label;
-      const addButton = '<button type="button" class="dev-timestamp-icon-button dev-timestamp-city-add-inline" data-dev-action="timestamp-city-add-open" data-dev-country-key="' + escapeHtml(group.countryKey) + '" aria-label="' + escapeHtml(addCityLabel + ' · ' + cityName) + '" title="' + escapeHtml(addCityLabel) + '">' + addCityIcon + '</button>';
-      const card = '<article class="dev-timestamp-city-card" tabindex="0" data-dev-city-id="' + escapeHtml(row.key) + '" data-dev-timestamp-row="' + escapeHtml(row.key) + '" aria-label="' + escapeHtml(cityName + (english ? ', long press to reorder' : '，长按拖动以调整顺序')) + '"><div class="dev-timestamp-city-heading"><strong class="dev-timestamp-city-name">' + escapeHtml(cityName) + '</strong><span class="dev-timestamp-city-zone is-inline"><code>' + escapeHtml(row.utcOffset) + '</code> · <code>' + escapeHtml(row.timeZone) + '</code></span></div><code class="dev-timestamp-city-time">' + escapeHtml(row.localTime) + '</code><div class="dev-timestamp-city-actions">' + addButton + copyButton(row, 'dev-timestamp-row-copy dev-timestamp-city-copy') + '</div></article>';
+      const card = '<article class="dev-timestamp-city-card" tabindex="0" data-dev-city-id="' + escapeHtml(row.key) + '" data-dev-timestamp-row="' + escapeHtml(row.key) + '" aria-label="' + escapeHtml(cityName + (english ? ', long press to reorder' : '，长按拖动以调整顺序')) + '"><div class="dev-timestamp-city-heading"><strong class="dev-timestamp-city-name">' + escapeHtml(cityName) + '</strong><span class="dev-timestamp-city-zone is-inline"><code>' + escapeHtml(row.utcOffset) + '</code> · <code>' + escapeHtml(row.timeZone) + '</code></span></div><code class="dev-timestamp-city-time">' + escapeHtml(row.localTime) + '</code><div class="dev-timestamp-city-actions">' + copyButton(row, 'dev-timestamp-row-copy dev-timestamp-city-copy') + '</div></article>';
       return '<div class="dev-timestamp-city-cell" data-dev-country-key="' + escapeHtml(group.countryKey) + '" data-dev-timestamp-country="' + escapeHtml(group.countryKey) + '" role="cell">' + card + '</div>';
     }).join('');
     return '<section class="dev-timestamp-country-card" data-dev-country-card="' + escapeHtml(group.countryKey) + '">' + group.header + '<div class="dev-timestamp-country-cities">' + cells + '</div></section>';
@@ -10962,8 +10953,10 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
     ? '<div class="dev-timestamp-city-form-row"><strong>' + escapeHtml((english ? 'Add a city to ' : '添加城市到 ') + activeCountry.country) + '</strong><div class="dev-timestamp-city-form" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '"><input class="dev-plain-input dev-timestamp-city-name-input" type="text" maxlength="60" autocomplete="off" placeholder="' + escapeHtml(english ? 'City name' : '城市名称') + '"><input class="dev-plain-input dev-timestamp-city-zone-input" type="text" maxlength="100" list="dev-timestamp-timezones" autocomplete="off" placeholder="America/New_York" aria-label="' + escapeHtml(english ? 'IANA time zone' : 'IANA 时区') + '"><button type="button" class="secondary dev-action" data-dev-action="timestamp-city-add" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '">' + escapeHtml(english ? 'Add' : '添加') + '</button><button type="button" class="secondary dev-action" data-dev-action="timestamp-city-add-cancel" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '">' + escapeHtml(english ? 'Cancel' : '取消') + '</button></div></div>'
     : '';
   const cityHeading = english ? 'Major city times' : '主要城市时间';
+  const addCityCountryKey = countryGroupEntries[0]?.[0] || 'China';
+  const addCityButton = '<button type="button" class="dev-timestamp-add-city-button" data-dev-action="timestamp-city-add-open" data-dev-country-key="' + escapeHtml(addCityCountryKey) + '" aria-label="' + escapeHtml(english ? 'Add a city' : '添加城市') + '" title="' + escapeHtml(english ? 'Add a city' : '添加城市') + '">' + addCityIcon + '</button>';
   const timezoneOptions = ['America/New_York', 'America/Los_Angeles', 'America/Chicago', 'America/Denver', 'America/Vancouver', 'America/Toronto', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Ho_Chi_Minh', 'UTC'].map((zone) => '<option value="' + zone + '"></option>').join('');
-  return '<div class="dev-timestamp-results">' + (showStandard ? '<div class="dev-timestamp-standard-grid">' + standardMarkup + '</div>' : '') + (showCities ? '<section class="dev-timestamp-city-section"><h4>' + escapeHtml(cityHeading) + '</h4><div class="dev-timestamp-country-list"><div class="dev-timestamp-country-matrix"' + matrixStyle + '>' + countryRows + '</div>' + addForm + '</div><datalist id="dev-timestamp-timezones">' + timezoneOptions + '</datalist></section>' : '') + '</div>';
+  return '<div class="dev-timestamp-results">' + (showStandard ? '<div class="dev-timestamp-standard-grid">' + standardMarkup + '</div>' : '') + (showCities ? '<section class="dev-timestamp-city-section"><h4><span>' + escapeHtml(cityHeading) + '</span>' + addCityButton + '</h4><div class="dev-timestamp-country-list"><div class="dev-timestamp-country-matrix"' + matrixStyle + '>' + countryRows + '</div>' + addForm + '</div><datalist id="dev-timestamp-timezones">' + timezoneOptions + '</datalist></section>' : '') + '</div>';
 }
 function refreshDeveloperLiveOutput(comparison = null) {
   if (state.section !== 'tools' || state.tool !== 'dev') return;
@@ -11126,6 +11119,7 @@ function finishTimestampCountryDrag(event = null) {
   const drag = activeTimestampCountryDrag;
   if (!drag || (event?.pointerId != null && drag.pointerId !== event.pointerId)) return;
   clearTimeout(drag.timer);
+  if (drag.activated) drag.card.dataset.suppressCountryToggleUntil = String(Date.now() + 600);
   drag.card.classList.remove('is-long-press', 'is-dragging');
   try { if (drag.pointerId != null && drag.card.hasPointerCapture?.(drag.pointerId)) drag.card.releasePointerCapture(drag.pointerId); } catch {}
   activeTimestampCountryDrag = null;
@@ -11466,9 +11460,9 @@ function runDeveloperAction(action, sourceEvent = null) {
   else if (action === 'timestamp-clear') { stopDeveloperTimestampLive(); dev.timestampValue = ''; dev.timestampDate = ''; dev.timestampOutput = ''; dev.timestampStatus = ''; }
   else if (action === 'timestamp-city-expand') {
     const countryKey = sourceEvent?.target?.closest?.('[data-dev-country-key]')?.dataset?.devCountryKey;
-    const expanded = new Set(dev.timestampExpandedCountries || []);
-    if (expanded.has(countryKey)) expanded.delete(countryKey); else expanded.add(countryKey);
-    dev.timestampExpandedCountries = [...expanded];
+    const collapsed = new Set(dev.timestampCollapsedCountries || []);
+    if (collapsed.has(countryKey)) collapsed.delete(countryKey); else collapsed.add(countryKey);
+    dev.timestampCollapsedCountries = [...collapsed];
   }
   else if (action === 'timestamp-city-add-open') {
     const countryKey = sourceEvent?.target?.closest?.('[data-dev-country-key]')?.dataset?.devCountryKey;
@@ -11487,6 +11481,7 @@ function runDeveloperAction(action, sourceEvent = null) {
     if (duplicate) return toast(state.language === 'en' ? 'This city and time zone are already listed.' : '这个城市和时区已存在。', 'error');
     dev.timestampCustomCities = [...(dev.timestampCustomCities || []), { id: uid(), countryKey, name, timeZone }].slice(-100);
     dev.timestampExpandedCountries = [...new Set([...(dev.timestampExpandedCountries || []), countryKey])];
+    dev.timestampCollapsedCountries = (dev.timestampCollapsedCountries || []).filter((key) => key !== countryKey);
     dev.timestampAddCityCountry = '';
     toast(state.language === 'en' ? 'City added.' : '城市已添加。', 'info');
   }
@@ -16840,6 +16835,12 @@ workspace.addEventListener('click', async (event) => {
       saveDevTools();
       return render();
     }
+  }
+  const countryHeader = event.target.closest?.('.dev-timestamp-country-header-cell');
+  if (countryHeader && Number(countryHeader.dataset.suppressCountryToggleUntil || 0) > Date.now()) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
   }
   const devAction = event.target.closest('[data-dev-action]');
   if (devAction) {

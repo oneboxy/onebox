@@ -897,17 +897,17 @@
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card {
     grid-template-columns: max-content minmax(0, 1fr) 16px !important;
-    gap: 4px !important;
-    min-height: 23px !important;
-    padding: 0 !important;
+    gap: 7px !important;
+    min-height: 31px !important;
+    padding: 3px 0 !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card > span {
-    font-size: 9px !important;
+    font-size: 10px !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card > code {
-    font-size: 10px !important;
+    font-size: 11px !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-input-output-frame {
@@ -939,31 +939,32 @@
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
     flex: 1 1 0% !important;
     height: 100% !important;
-    min-height: 170px !important;
-    width: 100% !important;
-    margin: 0 !important;
+    min-height: 190px !important;
+    box-sizing: border-box !important;
+    width: calc(100% - 48px) !important;
+    margin: 0 48px 0 0 !important;
     gap: 8px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     overscroll-behavior-x: contain !important;
-    touch-action: pan-x !important;
+    touch-action: pan-x pan-y !important;
     -webkit-overflow-scrolling: touch !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
     height: 100% !important;
     max-height: none !important;
-    flex: 0 0 min(320px, calc(100vw - 48px)) !important;
-    width: min(320px, calc(100vw - 48px)) !important;
-    min-width: min(320px, calc(100vw - 48px)) !important;
-    max-width: min(320px, calc(100vw - 48px)) !important;
-    min-height: 170px !important;
+    flex: 0 0 min(320px, calc(100vw - 80px)) !important;
+    width: min(320px, calc(100vw - 80px)) !important;
+    min-width: min(320px, calc(100vw - 80px)) !important;
+    max-width: min(320px, calc(100vw - 80px)) !important;
+    min-height: 190px !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-cities {
     max-height: none !important;
     overflow-y: auto !important;
-    touch-action: pan-y !important;
+    touch-action: pan-x pan-y !important;
     -webkit-overflow-scrolling: touch !important;
   }
 }
@@ -1010,4 +1011,132 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
 html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-country-list {
   background: #000 !important;
   background-color: #000 !important;
+}
+
+/* Use the page canvas for editable controls; contrast comes from a neutral
+   theme-aware border instead of a separate filled panel. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-code-editor,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-text-editor,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-json-tree,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-json-empty,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-result-pre,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-plain-input,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool input,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool select,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool textarea,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-datetime-trigger {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+  border-color: color-mix(in srgb, var(--bg) 68%, var(--ink) 32%) !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-datetime-trigger:hover,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-datetime-trigger:focus-visible {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-input-shell {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* Cards remain readable through their surface fill and city separators, with
+   no enclosing stroke or shadow. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-grip,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-expand-cities {
+  display: none !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-flag-button {
+  display: inline-grid !important;
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  place-items: center !important;
+  margin: 0 !important;
+  padding: 2px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  cursor: pointer !important;
+  touch-action: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-flag-button:hover,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-flag-button:focus-visible {
+  background: color-mix(in srgb, var(--ink) 8%, var(--bg)) !important;
+  outline: none !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-flag-button .dev-timestamp-country-flag {
+  display: block !important;
+  width: 26px !important;
+  height: 18px !important;
+  pointer-events: none !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-add-city-button {
+  display: inline-grid !important;
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  place-items: center !important;
+  margin-left: 5px !important;
+  padding: 5px !important;
+  border: 1px solid color-mix(in srgb, var(--bg) 68%, var(--ink) 32%) !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  cursor: pointer !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-add-city-button svg {
+  width: 16px !important;
+  height: 16px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-world-result .dev-timestamp-city-section > h4 {
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+  padding-bottom: 7px !important;
+}
+
+@media (max-width: 760px) {
+  /* The tool dock is fixed to the viewport, so its former 96px content reserve
+     was wasted space that clipped the city rail. */
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page {
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-bidirectional-title {
+    min-height: 24px !important;
+    margin-bottom: 2px !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-bidirectional-field > .dev-timestamp-input-row,
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-input-shell,
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-datetime-trigger {
+    min-height: 40px !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-cities {
+    overflow-y: auto !important;
+    touch-action: pan-x pan-y !important;
+  }
 }

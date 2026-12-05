@@ -1,19 +1,19 @@
 // Keep the startup placeholder visible while offering retry after a stall.
-const CACHE = 'onebox-v1389';
+const CACHE = 'onebox-v1390';
 const APP_SHELL = [
   './',
   'index.html',
   'ticket-wallet-layout.js?v=2.18.768',
   'dev-json-editor.js?v=2.18.761',
   'style.css?v=2.18.958',
-  'app.js?v=2.18.1159',
+  'app.js?v=2.18.1160',
   'track-module.js?v=1.0.23',
   'track-module.css?v=1.0.20',
   'page-surface-flat.css?v=1.0.241',
   'calendar-dialog-repair.css?v=1.0.9',
   'weather-surface-clean.css?v=1.0.1',
   'dev-mobile-layout.css?v=1.0.26',
-  'timestamp-country-cards.css?v=1.0.10',
+  'timestamp-country-cards.css?v=1.0.11',
   'navigation-rail-fix.css?v=1.0.1',
   'developer-canvas-clean.css?v=1.0.1',
   'dev-json-workbench-clean.css?v=1.0.3',
@@ -30,7 +30,7 @@ const APP_SHELL = [
   'vendor/reader-formats/mobi.mjs?v=2.18.780',
   'vendor/reader-formats/fb2.mjs?v=2.18.780',
   'vendor/reader-formats/fflate.mjs?v=2.18.780',
-  'timestamp-layout.js?v=2.18.878',
+  'timestamp-layout.js?v=2.18.879',
   'timestamp-city-compact.js?v=2.18.821',
   'converter-clean.css?v=2.18.894',
   'dev-mode-picker.css?v=1.0.1',

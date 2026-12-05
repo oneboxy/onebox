@@ -502,50 +502,18 @@
       });
       for (const header of headers) {
         const key = header.dataset.devCountryKey;
-        if (!header.querySelector('.dev-timestamp-expand-cities')) {
-          const expandButton = document.createElement('button');
-          expandButton.type = 'button';
-          expandButton.className = 'dev-timestamp-icon-button dev-timestamp-expand-cities';
-          expandButton.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Collapse all cities' : '折叠全部城市');
-          expandButton.title = document.documentElement.lang === 'en' ? 'Collapse all cities' : '折叠全部城市';
-          expandButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
-          header.append(expandButton);
-        }
         const cityCells = [...matrix.querySelectorAll('.dev-timestamp-city-cell[data-dev-country-key="' + CSS.escape(key) + '"]')];
-        const expandButton = header.querySelector('.dev-timestamp-expand-cities');
-        if (expandButton) {
-          expandButton.disabled = false;
-          expandButton.classList.remove('is-no-extra-cities');
-          const setCollapsed = (collapsed) => {
-            header.dataset.devCitiesCollapsed = collapsed ? 'true' : 'false';
-            header.classList.toggle('is-cities-collapsed', collapsed);
-            expandButton.setAttribute('aria-expanded', String(!collapsed));
-            const label = document.documentElement.lang === 'en'
-              ? (collapsed ? 'Expand all cities' : 'Collapse all cities')
-              : (collapsed ? '展开全部城市' : '折叠全部城市');
-            expandButton.setAttribute('aria-label', label);
-            expandButton.title = label;
-            expandButton.innerHTML = collapsed
-              ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>'
-              : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>';
-            cityCells.forEach((cell) => {
-              const card = cell.querySelector('.dev-timestamp-city-card[data-dev-city-id]');
-              const hidden = card && readHidden().has(card.dataset.devCityId);
-              const folded = Boolean(card && !hidden && collapsed);
-              cell.classList.toggle('is-country-cities-collapsed', folded);
-              cell.toggleAttribute('aria-hidden', Boolean(hidden || folded));
-            });
-          };
-          if (!expandButton.dataset.toggleBound) {
-            expandButton.dataset.toggleBound = 'true';
-            expandButton.addEventListener('click', (event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              setCollapsed(header.dataset.devCitiesCollapsed !== 'true');
-            });
-          }
-          setCollapsed(header.dataset.devCitiesCollapsed === 'true');
-        }
+        const collapsed = header.dataset.devCitiesCollapsed === 'true';
+        header.classList.toggle('is-cities-collapsed', collapsed);
+        const flagButton = header.querySelector('.dev-timestamp-country-flag-button');
+        flagButton?.setAttribute('aria-expanded', String(!collapsed));
+        cityCells.forEach((cell) => {
+          const card = cell.querySelector('.dev-timestamp-city-card[data-dev-city-id]');
+          const hidden = card && readHidden().has(card.dataset.devCityId);
+          const folded = Boolean(card && !hidden && collapsed);
+          cell.classList.toggle('is-country-cities-collapsed', folded);
+          cell.toggleAttribute('aria-hidden', Boolean(hidden || folded));
+        });
         cityCells.forEach((cell) => cell.classList.remove('is-country-last-city'));
         const cityCellsWithCards = cityCells.filter((cell) => {
           const card = cell.querySelector('.dev-timestamp-city-card[data-dev-city-id]');
@@ -553,14 +521,6 @@
         });
         header.classList.toggle('is-empty-country', cityCellsWithCards.length === 0);
         cityCellsWithCards[cityCellsWithCards.length - 1]?.classList.add('is-country-last-city');
-        const firstAdd = cityCells.map((cell) => cell.querySelector('.dev-timestamp-city-add-inline')).find(Boolean);
-        if (firstAdd) {
-          firstAdd.classList.add('dev-timestamp-country-add');
-          firstAdd.setAttribute('aria-label', (document.documentElement.lang === 'en' ? 'Add a city to ' : '添加城市到 ') + (header.querySelector('.dev-timestamp-country-name')?.textContent || ''));
-          firstAdd.title = document.documentElement.lang === 'en' ? 'Add city' : '添加城市';
-          const name = header.querySelector('.dev-timestamp-country-name');
-          if (name && name.nextElementSibling !== firstAdd) name.insertAdjacentElement('afterend', firstAdd);
-        }
         cityCells.forEach((cell) => {
           const add = cell.querySelector('.dev-timestamp-city-add-inline');
           if (add) add.remove();
