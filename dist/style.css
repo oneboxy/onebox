@@ -7077,7 +7077,7 @@ html[data-theme-mode="dark-gray"] .key {
   display: flex;
   align-items: flex-start;
   padding: calc(58px + env(safe-area-inset-top) + 18px) 12px 24px;
-  background: rgba(12, 16, 28, .52);
+  background: color-mix(in srgb, var(--bg) 52%, transparent);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
