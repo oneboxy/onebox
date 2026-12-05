@@ -22603,3 +22603,23 @@ html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is
    the same upper breathing room as the 一合 activity filters. */
 #workspace[data-tool="home"] .feed-item.category-filter-first { padding-top: 13px; }
 @media (max-width: 760px) { #workspace[data-tool="home"] .feed-item.category-filter-first { padding-top: 10px; } }
+
+/* Homepage source picker: use quiet, theme-aware tiles instead of the
+   high-contrast black selected fill, which is too stark in light mode. */
+#homeSourceDialog button.home-source-option,
+#homeSourceDialog button.home-source-option:hover,
+#homeSourceDialog button.home-source-option:active {
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  background: color-mix(in srgb, var(--panel-2) 52%, var(--panel)) !important;
+  color: var(--ink);
+}
+#homeSourceDialog button.home-source-option.is-selected,
+#homeSourceDialog button.home-source-option.is-selected:hover,
+#homeSourceDialog button.home-source-option.is-selected:active {
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--line));
+  background: var(--soft) !important;
+  color: var(--ink);
+}
+#homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong {
+  color: var(--ink) !important;
+}
