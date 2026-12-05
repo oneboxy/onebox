@@ -7049,6 +7049,19 @@ html[data-theme-mode="dark-gray"] .key {
 #homeSourceNav .feed-source-scroll-button[data-feed-source-scroll="next"] {
   right: 0;
 }
+/* The overflow control is toggled by data-scroll-direction, not the historic
+   data-feed-source-scroll values. Keep it pinned to the rail edge so it can
+   never cover the Footprint tab during startup or a rerender. */
+#homeSourceNav .feed-source-scroll-button[data-scroll-direction="right"] {
+  left: auto;
+  right: 0;
+  background: linear-gradient(270deg, var(--feed-source-panel-bg) 12%, color-mix(in srgb, var(--feed-source-panel-bg) 78%, transparent) 54%, transparent 100%);
+}
+#homeSourceNav .feed-source-scroll-button[data-scroll-direction="left"] {
+  left: 0;
+  right: auto;
+  background: linear-gradient(90deg, var(--feed-source-panel-bg) 12%, color-mix(in srgb, var(--feed-source-panel-bg) 78%, transparent) 54%, transparent 100%);
+}
 .home-source-floating-add {
   position: fixed;
   z-index: 80;

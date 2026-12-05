@@ -4210,7 +4210,7 @@ function homeSourceTabsMarkup() {
   const sourceTabs = sources.map((source, index) => {
     return '<button class="feed-source-tab ' + (state.homeFeed.active === source.id ? 'active' : '') + '" draggable="true" data-feed-source="' + source.id + '" data-feed-source-index="' + index + '">' + homeTabMarkMarkup(source) + '<span>' + escapeHtml(source.name) + '</span></button>';
   }).join('');
-  const footprintTab = state.footprint ? '<button class="feed-source-tab ' + (state.homeFeed.active === 'footprint' ? 'active' : '') + '" data-feed-source="footprint" aria-label="' + t('footprint') + '"><span>' + t('footprint') + '</span></button>' : '';
+  const footprintTab = state.footprint ? '<button class="feed-source-tab ' + (state.homeFeed.active === 'footprint' ? 'active' : '') + '" data-feed-source="footprint" aria-label="' + t('footprint') + '">' + homeTabMarkMarkup({ id: 'footprint' }) + '<span>' + t('footprint') + '</span></button>' : '';
   return footprintTab + sourceTabs;
 }
 function homeSourcePickerMarkup() {
@@ -4250,11 +4250,16 @@ function renderHomeSourceNav() {
   homeSourceTopFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Back to top' : '返回顶部');
   homeSourceTopFloatingButton.title = (state.language === 'en' ? 'Back to top' : '返回顶部');
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
-  const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
-  const previousScrollLeft = previousTabs?.scrollLeft || 0;
-  homeSourceNav.innerHTML = state.section !== 'home' ? '' : categoryPageOpen
+  const nextMarkup = state.section !== 'home' ? '' : categoryPageOpen
     ? homeCategoryNavigationMarkup()
     : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div><button class="feed-source-scroll-button" data-feed-source-scroll="toggle" data-scroll-direction="right" type="button" hidden aria-label="' + escapeHtml(t('feedTabNext')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg></button></div>';
+  // Feed responses trigger renders while source tabs themselves remain
+  // unchanged. Replacing this rail every time hides the overflow arrow then
+  // shows it again on the next frame, which looks like a flashing tab icon.
+  if (homeSourceNav.innerHTML === nextMarkup) return;
+  const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
+  const previousScrollLeft = previousTabs?.scrollLeft || 0;
+  homeSourceNav.innerHTML = nextMarkup;
   const nextTabs = homeSourceNav.querySelector('.feed-source-tabs');
   if (nextTabs) {
     nextTabs.scrollLeft = Math.min(previousScrollLeft, Math.max(0, nextTabs.scrollWidth - nextTabs.clientWidth));
