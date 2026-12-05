@@ -10944,7 +10944,7 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
   const addCityIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const expandIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
   const dragLabel = english ? ', long press to reorder countries' : '，长按拖动调整国家顺序';
-  const dragGrip = '<span class="dev-timestamp-country-grip" aria-hidden="true"><svg viewBox="0 0 12 18"><circle cx="3" cy="4" r="1.2"/><circle cx="9" cy="4" r="1.2"/><circle cx="3" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="3" cy="14" r="1.2"/><circle cx="9" cy="14" r="1.2"/></svg></span>';
+  const dragGrip = '<button type="button" class="dev-timestamp-country-grip dev-timestamp-country-drag-handle" data-dev-country-drag-handle="true" aria-label="' + escapeHtml(english ? 'Hold and drag to reorder countries' : '按住并拖动以调整国家顺序') + '" title="' + escapeHtml(english ? 'Hold and drag to reorder' : '按住并拖动排序') + '"><svg viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="4" r="1.2"/><circle cx="9" cy="4" r="1.2"/><circle cx="3" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="3" cy="14" r="1.2"/><circle cx="9" cy="14" r="1.2"/></svg></button>';
   const groups = countryGroupEntries.map(([countryKey, rows]) => {
     const country = rows[0]?.group || (english ? 'Other' : '其他');
     const expanded = dev.timestampExpandedCountries.includes(countryKey);
@@ -11163,8 +11163,13 @@ function beginTimestampCountryDrag(card, list, point) {
 function updateTimestampCountryDragPosition(clientX, clientY) {
   const drag = activeTimestampCountryDrag;
   if (!drag?.activated) return;
-  const target = document.elementFromPoint(clientX, clientY)?.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
   const matrix = drag.list.querySelector('.dev-timestamp-country-matrix');
+  if (!matrix) return;
+  const matrixRect = matrix.getBoundingClientRect();
+  const edge = Math.min(42, matrixRect.width * 0.18);
+  if (clientX < matrixRect.left + edge) matrix.scrollLeft -= 12;
+  else if (clientX > matrixRect.right - edge) matrix.scrollLeft += 12;
+  const target = document.elementFromPoint(clientX, clientY)?.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
   const sourceGroup = drag.card.closest('.dev-timestamp-country-card');
   const targetGroup = target?.closest('.dev-timestamp-country-card');
   if (!target || !matrix || !sourceGroup || !targetGroup || target === drag.card) return;
@@ -11204,8 +11209,9 @@ function updateTimestampCountryDragPosition(clientX, clientY) {
 }
 workspace.addEventListener('pointerdown', (event) => {
   if (state.section !== 'tools' || state.tool !== 'dev' || state.devTools.active !== 'timestamp') return;
-  const card = event.target.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
-  if (!card || event.pointerType === 'touch' || event.target.closest('button, input, select, textarea') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  const handle = event.target.closest?.('[data-dev-country-drag-handle]');
+  const card = handle?.closest('.dev-timestamp-country-header-cell[data-dev-country-id]');
+  if (!handle || !card || event.pointerType === 'touch' || (event.pointerType === 'mouse' && event.button !== 0)) return;
   const list = card.closest('.dev-timestamp-country-list');
   if (!list) return;
   beginTimestampCountryDrag(card, list, { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY });
@@ -11213,8 +11219,9 @@ workspace.addEventListener('pointerdown', (event) => {
 workspace.addEventListener('touchstart', (event) => {
   if (state.section !== 'tools' || state.tool !== 'dev' || state.devTools.active !== 'timestamp') return;
   const touch = event.changedTouches?.[0];
-  const card = event.target.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
-  if (!touch || !card || event.target.closest?.('[data-dev-city-id], button, input, select, textarea')) return;
+  const handle = event.target.closest?.('[data-dev-country-drag-handle]');
+  const card = handle?.closest('.dev-timestamp-country-header-cell[data-dev-country-id]');
+  if (!touch || !handle || !card) return;
   const list = card.closest('.dev-timestamp-country-list');
   if (!list) return;
   beginTimestampCountryDrag(card, list, { touchId: touch.identifier, clientX: touch.clientX, clientY: touch.clientY });

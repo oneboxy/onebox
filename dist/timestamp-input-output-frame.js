@@ -13,7 +13,7 @@
       scope + ' .dev-timestamp-bidirectional{display:grid!important;gap:8px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-bidirectional-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;margin:0!important;font-size:14px!important;line-height:1.3!important}' +
       scope + ' .dev-timestamp-bidirectional-title .dev-timestamp-bidirectional-swap{flex:0 0 26px!important;width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:18px!important}' +
-      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-content:stretch!important;align-items:stretch!important;gap:8px!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;justify-content:stretch!important;align-items:stretch!important;gap:6px!important}' +
       scope + ' .dev-timestamp-bidirectional-field{display:flex!important;min-width:0!important;flex-direction:column!important;gap:0!important}' +
       scope + ' .dev-timestamp-bidirectional-label{display:none!important}' +
       scope + ' .dev-timestamp-bidirectional-field>.dev-timestamp-input-row{display:block!important;width:100%!important;min-width:0!important;margin:0!important}' +
@@ -28,12 +28,12 @@
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-trigger svg{width:10px!important;height:10px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-field-icon.is-clear{right:0!important;width:21px!important;min-width:21px!important;height:21px!important;min-height:21px!important;padding:4px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-live-button{width:max-content!important;height:22px!important;min-height:22px!important;margin:2px 0 0!important;padding:1px 4px!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:10px!important}' +
-      scope + ' .dev-timestamp-bidirectional>.dev-timestamp-result-block{max-height:116px!important;min-height:0!important;margin:2px 0 0!important;padding:4px 0 0!important;overflow:auto!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-height:110px!important;gap:0!important;overflow:auto!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card{display:grid!important;grid-template-columns:max-content minmax(0,1fr) 22px!important;grid-template-rows:minmax(0,1fr)!important;align-items:center!important;gap:6px!important;box-sizing:border-box!important;min-height:32px!important;padding:2px 0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>span{grid-column:1!important;grid-row:1!important;white-space:nowrap!important;font-size:10px!important;color:var(--muted)!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>code{grid-column:2!important;grid-row:1!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:left!important;font-size:11px!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card .dev-timestamp-row-copy{grid-column:3!important;grid-row:1!important;justify-self:end!important;width:20px!important;min-width:20px!important;height:20px!important;min-height:20px!important;padding:3px!important;border:0!important;background:transparent!important;color:var(--muted)!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-result-block{max-height:none!important;min-height:0!important;margin:2px 0 0!important;padding:5px 0 0!important;overflow:visible!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:none!important;gap:5px!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card{position:relative!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;box-sizing:border-box!important;min-height:43px!important;padding:5px 24px 5px 7px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:var(--panel)!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>span{white-space:nowrap!important;font-size:9px!important;color:var(--muted)!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>code{min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:left!important;font-size:10px!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card .dev-timestamp-row-copy{position:absolute!important;top:50%!important;right:1px!important;justify-self:end!important;width:20px!important;min-width:20px!important;height:20px!important;min-height:20px!important;padding:3px!important;border:0!important;background:transparent!important;color:var(--muted)!important;transform:translateY(-50%)!important}' +
       '}';
     document.head.appendChild(style);
   }
@@ -98,7 +98,12 @@
 
     const resultBlocks = Array.from(output.querySelectorAll('.dev-timestamp-overview-results > .dev-timestamp-result-block'));
     const result = resultBlocks[0];
-    if (!result) return;
+    const liveOutput = output.querySelector('.dev-live-output[data-dev-live-output]');
+    if (!result || !liveOutput) return;
+    const outputHead = output.querySelector('.dev-output-pane-head');
+    const outputActions = outputHead?.querySelector('.dev-pane-actions');
+    const historyAnchor = outputHead?.querySelector('.dev-history-anchor');
+    const historyDialogs = Array.from(output.querySelectorAll('.dev-history-modal'));
 
     const inputHead = input.querySelector('.dev-timestamp-input-head');
     if (inputHead) {
@@ -234,9 +239,19 @@
     fields.append(dateField, timestampField);
     module.appendChild(fields);
 
-    const resultTitle = result.querySelector(':scope > h4');
-    if (resultTitle) resultTitle.remove();
-    module.appendChild(result);
+    liveOutput.classList.add('dev-timestamp-inline-output');
+    module.appendChild(liveOutput);
+
+    const outputTools = document.createElement('div');
+    outputTools.className = 'dev-timestamp-inline-actions';
+    outputTools.setAttribute('role', 'group');
+    outputTools.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Result actions' : '结果操作');
+    if (historyAnchor?.childElementCount) outputTools.appendChild(historyAnchor);
+    if (outputActions) {
+      while (outputActions.firstChild) outputTools.appendChild(outputActions.firstChild);
+    }
+    if (outputTools.childElementCount) module.appendChild(outputTools);
+    historyDialogs.forEach((dialog) => document.body.appendChild(dialog));
 
     let syncing = false;
     const unitSelect = timestampRow.querySelector('select');
@@ -281,8 +296,8 @@
     input.dataset.unifiedLayout = 'true';
     inputGrid?.remove();
     input.replaceChildren(module);
-    // Preserve the output pane: city clocks and the history/copy actions live there.
-    frame.replaceChildren(input, output);
+    frame.replaceChildren(input);
+    output.remove();
   }
 
   function relocateUnit() {
