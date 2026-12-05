@@ -40,14 +40,24 @@
     trigger.className = 'dev-timestamp-unit-trigger';
     trigger.setAttribute('aria-haspopup', 'listbox');
     trigger.setAttribute('aria-expanded', 'false');
-    const label = document.createElement('span');
-    const updateLabel = () => { label.textContent = select.selectedOptions[0]?.textContent || ''; };
+    const updateLabel = () => {
+      const value = select.selectedOptions[0]?.textContent || '';
+      const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+      trigger.setAttribute('aria-label', (english ? 'Timestamp unit: ' : '时间戳单位：') + value);
+      trigger.title = (english ? 'Timestamp unit: ' : '时间戳单位：') + value;
+      trigger.dataset.unitLabel = value;
+    };
     updateLabel();
+    const unitIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    unitIcon.setAttribute('viewBox', '0 0 24 24');
+    unitIcon.setAttribute('aria-hidden', 'true');
+    unitIcon.innerHTML = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/>';
     const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     chevron.setAttribute('viewBox', '0 0 24 24');
+    chevron.classList.add('dev-timestamp-unit-chevron');
     chevron.setAttribute('aria-hidden', 'true');
     chevron.innerHTML = '<path d="m7 10 5 5 5-5"/>';
-    trigger.append(label, chevron);
+    trigger.append(unitIcon, chevron);
     const menu = document.createElement('div');
     menu.className = 'dev-timestamp-unit-menu';
     menu.setAttribute('role', 'listbox');
