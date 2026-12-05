@@ -10604,7 +10604,7 @@ function renderDeveloperTimestamp() {
   const inputActions = devActionButton('timestamp-now', t('devNow'), 'aria-pressed="' + String(dev.timestampLive === true) + '"') + devActionButton('timestamp-clear', t('devClear'));
   const timestampInput = '<label class="dev-timestamp-field dev-timestamp-input-card"><span>' + t('devTimestampToDate') + '</span><div class="dev-timestamp-input-row"><input class="dev-plain-input" data-dev-field="timestampValue" inputmode="decimal" autocomplete="off" value="' + escapeHtml(dev.timestampValue) + '" placeholder="' + (english ? 'e.g. 1726905600' : '例如 1726905600') + '"><select class="dev-plain-input" data-dev-field="timestampUnit" aria-label="' + (english ? 'Timestamp unit' : '时间戳单位') + '"><option value="auto" ' + (dev.timestampUnit === 'auto' ? 'selected' : '') + '>' + (english ? 'Auto' : '自动') + '</option><option value="s" ' + (dev.timestampUnit === 's' ? 'selected' : '') + '>' + t('devSeconds') + '</option><option value="ms" ' + (dev.timestampUnit === 'ms' ? 'selected' : '') + '>' + t('devMilliseconds') + '</option></select></div></label>';
   const dateInput = '<label class="dev-timestamp-field dev-timestamp-input-card"><span>' + t('devDateToTimestamp') + '</span><div class="dev-timestamp-input-row dev-timestamp-date-row"><input class="dev-plain-input dev-date-input" data-dev-field="timestampDate" type="datetime-local" step="1" value="' + escapeHtml(dev.timestampDate) + '"></div></label>';
-  const outputActions = devActionButton('timestamp-save', t('devSaveRecord')) + devActionButton('dev-copy-output', t('devCopy'));
+  const outputActions = '';
   return '<div class="dev-workbench dev-timestamp"><div class="dev-timestamp-content">' +
     '<section class="dev-pane dev-timestamp-card"><div class="dev-pane-head dev-timestamp-input-head"><h3>' + escapeHtml(t('devInput')) + '</h3><div class="dev-pane-actions">' + inputActions + '</div></div><div class="dev-timestamp-input-grid">' + timestampInput + dateInput + '</div></section>' +
     '<section class="dev-pane dev-output-pane dev-timestamp-output-card">' + devOutputPaneHead('timestamp', t('devOutput'), outputActions) + '<div class="dev-live-output" data-dev-live-output>' + renderDeveloperTimestampOverview() + '</div>' + devHistoryContent('timestamp') + '</section>' +
@@ -11166,14 +11166,14 @@ function updateTimestampCountryDragPosition(clientX, clientY) {
   if (!matrix) return;
   const matrixRect = matrix.getBoundingClientRect();
   const edge = Math.min(42, matrixRect.width * 0.18);
-  if (clientY < matrixRect.top + edge) matrix.scrollTop -= 12;
-  else if (clientY > matrixRect.bottom - edge) matrix.scrollTop += 12;
+  if (clientX < matrixRect.left + edge) matrix.scrollLeft -= 12;
+  else if (clientX > matrixRect.right - edge) matrix.scrollLeft += 12;
   const target = document.elementFromPoint(clientX, clientY)?.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
   const sourceGroup = drag.card.closest('.dev-timestamp-country-card');
   const targetGroup = target?.closest('.dev-timestamp-country-card');
   if (!target || !matrix || !sourceGroup || !targetGroup || target === drag.card) return;
   const rect = target.getBoundingClientRect();
-  const after = clientY > rect.top + rect.height / 2;
+  const after = clientX > rect.left + rect.width / 2;
   const order = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')].map((card) => card.dataset.devCountryCard);
   const fromIndex = order.indexOf(drag.card.dataset.devCountryId);
   const targetIndex = order.indexOf(target.dataset.devCountryId);

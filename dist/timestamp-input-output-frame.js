@@ -249,21 +249,7 @@
     outputTools.setAttribute('role', 'group');
     outputTools.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Result actions' : '结果操作');
     if (historyAnchor?.childElementCount) outputTools.appendChild(historyAnchor);
-    if (outputActions) {
-      while (outputActions.firstChild) outputTools.appendChild(outputActions.firstChild);
-      const saveButton = outputTools.querySelector('[data-dev-action="timestamp-save"]');
-      if (saveButton) {
-        saveButton.title = saveButton.getAttribute('aria-label') || '保存记录';
-        saveButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2z"/><path d="M7 3v6h10V3M7 21v-7h10v7"/></svg>';
-        saveButton.classList.add('is-icon-only');
-      }
-      const copyButton = outputTools.querySelector('[data-dev-action="dev-copy-output"]');
-      if (copyButton) {
-        copyButton.title = copyButton.getAttribute('aria-label') || '复制结果';
-        copyButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>';
-        copyButton.classList.add('is-icon-only');
-      }
-    }
+    outputActions?.remove();
     if (outputTools.childElementCount) module.appendChild(outputTools);
     historyDialogs.forEach((dialog) => document.body.appendChild(dialog));
 
