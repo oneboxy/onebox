@@ -4252,7 +4252,7 @@ function renderHomeSourceNav() {
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
   const nextMarkup = state.section !== 'home' ? '' : categoryPageOpen
     ? homeCategoryNavigationMarkup()
-    : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div><button class="feed-source-scroll-button" data-feed-source-scroll="toggle" data-scroll-direction="right" type="button" hidden aria-label="' + escapeHtml(t('feedTabNext')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg></button></div>';
+    : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div></div>';
   // Feed responses trigger renders while source tabs themselves remain
   // unchanged. Replacing this rail every time hides the overflow arrow then
   // shows it again on the next frame, which looks like a flashing tab icon.
@@ -4263,8 +4263,6 @@ function renderHomeSourceNav() {
   const nextTabs = homeSourceNav.querySelector('.feed-source-tabs');
   if (nextTabs) {
     nextTabs.scrollLeft = Math.min(previousScrollLeft, Math.max(0, nextTabs.scrollWidth - nextTabs.clientWidth));
-    nextTabs.addEventListener('scroll', updateHomeFeedOverflowControls, { passive: true });
-    requestAnimationFrame(updateHomeFeedOverflowControls);
   }
 }
 function homeCategorySourceItems(sourceId) {
