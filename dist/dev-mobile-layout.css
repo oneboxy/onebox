@@ -305,28 +305,6 @@
     overflow-x: hidden !important;
   }
 
-  #workspace[data-tool="dev"] .dev-file-compare-pair {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    gap: 8px !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone {
-    box-sizing: border-box;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 92px !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-vs {
-    width: 34px !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    margin: 0 auto !important;
-    transform: rotate(90deg) !important;
-  }
-
   #workspace[data-tool="dev"] .converter-panel,
   #workspace[data-tool="dev"] .converter-card,
   #workspace[data-tool="dev"] .converter-panel .conversion-rows,

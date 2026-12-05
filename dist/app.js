@@ -832,7 +832,7 @@ const storedFootprint = parseStored(STORAGE.footprint, true) !== false;
 const storedOpenMode = readOpenModePreference();
 const storedMascotVisible = localStorage.getItem(STORAGE.mascotVisible) !== 'false';
 const storedMascotDisplayMode = localStorage.getItem(STORAGE.mascotDisplayMode) === 'full' ? 'full' : 'half';
-const DEV_TOOL_IDS = ['json-format', 'json-compare', 'text-stats', 'timestamp', 'file-compare', 'unit-convert'];
+const DEV_TOOL_IDS = ['json-format', 'json-compare', 'text-stats', 'timestamp', 'unit-convert'];
 const DEV_TIMESTAMP_COUNTRIES = Object.freeze([
   { key: 'China', zh: '中国', en: 'China' },
   { key: 'United States', zh: '美国', en: 'United States' },
@@ -10035,7 +10035,7 @@ function addDevRecord(kind, record) {
   saveDevTools();
 }
 function devModeLabel(mode) {
-  return mode === 'json-format' ? t('devJsonFormat') : mode === 'json-compare' ? t('devJsonCompare') : mode === 'text-stats' ? t('devTextStats') : mode === 'timestamp' ? t('devTimestamp') : mode === 'file-compare' ? (state.language === 'en' ? 'File diff' : '文件对比') : t('unitConvert');
+  return mode === 'json-format' ? t('devJsonFormat') : mode === 'json-compare' ? t('devJsonCompare') : mode === 'text-stats' ? t('devTextStats') : mode === 'timestamp' ? t('devTimestamp') : t('unitConvert');
 }
 function devModeIcon(mode) {
   const paths = {
@@ -10043,7 +10043,6 @@ function devModeIcon(mode) {
     'json-compare': '<rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/><path d="M5.5 8h3m-3 4h3m-3 4h2m6-6h3m-3 4h3"/>',
     'text-stats': '<path d="M4 6h16M4 10h10M4 14h16M4 18h8"/>',
     timestamp: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    'file-compare': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     'unit-convert': '<path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3-3m-3 3 3 3"/>'
   };
   return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (paths[mode] || '') + '</svg>';
@@ -10959,11 +10958,11 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
     return { countryKey, country, rows: visibleRows, header };
   });
   const matrixStyle = ' style="--dev-timestamp-country-count:' + Math.max(1, groups.length) + '"';
-  const countryCards = groups.map((group) => {
+  const countryRows = groups.map((group) => {
     const cells = group.rows.map((row) => {
       const cityName = row.displayLabel || row.label;
       const addButton = '<button type="button" class="dev-timestamp-icon-button dev-timestamp-city-add-inline" data-dev-action="timestamp-city-add-open" data-dev-country-key="' + escapeHtml(group.countryKey) + '" aria-label="' + escapeHtml(addCityLabel + ' · ' + cityName) + '" title="' + escapeHtml(addCityLabel) + '">' + addCityIcon + '</button>';
-      const card = '<article class="dev-timestamp-city-card" tabindex="0" data-dev-city-id="' + escapeHtml(row.key) + '" data-dev-timestamp-row="' + escapeHtml(row.key) + '" aria-label="' + escapeHtml(cityName + (english ? ', long press to reorder' : '，长按拖动以调整顺序')) + '"><div class="dev-timestamp-city-card-head"><strong class="dev-timestamp-city-name">' + escapeHtml(cityName) + '</strong>' + addButton + copyButton(row, 'dev-timestamp-row-copy dev-timestamp-city-copy') + '</div><code class="dev-timestamp-city-time">' + escapeHtml(row.localTime) + '</code><div class="dev-timestamp-city-zone"><code>' + escapeHtml(row.utcOffset) + '</code><code>' + escapeHtml(row.timeZone) + '</code></div></article>';
+      const card = '<article class="dev-timestamp-city-card" tabindex="0" data-dev-city-id="' + escapeHtml(row.key) + '" data-dev-timestamp-row="' + escapeHtml(row.key) + '" aria-label="' + escapeHtml(cityName + (english ? ', long press to reorder' : '，长按拖动以调整顺序')) + '"><div class="dev-timestamp-city-heading"><strong class="dev-timestamp-city-name">' + escapeHtml(cityName) + '</strong><span class="dev-timestamp-city-zone is-inline"><code>' + escapeHtml(row.utcOffset) + '</code> · <code>' + escapeHtml(row.timeZone) + '</code></span></div><code class="dev-timestamp-city-time">' + escapeHtml(row.localTime) + '</code><div class="dev-timestamp-city-actions">' + addButton + copyButton(row, 'dev-timestamp-row-copy dev-timestamp-city-copy') + '</div></article>';
       return '<div class="dev-timestamp-city-cell" data-dev-country-key="' + escapeHtml(group.countryKey) + '" data-dev-timestamp-country="' + escapeHtml(group.countryKey) + '" role="cell">' + card + '</div>';
     }).join('');
     return '<section class="dev-timestamp-country-card" data-dev-country-card="' + escapeHtml(group.countryKey) + '">' + group.header + '<div class="dev-timestamp-country-cities">' + cells + '</div></section>';
@@ -10974,7 +10973,7 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
     : '';
   const cityHeading = english ? 'Major city times' : '主要城市时间';
   const timezoneOptions = ['America/New_York', 'America/Los_Angeles', 'America/Chicago', 'America/Denver', 'America/Vancouver', 'America/Toronto', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Ho_Chi_Minh', 'UTC'].map((zone) => '<option value="' + zone + '"></option>').join('');
-  return '<div class="dev-timestamp-results">' + (showStandard ? '<div class="dev-timestamp-standard-grid">' + standardMarkup + '</div>' : '') + (showCities ? '<section class="dev-timestamp-city-section"><h4>' + escapeHtml(cityHeading) + '</h4><div class="dev-timestamp-country-list"><div class="dev-timestamp-country-matrix"' + matrixStyle + '>' + countryCards + '</div>' + addForm + '</div><datalist id="dev-timestamp-timezones">' + timezoneOptions + '</datalist></section>' : '') + '</div>';
+  return '<div class="dev-timestamp-results">' + (showStandard ? '<div class="dev-timestamp-standard-grid">' + standardMarkup + '</div>' : '') + (showCities ? '<section class="dev-timestamp-city-section"><h4>' + escapeHtml(cityHeading) + '</h4><div class="dev-timestamp-country-list"><div class="dev-timestamp-country-matrix"' + matrixStyle + '>' + countryRows + '</div>' + addForm + '</div><datalist id="dev-timestamp-timezones">' + timezoneOptions + '</datalist></section>' : '') + '</div>';
 }
 function refreshDeveloperLiveOutput(comparison = null) {
   if (state.section !== 'tools' || state.tool !== 'dev') return;
@@ -11167,14 +11166,14 @@ function updateTimestampCountryDragPosition(clientX, clientY) {
   if (!matrix) return;
   const matrixRect = matrix.getBoundingClientRect();
   const edge = Math.min(42, matrixRect.width * 0.18);
-  if (clientX < matrixRect.left + edge) matrix.scrollLeft -= 12;
-  else if (clientX > matrixRect.right - edge) matrix.scrollLeft += 12;
+  if (clientY < matrixRect.top + edge) matrix.scrollTop -= 12;
+  else if (clientY > matrixRect.bottom - edge) matrix.scrollTop += 12;
   const target = document.elementFromPoint(clientX, clientY)?.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
   const sourceGroup = drag.card.closest('.dev-timestamp-country-card');
   const targetGroup = target?.closest('.dev-timestamp-country-card');
   if (!target || !matrix || !sourceGroup || !targetGroup || target === drag.card) return;
   const rect = target.getBoundingClientRect();
-  const after = clientX > rect.left + rect.width / 2;
+  const after = clientY > rect.top + rect.height / 2;
   const order = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')].map((card) => card.dataset.devCountryCard);
   const fromIndex = order.indexOf(drag.card.dataset.devCountryId);
   const targetIndex = order.indexOf(target.dataset.devCountryId);
@@ -11401,7 +11400,7 @@ function developerTool() {
   const mode = visibleModes.includes(state.devTools.active) ? state.devTools.active : visibleModes[0];
   if (state.devTools.active !== mode) { state.devTools.active = mode; saveDevTools(); }
   const modes = visibleModes.map((id) => '<button type="button" class="dev-mode-option' + (mode === id ? ' active' : '') + '" role="tab" aria-selected="' + String(mode === id) + '" aria-label="' + escapeHtml(devModeLabel(id)) + '" title="' + escapeHtml(devModeLabel(id)) + '" data-dev-mode="' + id + '"><span class="dev-mode-option-icon">' + devModeIcon(id) + '</span></button>').join('');
-  const content = mode === 'json-format' ? renderDeveloperJsonFormat() : mode === 'json-compare' ? renderDeveloperCompare() : mode === 'text-stats' ? renderDeveloperStats() : mode === 'timestamp' ? renderDeveloperTimestamp() : mode === 'file-compare' ? window.OneBoxFileCompareUI.render() : convert();
+  const content = mode === 'json-format' ? renderDeveloperJsonFormat() : mode === 'json-compare' ? renderDeveloperCompare() : mode === 'text-stats' ? renderDeveloperStats() : mode === 'timestamp' ? renderDeveloperTimestamp() : convert();
   const modalOverlay = mode === 'json-compare' && state.devTools.compareFullscreen ? '<button type="button" class="dev-json-compare-backdrop" data-dev-action="json-compare-fullscreen" aria-label="' + (state.language === 'en' ? 'Close comparison overlay' : '关闭对比浮窗') + '"></button>' : '';
   const outputOverlay = mode === 'json-format' && state.devTools.formatOutputFullscreen ? '<button type="button" class="dev-json-output-backdrop" data-dev-action="json-output-fullscreen" aria-label="' + (state.language === 'en' ? 'Close output overlay' : '关闭输出浮窗') + '"></button>' + developerJsonOutputPaneMarkup(true) : '';
   const modeSwitch = '<div class="dev-mode-floating-nav" role="group" aria-label="' + escapeHtml(t('development')) + '"><div class="dev-mode-floating-options" role="tablist" aria-label="' + escapeHtml(t('development')) + '">' + modes + '</div></div>';

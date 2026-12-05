@@ -699,18 +699,15 @@ main:has(#workspace[data-tool="home"]) { background: transparent !important; }
 }
 #workspace[data-tool="dev"] .dev-workbench { gap: 14px; }
 #workspace[data-tool="dev"] .dev-editor-grid,
-#workspace[data-tool="dev"] .dev-compare-grid { gap: 16px; }
-#workspace[data-tool="dev"] .dev-pane,
-#workspace[data-tool="dev"] .dev-history-panel,
-#workspace[data-tool="dev"] .dev-timestamp-card,
-#workspace[data-tool="dev"] .dev-timestamp-output-card,
-#workspace[data-tool="dev"] .dev-timestamp-input-card,
-#workspace[data-tool="dev"] .dev-timestamp-result-block,
-#workspace[data-tool="dev"] .dev-timestamp-world-result,
-#workspace[data-tool="dev"] .dev-file-compare-result,
-#workspace[data-tool="dev"] .dev-file-compare-settings,
-#workspace[data-tool="dev"] .converter-panel,
-#workspace[data-tool="dev"] .converter-card {
+#workspace[data-tool="dev"] .dev-compare-grid { gap: 16px; }#workspace[data-tool="dev"] .dev-pane ,
+#workspace[data-tool="dev"] .dev-history-panel ,
+#workspace[data-tool="dev"] .dev-timestamp-card ,
+#workspace[data-tool="dev"] .dev-timestamp-output-card ,
+#workspace[data-tool="dev"] .dev-timestamp-input-card ,
+#workspace[data-tool="dev"] .dev-timestamp-result-block ,
+#workspace[data-tool="dev"] .dev-timestamp-world-result ,
+#workspace[data-tool="dev"] .converter-panel ,
+#workspace[data-tool="dev"] .converter-card{
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -725,21 +722,15 @@ main:has(#workspace[data-tool="home"]) { background: transparent !important; }
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 10px;
-}
-#workspace[data-tool="dev"] .dev-pane-head h3,
-#workspace[data-tool="dev"] .dev-history-head h3,
-#workspace[data-tool="dev"] .dev-timestamp-input-head h3,
-#workspace[data-tool="dev"] .dev-file-compare-heading h2 {
+}#workspace[data-tool="dev"] .dev-pane-head h3 ,
+#workspace[data-tool="dev"] .dev-history-head h3 ,
+#workspace[data-tool="dev"] .dev-timestamp-input-head h3{
   color: var(--ink);
   font-size: 14px;
   font-weight: 650;
   letter-spacing: 0;
-}
-#workspace[data-tool="dev"] .dev-action,
-#workspace[data-tool="dev"] .dev-timestamp-actions button,
-#workspace[data-tool="dev"] .dev-file-compare-actions button,
-#workspace[data-tool="dev"] .dev-file-compare-run button,
-#workspace[data-tool="dev"] .dev-file-compare-status button {
+}#workspace[data-tool="dev"] .dev-action ,
+#workspace[data-tool="dev"] .dev-timestamp-actions button{
   min-height: 30px;
   padding: 4px 8px;
   border: 0;
@@ -749,17 +740,12 @@ main:has(#workspace[data-tool="home"]) { background: transparent !important; }
   font-size: 11px;
   font-weight: 550;
   box-shadow: none;
-}
-#workspace[data-tool="dev"] .dev-action:hover,
-#workspace[data-tool="dev"] .dev-action:focus-visible,
-#workspace[data-tool="dev"] .dev-timestamp-actions button:hover,
-#workspace[data-tool="dev"] .dev-file-compare-actions button:hover,
-#workspace[data-tool="dev"] .dev-file-compare-run button:hover {
+}#workspace[data-tool="dev"] .dev-action:hover ,
+#workspace[data-tool="dev"] .dev-action:focus-visible ,
+#workspace[data-tool="dev"] .dev-timestamp-actions button:hover{
   background: var(--soft);
   color: var(--ink);
-}
-#workspace[data-tool="dev"] .dev-action.primary,
-#workspace[data-tool="dev"] .dev-file-compare-run button {
+}#workspace[data-tool="dev"] .dev-action.primary{
   color: var(--primary);
 }
 #workspace[data-tool="dev"] .dev-inline-toggle {
@@ -890,44 +876,6 @@ main:has(#workspace[data-tool="home"]) { background: transparent !important; }
 #workspace[data-tool="dev"] .dev-timestamp-city-section,
 #workspace[data-tool="dev"] .dev-timestamp-country-row,
 #workspace[data-tool="dev"] .dev-timestamp-city-row { border-radius: 0; box-shadow: none; }
-#workspace[data-tool="dev"] .dev-file-compare { gap: 16px; }
-#workspace[data-tool="dev"] .dev-file-compare-heading { padding-bottom: 9px; border-bottom: 1px solid var(--line); }
-#workspace[data-tool="dev"] .dev-file-compare-heading p { margin-top: 3px; }
-#workspace[data-tool="dev"] .dev-file-compare-privacy,
-#workspace[data-tool="dev"] .dev-file-compare-status.is-error,
-#workspace[data-tool="dev"] .dev-file-compare-status.is-loading,
-#workspace[data-tool="dev"] .dev-file-compare-error {
-  padding: 8px 0;
-  border-radius: 0;
-  background: transparent;
-}
-#workspace[data-tool="dev"] .dev-file-compare-dropzone {
-  min-height: 118px;
-  border-color: var(--line);
-  border-radius: 6px;
-  background: transparent;
-}
-#workspace[data-tool="dev"] .dev-file-compare-dropzone:hover,
-#workspace[data-tool="dev"] .dev-file-compare-dropzone:focus-within,
-#workspace[data-tool="dev"] .dev-file-compare-dropzone.is-dragging {
-  border-color: var(--primary);
-  background: transparent;
-}
-#workspace[data-tool="dev"] .dev-file-compare-upload-icon,
-#workspace[data-tool="dev"] .dev-file-compare-file-icon {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-#workspace[data-tool="dev"] .dev-file-compare-file-card {
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-}
-#workspace[data-tool="dev"] .dev-file-compare-table-wrap { border-radius: 5px; }
-#workspace[data-tool="dev"] .dev-file-compare-table th { background: var(--soft); }
-#workspace[data-tool="dev"] .dev-file-compare-badge { border-radius: 4px; }
 #workspace[data-tool="dev"] .converter-panel .conversion-rows { gap: 0 18px; margin-top: 0; }
 #workspace[data-tool="dev"] .converter-panel .conversion-row {
   padding: 12px 0;
@@ -956,7 +904,6 @@ main:has(#workspace[data-tool="home"]) { background: transparent !important; }
   #workspace[data-tool="dev"] .dev-pane-actions { max-width: 70%; }
   #workspace[data-tool="dev"] .dev-timestamp-input-grid,
   #workspace[data-tool="dev"] .dev-timestamp-overview-results { gap: 10px; }
-  #workspace[data-tool="dev"] .dev-file-compare-result { padding: 0; }
 }
 
 /* Keep developer pages closer to the screen edges and keep JSON controls
@@ -2706,21 +2653,15 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="dev"] .dev-action[data-dev-action="timestamp-now"][aria-pressed="true"]:hover {
   background: var(--soft) !important;
   color: var(--ink) !important;
-}
-#workspace[data-tool="dev"] .converter-panel .conversion-row-swap:hover,
-#workspace[data-tool="dev"] .dev-file-compare-vs:hover {
+}#workspace[data-tool="dev"] .converter-panel .conversion-row-swap:hover{
   border-color: var(--line);
   background: var(--soft);
   color: var(--muted);
-}
-#workspace[data-tool="dev"] .converter-panel .conversion-row-swap,
-#workspace[data-tool="dev"] .dev-file-compare-vs {
+}#workspace[data-tool="dev"] .converter-panel .conversion-row-swap{
   border-color: var(--line) !important;
   background: transparent !important;
   color: var(--muted) !important;
-}
-#workspace[data-tool="dev"] .converter-panel .conversion-row-swap:hover,
-#workspace[data-tool="dev"] .dev-file-compare-vs:hover:not(:disabled) {
+}#workspace[data-tool="dev"] .converter-panel .conversion-row-swap:hover{
   border-color: var(--line) !important;
   background: var(--soft) !important;
   color: var(--ink) !important;
@@ -2849,34 +2790,6 @@ main:has(#workspace[data-tool="messages"]),
   #workspace[data-tool="dev"] .dev-timestamp-result-block .dev-timestamp-standard-grid { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   #workspace[data-tool="dev"] .dev-timestamp-world-result { min-height: 0; margin-top: 5px; padding: 5px; overflow: auto; }
   #workspace[data-tool="dev"] .dev-timestamp-output-card > .dev-live-output { flex: 1 1 auto; min-height: 0; overflow: auto; }
-
-  #workspace[data-tool="dev"] .dev-file-compare {
-    display: flex;
-    height: 100%;
-    min-height: 0;
-    flex-direction: column;
-    gap: 6px;
-    overflow: auto;
-    padding-bottom: 2px;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-heading { min-height: 24px; padding-bottom: 4px; }
-  #workspace[data-tool="dev"] .dev-file-compare-heading h2 { font-size: 12px; }
-  #workspace[data-tool="dev"] .dev-file-compare-privacy { display: none; }
-  #workspace[data-tool="dev"] .dev-file-compare-pair { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); gap: 4px; }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone { min-height: 74px; gap: 2px; padding: 5px; border-radius: 5px; }
-  #workspace[data-tool="dev"] .dev-file-compare-upload-icon { width: 22px; height: 22px; }
-  #workspace[data-tool="dev"] .dev-file-compare-upload-icon svg { width: 14px; height: 14px; }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone > strong,
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone > span:not(.dev-file-compare-upload-icon) { font-size: 9px; }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone small { font-size: 8px; }
-  #workspace[data-tool="dev"] .dev-file-compare-vs { height: auto; font-size: 12px; }
-  #workspace[data-tool="dev"] .dev-file-compare-settings { gap: 5px; padding: 0; }
-  #workspace[data-tool="dev"] .dev-file-compare-control { min-width: 0; gap: 2px; }
-  #workspace[data-tool="dev"] .dev-file-compare-control > span { font-size: 9px; }
-  #workspace[data-tool="dev"] .dev-file-compare-control select { min-height: 30px; height: 30px; padding-inline: 5px 20px; font-size: 10px; }
-  #workspace[data-tool="dev"] .dev-file-compare-run button { min-height: 28px; }
-  #workspace[data-tool="dev"] .dev-file-compare-result { min-height: 0; padding: 0; overflow: auto; }
-  #workspace[data-tool="dev"] .dev-file-compare-table-wrap { min-height: 0; overflow: auto; }
 
   #workspace[data-tool="dev"] .converter-panel,
   #workspace[data-tool="dev"] .converter-card { display: flex; height: 100% !important; min-height: 0 !important; flex-direction: column; overflow: hidden; }
@@ -3201,8 +3114,7 @@ main:has(#workspace[data-tool="messages"]),
   #workspace[data-tool="dev"] .dev-action,
   #workspace[data-tool="dev"] .dev-json-adjust,
   #workspace[data-tool="dev"] .dev-history-toggle,
-  #workspace[data-tool="dev"] .dev-timestamp-row-copy,
-  #workspace[data-tool="dev"] .dev-file-compare-actions button {
+  #workspace[data-tool="dev"] .dev-timestamp-row-copy {
     min-width: 0;
     min-height: 22px !important;
     height: 22px;
@@ -3274,25 +3186,6 @@ main:has(#workspace[data-tool="messages"]),
   #workspace[data-tool="dev"] .dev-timestamp-result-block .dev-timestamp-standard-grid { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   #workspace[data-tool="dev"] .dev-timestamp-world-result { min-height: 0; margin-top: 3px; padding: 3px; overflow: auto; }
   #workspace[data-tool="dev"] .dev-timestamp-output-card > .dev-live-output { flex: 1 1 auto; min-height: 0; overflow: auto; }
-
-  #workspace[data-tool="dev"] .dev-file-compare { display: flex; height: 100%; min-height: 0; flex-direction: column; gap: 4px; overflow: hidden; }
-  #workspace[data-tool="dev"] .dev-file-compare-heading { min-height: 20px; padding-bottom: 2px; }
-  #workspace[data-tool="dev"] .dev-file-compare-heading h2 { font-size: 10px; }
-  #workspace[data-tool="dev"] .dev-file-compare-privacy { display: none; }
-  #workspace[data-tool="dev"] .dev-file-compare-pair { grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr); gap: 3px; }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone { min-height: 54px; gap: 1px; padding: 3px; border-radius: 4px; }
-  #workspace[data-tool="dev"] .dev-file-compare-upload-icon { width: 18px; height: 18px; }
-  #workspace[data-tool="dev"] .dev-file-compare-upload-icon svg { width: 12px; height: 12px; }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone > strong,
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone > span:not(.dev-file-compare-upload-icon) { font-size: 8px; }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone small { font-size: 7px; }
-  #workspace[data-tool="dev"] .dev-file-compare-settings { gap: 3px; padding: 0; }
-  #workspace[data-tool="dev"] .dev-file-compare-control { min-width: 0; gap: 1px; }
-  #workspace[data-tool="dev"] .dev-file-compare-control > span { font-size: 8px; }
-  #workspace[data-tool="dev"] .dev-file-compare-control select { min-height: 24px; height: 24px; padding-inline: 3px 16px; font-size: 8px; }
-  #workspace[data-tool="dev"] .dev-file-compare-run button { min-height: 22px; }
-  #workspace[data-tool="dev"] .dev-file-compare-result { flex: 1 1 0%; min-height: 0; padding: 0; overflow: auto; }
-  #workspace[data-tool="dev"] .dev-file-compare-table-wrap { min-height: 0; overflow: auto; }
 
   #workspace[data-tool="dev"] .converter-panel,
   #workspace[data-tool="dev"] .converter-card { display: flex; flex: 1 1 auto; width: 100%; height: 100% !important; min-height: 0 !important; flex-direction: column; overflow: hidden; }
@@ -3489,69 +3382,7 @@ main:has(#workspace[data-tool="messages"]),
     overscroll-behavior: contain;
   }
 
-  #workspace[data-tool="dev"] .dev-file-compare {
-    flex: 1 1 0% !important;
-    min-height: 0 !important;
-    gap: 7px !important;
-    overflow: auto !important;
-    padding: 0 !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-heading {
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-heading h2,
-  #workspace[data-tool="dev"] .dev-file-compare-privacy,
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone > span:not(.dev-file-compare-upload-icon),
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone small,
-  #workspace[data-tool="dev"] .dev-file-compare-actions button:disabled,
-  #workspace[data-tool="dev"] .dev-file-compare-run button:disabled {
-    display: none !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-actions { margin-left: auto; }
-  #workspace[data-tool="dev"] .dev-file-compare-pair {
-    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) !important;
-    gap: 6px !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone {
-    min-height: 92px !important;
-    gap: 5px !important;
-    padding: 10px 5px !important;
-    border-color: var(--line) !important;
-    border-radius: 9px !important;
-    background: transparent !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone:hover,
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone:focus-within,
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone.is-dragging {
-    border-color: var(--muted) !important;
-    background: color-mix(in srgb, var(--muted) 5%, var(--panel)) !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-upload-icon,
-  #workspace[data-tool="dev"] .dev-file-compare-file-icon {
-    width: 22px !important;
-    height: 22px !important;
-    border: 0 !important;
-    background: transparent !important;
-    color: var(--muted) !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-upload-icon svg { width: 16px !important; height: 16px !important; }
-  #workspace[data-tool="dev"] .dev-file-compare-dropzone > strong { font-size: 11px !important; }
-  #workspace[data-tool="dev"] .dev-file-compare-vs { color: var(--muted) !important; }
-  #workspace[data-tool="dev"] .dev-file-compare-run { margin: 0 !important; }
-  #workspace[data-tool="dev"] .dev-file-compare-run button {
-    min-height: 30px !important;
-    border-color: var(--line) !important;
-    background: transparent !important;
-    color: var(--muted) !important;
-  }
-  #workspace[data-tool="dev"] .dev-file-compare-result {
-    flex: 1 1 0% !important;
-    min-height: 0 !important;
-    overflow: auto !important;
-  }
+
 }
 
 /* Keep timestamp city clocks in one scroll area and show more rows on phones. */
