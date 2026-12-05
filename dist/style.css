@@ -1210,6 +1210,8 @@ html[data-theme-mode="dark-gray"] .feed-item-category.has-category-hue,
 #homeCategoryNav { position: fixed; top: var(--app-header-height); left: 0; right: 0; z-index: 54; width: 100%; }
 #homeCategoryNav[hidden] { display: none !important; }
 #homeCategoryNav .home-feed-category-tags { margin: 0; padding-inline: max(48px, calc((100% - 1064px) / 2)); background: var(--bg) !important; background-color: var(--bg) !important; box-shadow: none !important; }
+html[data-theme="dark"] #homeCategoryNav .home-feed-category-tags,
+html[data-theme-mode="dark-gray"] #homeCategoryNav .home-feed-category-tags { background: #000 !important; background-color: #000 !important; }
 #workspace[data-tool="home"] .feed-panel:has(.home-feed-category-tags) { overflow: visible; }
 #workspace[data-tool="home"] .home-feed-category-tags.is-layout-placeholder { position: static; visibility: hidden; pointer-events: none; background: transparent; }
 .home-feed-category-tags::-webkit-scrollbar { display: none; }
