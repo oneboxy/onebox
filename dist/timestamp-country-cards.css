@@ -885,3 +885,51 @@
     grid-row: 1 / span 2 !important;
   }
 }
+
+/* Let the timestamp city strip use the space left after the converter. The
+   older mobile rules gave the converter 70vh, leaving the city cards clipped
+   by the one-screen workbench. */
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-input-output-frame {
+    box-sizing: border-box !important;
+    flex: 0 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: min(52dvh, 440px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-world-result,
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-world-result .dev-timestamp-results,
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-city-section,
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-list {
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-world-result {
+    flex: 1 1 0% !important;
+    overflow: hidden !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-list {
+    flex: 1 1 0% !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 112px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+    height: 100% !important;
+    max-height: none !important;
+    min-height: 112px !important;
+  }
+}
