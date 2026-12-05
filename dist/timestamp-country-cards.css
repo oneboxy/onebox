@@ -890,6 +890,28 @@
    older mobile rules gave the converter 70vh, leaving the city cards clipped
    by the one-screen workbench. */
 @media (max-width: 760px) {
+  /* Keep each conversion item linear, but place the six rows in two compact
+     columns so the city-card rail has real vertical room on phones. */
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-standard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 2px 6px !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card {
+    grid-template-columns: max-content minmax(0, 1fr) 16px !important;
+    gap: 4px !important;
+    min-height: 25px !important;
+    padding: 1px 0 !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card > span {
+    font-size: 9px !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card > code {
+    font-size: 10px !important;
+  }
+
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-input-output-frame {
     box-sizing: border-box !important;
     flex: 0 0 auto !important;
@@ -919,7 +941,7 @@
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
     flex: 1 1 0% !important;
     height: 100% !important;
-    min-height: 112px !important;
+    min-height: 160px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
   }
@@ -927,6 +949,6 @@
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
     height: 100% !important;
     max-height: none !important;
-    min-height: 112px !important;
+    min-height: 160px !important;
   }
 }
