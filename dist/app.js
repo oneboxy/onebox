@@ -2322,9 +2322,9 @@ function selectHomeFeedSource(sourceId) {
     return undefined;
   }
   if (sourceId === 'ithome' && state.section === 'home') {
-    render();
+    if (homeFeedRequests.has(sourceId)) { syncHomeFeedLoading(); render(); }
+    else loadHomeFeeds(true, sourceId);
     requestAnimationFrame(() => focusActiveHomeFeedTab(true));
-    loadHomeFeeds(false, sourceId);
     return undefined;
   }
   // A request may already be running from the initial load or background

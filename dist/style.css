@@ -4834,6 +4834,15 @@ html[data-theme="dark"] .reader-theme-dot.theme-dark {
   object-fit: contain;
   border-radius: inherit;
 }
+#homeSourceNav .feed-source-tab,
+#homeSourceNav .feed-source-tab.active { line-height: 1; }
+#homeSourceNav .feed-source-tab > span:not(.feed-source-mark) {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1;
+}
+#homeSourceNav .feed-source-mark.footprint img { transform: scale(1.12); }
 #homeSourceNav .feed-source-mark .feed-source-fallback { display: none; }
 #homeSourceNav .feed-source-mark:has(img[hidden]) .feed-source-fallback { display: inline; }
 #homeSourceNav .feed-source-mark.huxiu { background: #e39a35; color: #fff; border: 0; }
