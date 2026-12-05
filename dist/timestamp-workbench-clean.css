@@ -219,3 +219,26 @@
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 }
+
+/* Keep the desktop timestamp converter inside a readable content column.
+   This also overrides the older negative-margin expansion in timestamp-clean. */
+@media (min-width: 761px) {
+  #workspace[data-tool="dev"] .dev-timestamp-input-output-frame {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: min(100%, 1154px) !important;
+    max-width: 1154px !important;
+    margin-inline: auto !important;
+    overflow: visible !important;
+  }
+  #workspace[data-tool="dev"] .dev-timestamp-input-output-frame > .dev-timestamp-card > .dev-timestamp-bidirectional {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 1154px !important;
+    margin: 0 !important;
+  }
+  #workspace[data-tool="dev"] .dev-timestamp-input-output-frame > .dev-timestamp-card > .dev-timestamp-bidirectional > .dev-timestamp-result-block {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
