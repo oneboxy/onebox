@@ -4331,6 +4331,7 @@ function renderHome() {
   const visibleItems = listItems.slice(0, renderLimit);
   const hasMoreItems = !isFootprint && listItems.length > visibleItems.length;
   const hasItems = visibleItems.length > 0;
+  const categoryTagsVisible = !isFootprint && Boolean(state.homeFeed.categoryTagsVisible[state.homeFeed.active]);
   let separatorShown = false;
   const feedList = visibleItems.map((item, index) => {
     const isNew = !isFootprint && newIds.has(item.id);
@@ -4339,14 +4340,15 @@ function renderHome() {
     if (separator) separatorShown = true;
     const nextItem = visibleItems[index + 1];
     const followsNewItems = !isFootprint && isNew && nextItem && !newIds.has(nextItem.id);
-    return separator + renderFeedItem(item, followsNewItems ? 'has-history-divider' : '');
+    const itemClasses = [followsNewItems ? 'has-history-divider' : '', categoryTagsVisible && index === 0 ? 'category-filter-first' : ''].filter(Boolean).join(' ');
+    return separator + renderFeedItem(item, itemClasses);
   }).join('');
   const emptyActivityKey = state.homeFeed.activityFilter === 'like' ? 'feedFootprintEmptyLike' : state.homeFeed.activityFilter === 'dislike' ? 'feedFootprintEmptyDislike' : 'feedFootprintEmptyRead';
   const feedBody = state.homeFeed.loading && !hasItems && !isFootprint ? '<div class="feed-loading"><span></span><span></span><span></span></div>' : hasItems ? '<div class="feed-list">' + feedList + '</div>' : '<p class="empty feed-empty">' + (isFootprint ? t(emptyActivityKey) : selectedCategory ? (state.language === 'en' ? 'No articles in this category' : '暂无此分类文章') : t('feedEmpty')) + '</p>';
   const refreshState = state.homeFeed.loading ? '<div class="feed-refresh-state" role="status" aria-label="' + escapeHtml(t('feedLoading')) + '"><span></span></div>' : '';
   const newContentAction = !state.homeFeed.loading && !homeFeedSourceRequesting() && newCount ? '<div class="feed-new-content-action-wrap"><button class="feed-new-content-action" type="button" data-feed-only-new>' + escapeHtml(homeFeedNewActionLabel(newCount)) + '</button></div>' : '';
   const loadMoreAction = hasMoreItems ? '<div class="feed-load-more-wrap"><button class="feed-load-more" type="button" data-feed-load-more>' + escapeHtml(t('feedLoadMore')) + '</button></div>' : '';
-  const categoryTags = isFootprint ? (state.homeFeed.activityFiltersVisible ? renderHomeFeedActivityFilters() : '') : (state.homeFeed.categoryTagsVisible[state.homeFeed.active] ? renderHomeFeedCategoryTags(state.homeFeed.active) : '');
+  const categoryTags = isFootprint ? (state.homeFeed.activityFiltersVisible ? renderHomeFeedActivityFilters() : '') : (categoryTagsVisible ? renderHomeFeedCategoryTags(state.homeFeed.active) : '');
   return '<div class="home-page feed-home"><section class="feed-panel">' + categoryTags + refreshState + newContentAction + feedBody + loadMoreAction + '<p class="feed-hint">' + t('feedProxyHint') + (state.homeFeed.updatedAt ? ' · ' + t('feedLastRefresh') + ' ' + escapeHtml(feedDate(state.homeFeed.updatedAt)) : '') + '</p></section></div>';
 }
 function navigationIconMarkup(site, extraClass = '') {
