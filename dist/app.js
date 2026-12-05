@@ -10163,15 +10163,6 @@ function developerTextStats(value) {
   const paragraphs = text.trim() ? text.trim().split(/\r?\n\s*\r?\n/u).length : 0;
   return { characters, nonSpace, chinese, words, lines, paragraphs };
 }
-function developerTimestampRelative(date) {
-  const locale = state.language === 'en' ? 'en-US' : 'zh-CN';
-  const delta = date.getTime() - Date.now();
-  const absolute = Math.abs(delta);
-  if (absolute < 30000) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'second');
-  const units = [['year', 31536000000], ['month', 2592000000], ['day', 86400000], ['hour', 3600000], ['minute', 60000], ['second', 1000]];
-  const [unit, size] = units.find(([, unitSize]) => absolute >= unitSize) || units[units.length - 1];
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.round(delta / size), unit);
-}
 function developerTimestampRows(date, mode) {
   const dev = state.devTools;
   const locale = state.language === 'en' ? 'en-US' : 'zh-CN';
@@ -10185,12 +10176,11 @@ function developerTimestampRows(date, mode) {
     iso: date.toISOString(),
     seconds,
     milliseconds: String(milliseconds),
-    relative: developerTimestampRelative(date),
   };
   const labels = english
-    ? { local: 'Local time', utc: 'UTC time', iso: 'ISO 8601', seconds: 'Unix timestamp · seconds', milliseconds: 'Unix timestamp · milliseconds', relative: 'Relative time' }
-    : { local: '本地时间', utc: 'UTC 时间', iso: 'ISO 8601', seconds: 'Unix 时间戳 · 秒', milliseconds: 'Unix 时间戳 · 毫秒', relative: '相对时间' };
-  const order = mode === 'date' ? ['seconds', 'milliseconds', 'iso', 'local', 'utc', 'relative'] : ['local', 'utc', 'iso', 'seconds', 'milliseconds', 'relative'];
+    ? { local: 'Local time', utc: 'UTC time', iso: 'ISO 8601', seconds: 'Unix timestamp · seconds', milliseconds: 'Unix timestamp · milliseconds' }
+    : { local: '本地时间', utc: 'UTC 时间', iso: 'ISO 8601', seconds: 'Unix 时间戳 · 秒', milliseconds: 'Unix 时间戳 · 毫秒' };
+  const order = mode === 'date' ? ['seconds', 'milliseconds', 'iso', 'local', 'utc'] : ['local', 'utc', 'iso', 'seconds', 'milliseconds'];
   const standardRows = order.map((key) => ({ key, label: labels[key], value: values[key], primary: mode === 'date' ? key === 'seconds' || key === 'milliseconds' : key === 'local', copyable: ['seconds', 'milliseconds', 'iso'].includes(key) }));
   const cities = [
     { country: ['中国', 'China'], city: ['北京', 'Beijing'], timeZone: 'Asia/Shanghai' },
@@ -15168,7 +15158,7 @@ function pageSwipeTarget(event) {
   // A calculator key tap remains a normal click unless the pointer actually
   // moves horizontally; once it becomes a page swipe, suppress the key click.
   if (state.section === 'mine' && state.ticketWalletOpen && (state.ticketWalletSelectedId || ticketWalletMapReturnContext)) return null;
-  if (event.target.closest('[data-reader-surface], .reader-reference-shell, [data-reader-book-card], input, textarea, select, [contenteditable="true"], .weather-card-list, .weather-days, .hourly-strip, .advice-strip, .weather-chart-scroll, .translation-history-list, .ticket-wallet-filter-scroll, .ticket-wallet-view-switcher, .ticket-wallet-template-options.is-airlines, .home-feed-category-tags')) return null;
+  if (event.target.closest('[data-reader-surface], .reader-reference-shell, [data-reader-book-card], input, textarea, select, [contenteditable="true"], .weather-card-list, .weather-days, .hourly-strip, .advice-strip, .weather-chart-scroll, .translation-history-list, .ticket-wallet-filter-scroll, .ticket-wallet-view-switcher, .ticket-wallet-template-options.is-airlines, .home-feed-category-tags, .dev-timestamp-country-matrix')) return null;
   if (event.target.closest('[data-swipe-row]')) return null;
   const items = pageSwipeItems();
   const index = pageSwipeIndex(items);

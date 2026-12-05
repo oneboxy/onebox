@@ -669,8 +669,8 @@
 }
 
 #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-standard-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 0 14px !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
 }
 
 #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-summary-card {
@@ -886,22 +886,20 @@
   }
 }
 
-/* Let the timestamp city strip use the space left after the converter. The
-   older mobile rules gave the converter 70vh, leaving the city cards clipped
-   by the one-screen workbench. */
+/* Keep the five conversion values readable while leaving a real touch rail for
+   the city cards on small screens. */
 @media (max-width: 760px) {
-  /* Keep each conversion item linear, but place the six rows in two compact
-     columns so the city-card rail has real vertical room on phones. */
+  /* The converter stays linear: one value per row. */
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-standard-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 2px 6px !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card {
     grid-template-columns: max-content minmax(0, 1fr) 16px !important;
     gap: 4px !important;
-    min-height: 25px !important;
-    padding: 1px 0 !important;
+    min-height: 23px !important;
+    padding: 0 !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-workbench.dev-timestamp .dev-timestamp-bidirectional .dev-timestamp-summary-card > span {
@@ -941,14 +939,75 @@
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
     flex: 1 1 0% !important;
     height: 100% !important;
-    min-height: 160px !important;
+    min-height: 170px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    gap: 8px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
+    overscroll-behavior-x: contain !important;
+    touch-action: pan-x !important;
+    -webkit-overflow-scrolling: touch !important;
   }
 
   #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
     height: 100% !important;
     max-height: none !important;
-    min-height: 160px !important;
+    flex: 0 0 min(320px, calc(100vw - 48px)) !important;
+    width: min(320px, calc(100vw - 48px)) !important;
+    min-width: min(320px, calc(100vw - 48px)) !important;
+    max-width: min(320px, calc(100vw - 48px)) !important;
+    min-height: 170px !important;
   }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-cities {
+    max-height: none !important;
+    overflow-y: auto !important;
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
+
+/* The horizontal rail belongs to the country cards. Let native horizontal
+   panning handle it and keep the global tool-page swipe gesture outside. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+  overscroll-behavior-inline: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+/* Developer tools use the same canvas as the active page theme. In dark mode
+   the canvas is true black; light mode follows the shared page background. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-tools-body,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-content,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-world-result,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-results,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-city-section,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-country-list {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-tools-body,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-content,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-world-result,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-results,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-city-section,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-country-list,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-tools-body,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-content,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-world-result,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-results,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-city-section,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-country-list {
+  background: #000 !important;
+  background-color: #000 !important;
 }
