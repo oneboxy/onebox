@@ -1,0 +1,97 @@
+#workspace[data-tool="dev"] .dev-timestamp-country-list {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-matrix {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-content: start !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+  background: var(--panel) !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-header-cell {
+  display: flex !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 6px 9px !important;
+  gap: 6px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-header-cell .dev-timestamp-country-name {
+  min-width: 0;
+  font-size: 13px !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-header-cell .dev-timestamp-country-grip {
+  margin-left: auto;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-cities {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  min-width: 0 !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-card .dev-timestamp-city-cell {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 9px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-card .dev-timestamp-city-cell:last-child {
+  border-bottom: 0 !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-card .dev-timestamp-city-cell.is-empty,
+#workspace[data-tool="dev"] .dev-timestamp-country-card .dev-timestamp-city-cell.is-deleted,
+#workspace[data-tool="dev"] .dev-timestamp-country-card .dev-timestamp-city-cell.is-country-cities-collapsed {
+  display: none !important;
+}
+
+#workspace[data-tool="dev"] .dev-timestamp-country-card .dev-timestamp-city-card {
+  min-width: 0 !important;
+  padding: 8px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-timestamp-country-matrix {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 9px !important;
+  }
+}

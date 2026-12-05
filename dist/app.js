@@ -10040,7 +10040,7 @@ function devModeLabel(mode) {
 function devModeIcon(mode) {
   const paths = {
     'json-format': '<path d="M9 4H6a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h3M15 4h3a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-3"/>',
-    'json-compare': '<path d="M7 7h13M7 7l3-3M7 7l3 3M17 17H4m13 0-3-3m3 3-3 3"/>',
+    'json-compare': '<rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/><path d="M5.5 8h3m-3 4h3m-3 4h2m6-6h3m-3 4h3"/>',
     'text-stats': '<path d="M4 6h16M4 10h10M4 14h16M4 18h8"/>',
     timestamp: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     'file-compare': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
@@ -10878,13 +10878,12 @@ function developerTimestampCityDate() {
 function renderDeveloperTimestampOverview() {
   const dev = state.devTools;
   const english = state.language === 'en';
-  const timestampResult = renderDeveloperTimestampResult('timestamp', { showCities: false });
-  const dateResult = renderDeveloperTimestampResult('date', { showCities: false });
+  const standardMode = dev.timestampMode === 'date' ? 'date' : 'timestamp';
+  const standardResult = renderDeveloperTimestampResult(standardMode, { showCities: false });
   const cityMode = dev.timestampMode === 'timestamp' ? 'timestamp' : 'date';
   const cityResult = renderDeveloperTimestampResult(cityMode, { showStandard: false, showCities: true, dateOverride: developerTimestampCityDate() });
   return '<div class="dev-timestamp-overview-results">' +
-    '<section class="dev-timestamp-result-block"><h4>' + (english ? 'Timestamp → date' : t('devTimestampToDate')) + '</h4>' + timestampResult + '</section>' +
-    '<section class="dev-timestamp-result-block"><h4>' + (english ? 'Date → timestamp' : t('devDateToTimestamp')) + '</h4>' + dateResult + '</section>' +
+    '<section class="dev-timestamp-result-block"><h4>' + (english ? 'Time conversion' : '时间转换结果') + '</h4>' + standardResult + '</section>' +
   '</div>' + (cityResult ? '<div class="dev-timestamp-world-result">' + cityResult + '</div>' : '');
 }
 function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, options = {}) {
@@ -10956,22 +10955,18 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
     const expandButton = rows.length > 3
       ? '<button type="button" class="dev-timestamp-icon-button dev-timestamp-expand-cities" data-dev-action="timestamp-city-expand" data-dev-country-key="' + escapeHtml(countryKey) + '" aria-label="' + escapeHtml(expandLabel) + '" title="' + escapeHtml(expandLabel) + '" aria-expanded="' + String(expanded) + '">' + expandIcon + '</button>'
       : '';
-    const header = '<div class="dev-timestamp-country-header-cell" data-dev-country-key="' + escapeHtml(countryKey) + '" data-dev-country-id="' + escapeHtml(countryKey) + '" role="columnheader" aria-label="' + escapeHtml(country + dragLabel) + '"><span class="dev-timestamp-country-flag" aria-hidden="true">' + (countryFlags[country] || flagOther) + '</span><strong class="dev-timestamp-country-name">' + escapeHtml(country) + '</strong>' + dragGrip + expandButton + '</div>';
+    const header = '<div class="dev-timestamp-country-header-cell" data-dev-country-key="' + escapeHtml(countryKey) + '" data-dev-country-id="' + escapeHtml(countryKey) + '" role="heading" aria-level="5" aria-label="' + escapeHtml(country + dragLabel) + '"><span class="dev-timestamp-country-flag" aria-hidden="true">' + (countryFlags[country] || flagOther) + '</span><strong class="dev-timestamp-country-name">' + escapeHtml(country) + '</strong>' + dragGrip + expandButton + '</div>';
     return { countryKey, country, rows: visibleRows, header };
   });
   const matrixStyle = ' style="--dev-timestamp-country-count:' + Math.max(1, groups.length) + '"';
-  const countryHeader = '<div class="dev-timestamp-country-header-row" role="row">' + groups.map((group) => group.header).join('') + '</div>';
-  const maxCityRows = Math.max(0, ...groups.map((group) => group.rows.length));
-  const cityMatrixRows = Array.from({ length: maxCityRows }, (_, rowIndex) => {
-    const cells = groups.map((group) => {
-      const row = group.rows[rowIndex];
-      if (!row) return '<div class="dev-timestamp-city-cell is-empty" data-dev-country-key="' + escapeHtml(group.countryKey) + '" role="cell" aria-hidden="true"></div>';
+  const countryCards = groups.map((group) => {
+    const cells = group.rows.map((row) => {
       const cityName = row.displayLabel || row.label;
       const addButton = '<button type="button" class="dev-timestamp-icon-button dev-timestamp-city-add-inline" data-dev-action="timestamp-city-add-open" data-dev-country-key="' + escapeHtml(group.countryKey) + '" aria-label="' + escapeHtml(addCityLabel + ' · ' + cityName) + '" title="' + escapeHtml(addCityLabel) + '">' + addCityIcon + '</button>';
       const card = '<article class="dev-timestamp-city-card" tabindex="0" data-dev-city-id="' + escapeHtml(row.key) + '" data-dev-timestamp-row="' + escapeHtml(row.key) + '" aria-label="' + escapeHtml(cityName + (english ? ', long press to reorder' : '，长按拖动以调整顺序')) + '"><div class="dev-timestamp-city-card-head"><strong class="dev-timestamp-city-name">' + escapeHtml(cityName) + '</strong>' + addButton + copyButton(row, 'dev-timestamp-row-copy dev-timestamp-city-copy') + '</div><code class="dev-timestamp-city-time">' + escapeHtml(row.localTime) + '</code><div class="dev-timestamp-city-zone"><code>' + escapeHtml(row.utcOffset) + '</code><code>' + escapeHtml(row.timeZone) + '</code></div></article>';
       return '<div class="dev-timestamp-city-cell" data-dev-country-key="' + escapeHtml(group.countryKey) + '" data-dev-timestamp-country="' + escapeHtml(group.countryKey) + '" role="cell">' + card + '</div>';
     }).join('');
-    return '<div class="dev-timestamp-city-row" data-dev-city-row="' + rowIndex + '" role="row">' + cells + '</div>';
+    return '<section class="dev-timestamp-country-card" data-dev-country-card="' + escapeHtml(group.countryKey) + '">' + group.header + '<div class="dev-timestamp-country-cities">' + cells + '</div></section>';
   }).join('');
   const activeCountry = groups.find((group) => group.countryKey === dev.timestampAddCityCountry);
   const addForm = activeCountry
@@ -10979,7 +10974,7 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
     : '';
   const cityHeading = english ? 'Major city times' : '主要城市时间';
   const timezoneOptions = ['America/New_York', 'America/Los_Angeles', 'America/Chicago', 'America/Denver', 'America/Vancouver', 'America/Toronto', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Ho_Chi_Minh', 'UTC'].map((zone) => '<option value="' + zone + '"></option>').join('');
-  return '<div class="dev-timestamp-results">' + (showStandard ? '<div class="dev-timestamp-standard-grid">' + standardMarkup + '</div>' : '') + (showCities ? '<section class="dev-timestamp-city-section"><h4>' + escapeHtml(cityHeading) + '</h4><div class="dev-timestamp-country-list"><div class="dev-timestamp-country-matrix"' + matrixStyle + '>' + countryHeader + cityMatrixRows + '</div>' + addForm + '</div><datalist id="dev-timestamp-timezones">' + timezoneOptions + '</datalist></section>' : '') + '</div>';
+  return '<div class="dev-timestamp-results">' + (showStandard ? '<div class="dev-timestamp-standard-grid">' + standardMarkup + '</div>' : '') + (showCities ? '<section class="dev-timestamp-city-section"><h4>' + escapeHtml(cityHeading) + '</h4><div class="dev-timestamp-country-list"><div class="dev-timestamp-country-matrix"' + matrixStyle + '>' + countryCards + '</div>' + addForm + '</div><datalist id="dev-timestamp-timezones">' + timezoneOptions + '</datalist></section>' : '') + '</div>';
 }
 function refreshDeveloperLiveOutput(comparison = null) {
   if (state.section !== 'tools' || state.tool !== 'dev') return;
@@ -11147,7 +11142,7 @@ function finishTimestampCountryDrag(event = null) {
   activeTimestampCountryDrag = null;
   document.body.classList.remove('dev-timestamp-country-dragging');
   if (!drag.activated || !drag.moved) return;
-  state.devTools.timestampCountryOrder = [...drag.list.querySelectorAll('.dev-timestamp-country-header-row [data-dev-country-id]')].map((cell) => cell.dataset.devCountryId);
+  state.devTools.timestampCountryOrder = [...drag.list.querySelectorAll('.dev-timestamp-country-header-cell[data-dev-country-id]')].map((cell) => cell.dataset.devCountryId);
   saveDevTools();
   refreshDeveloperLiveOutput();
   toast(state.language === 'en' ? 'Country order saved.' : '国家顺序已保存。', 'info');
@@ -11169,11 +11164,13 @@ function updateTimestampCountryDragPosition(clientX, clientY) {
   const drag = activeTimestampCountryDrag;
   if (!drag?.activated) return;
   const target = document.elementFromPoint(clientX, clientY)?.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
-  const headerRow = drag.list.querySelector('.dev-timestamp-country-header-row');
-  if (!target || target === drag.card || target.parentElement !== headerRow) return;
+  const matrix = drag.list.querySelector('.dev-timestamp-country-matrix');
+  const sourceGroup = drag.card.closest('.dev-timestamp-country-card');
+  const targetGroup = target?.closest('.dev-timestamp-country-card');
+  if (!target || !matrix || !sourceGroup || !targetGroup || target === drag.card) return;
   const rect = target.getBoundingClientRect();
   const after = clientX > rect.left + rect.width / 2;
-  const order = [...headerRow.querySelectorAll('[data-dev-country-id]')].map((cell) => cell.dataset.devCountryId);
+  const order = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')].map((card) => card.dataset.devCountryCard);
   const fromIndex = order.indexOf(drag.card.dataset.devCountryId);
   const targetIndex = order.indexOf(target.dataset.devCountryId);
   if (fromIndex < 0 || targetIndex < 0) return;
@@ -11182,27 +11179,23 @@ function updateTimestampCountryDragPosition(clientX, clientY) {
   order.splice(fromIndex, 1);
   const insertionIndex = Math.max(0, Math.min(order.length, nextIndex > fromIndex ? nextIndex - 1 : nextIndex));
   order.splice(insertionIndex, 0, drag.card.dataset.devCountryId);
-  if (order.every((key, index) => key === [...headerRow.querySelectorAll('[data-dev-country-id]')][index]?.dataset.devCountryId)) return;
-
-  const matrix = headerRow.closest('.dev-timestamp-country-matrix');
-  const rows = [headerRow, ...matrix.querySelectorAll('.dev-timestamp-city-row')];
-  const cells = [...matrix.querySelectorAll('[data-dev-country-key]')];
-  const beforeRects = new Map(cells.map((cell) => [cell, cell.getBoundingClientRect()]));
-  rows.forEach((row) => {
-    const byCountry = new Map([...row.children].filter((cell) => cell.hasAttribute('data-dev-country-key')).map((cell) => [cell.dataset.devCountryKey, cell]));
-    order.forEach((key) => { const cell = byCountry.get(key); if (cell) row.append(cell); });
-  });
+  if (order.every((key, index) => key === [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')][index]?.dataset.devCountryCard)) return;
+  const groups = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')];
+  const beforeRects = new Map(groups.map((card) => [card, card.getBoundingClientRect()]));
+  const reference = targetGroup.nextElementSibling;
+  if (after) matrix.insertBefore(sourceGroup, reference);
+  else matrix.insertBefore(sourceGroup, targetGroup);
   drag.moved = true;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  for (const cell of cells) {
-    if (!cell.isConnected) continue;
-    const first = beforeRects.get(cell);
-    const last = cell.getBoundingClientRect();
+  for (const card of groups) {
+    if (!card.isConnected) continue;
+    const first = beforeRects.get(card);
+    const last = card.getBoundingClientRect();
     const dx = first.left - last.left;
     const dy = first.top - last.top;
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
     try {
-      cell.animate?.([
+      card.animate?.([
         { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' },
         { transform: 'translate3d(0, 0, 0)' },
       ], { duration: 190, easing: 'cubic-bezier(.2, .75, .25, 1)' });

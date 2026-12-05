@@ -97,7 +97,7 @@
     timestampInput.setAttribute('aria-label', /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'Timestamp' : '时间戳');
 
     const resultBlocks = Array.from(output.querySelectorAll('.dev-timestamp-overview-results > .dev-timestamp-result-block'));
-    const result = resultBlocks[1] || resultBlocks[0];
+    const result = resultBlocks[0];
     if (!result) return;
 
     const inputHead = input.querySelector('.dev-timestamp-input-head');

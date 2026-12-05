@@ -789,6 +789,14 @@ body.dev-tools-fullscreen .dev-mode-floating-nav.has-custom-position {
   }
 }
 
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:focus,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:focus-visible,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:active {
+  outline: none !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .14) !important;
+}
+
 #workspace[data-tool="calendar"] .calendar-agenda-toggle svg path {
   stroke-dasharray: 1.2 2;
 }
