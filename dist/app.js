@@ -297,12 +297,9 @@ function saveHomeSourceFloatingPosition() {
   } catch {}
 }
 const DEV_TOOL_FLOATING_POSITION_KEY = 'onebox-dev-tools-floating-position';
-const DEV_TOOL_FLOATING_EXPANDED_KEY = 'onebox-dev-tools-floating-expanded';
 const DEV_TOOL_ORDER_KEY = 'onebox-dev-tools-floating-order';
-let devToolFloatingExpanded = localStorage.getItem(DEV_TOOL_FLOATING_EXPANDED_KEY) === 'true';
 let devToolFloatingDrag = null;
 let suppressDevToolFloatingClick = false;
-let devToolFloatingIdleTimer = 0;
 function getVisibleDevToolOrder() {
   const defaults = DEV_TOOL_IDS.filter((id) => id !== 'unit-convert');
   const saved = parseStored(DEV_TOOL_ORDER_KEY, []);
@@ -320,36 +317,24 @@ function setDevToolFloatingPosition(nav, left, top) {
   nav.style.top = Math.min(maxTop, Math.max(8, top)) + 'px';
   nav.style.right = 'auto';
   nav.style.bottom = 'auto';
+  nav.classList.add('has-custom-position');
 }
 function restoreDevToolFloatingPosition(nav) {
-  if (!nav || !window.matchMedia('(max-width: 760px)').matches) return;
+  if (!nav) return;
   const saved = parseStored(DEV_TOOL_FLOATING_POSITION_KEY, null);
   if (!saved || !Number.isFinite(Number(saved.x)) || !Number.isFinite(Number(saved.y))) return;
-  const navRect = nav.getBoundingClientRect();
-  const collapsedSize = 44;
-  const maxLeft = Math.max(8, window.innerWidth - collapsedSize - 8);
-  const maxTop = Math.max(8, window.innerHeight - collapsedSize - 8);
-  const left = saved.edge === 'left' ? 0 : saved.edge === 'right' ? Math.max(0, window.innerWidth - collapsedSize) : 8 + Number(saved.x) * Math.max(0, maxLeft - 8);
-  const collapsedTop = 8 + Number(saved.y) * Math.max(0, maxTop - 8);
-  nav.dataset.edge = saved.edge || '';
-  setDevToolFloatingPosition(nav, left, devToolFloatingExpanded ? collapsedTop + collapsedSize - navRect.height : collapsedTop);
-  nav.classList.toggle('is-edge-hidden', Boolean(saved.hidden && saved.edge && !devToolFloatingExpanded));
+  const maxLeft = Math.max(8, window.innerWidth - nav.offsetWidth - 8);
+  const maxTop = Math.max(8, window.innerHeight - nav.offsetHeight - 8);
+  const left = 8 + Number(saved.x) * Math.max(0, maxLeft - 8);
+  const top = 8 + Number(saved.y) * Math.max(0, maxTop - 8);
+  nav.dataset.edge = '';
+  nav.classList.remove('is-edge-hidden');
+  setDevToolFloatingPosition(nav, left, top);
 }
 function syncDevToolFloatingNavLocation(nav = document.querySelector('.dev-mode-floating-nav')) {
   if (!nav) return;
-  if (window.matchMedia('(max-width: 760px)').matches) {
-    if (nav.parentElement !== document.body) document.body.appendChild(nav);
-    restoreDevToolFloatingPosition(nav);
-    return;
-  }
-  const page = workspace.querySelector('.dev-tools-page');
-  if (page && nav.parentElement !== page) {
-    page.insertBefore(nav, page.querySelector('.dev-tools-body'));
-    nav.style.removeProperty('left');
-    nav.style.removeProperty('top');
-    nav.style.removeProperty('right');
-    nav.style.removeProperty('bottom');
-  }
+  if (nav.parentElement !== document.body) document.body.appendChild(nav);
+  restoreDevToolFloatingPosition(nav);
 }
 function saveDevToolFloatingPosition(nav) {
   const rect = nav.getBoundingClientRect();
@@ -361,54 +346,15 @@ function saveDevToolFloatingPosition(nav) {
     localStorage.setItem(DEV_TOOL_FLOATING_POSITION_KEY, JSON.stringify({
       x: maxLeft === 8 ? 0 : (left - 8) / (maxLeft - 8),
       y: maxTop === 8 ? 0 : (top - 8) / (maxTop - 8),
-      edge: nav.dataset.edge || '',
-      hidden: nav.classList.contains('is-edge-hidden'),
     }));
   } catch {}
 }
-function hideDevToolFloatingNav(nav, edge) {
-  const rect = nav.getBoundingClientRect();
-  nav.dataset.edge = edge;
-  setDevToolFloatingPosition(nav, edge === 'left' ? 0 : Math.max(0, window.innerWidth - rect.width), rect.top);
-  nav.classList.add('is-edge-hidden');
-  saveDevToolFloatingPosition(nav);
-}
-function scheduleDevToolFloatingAutoHide() {
-  window.clearTimeout(devToolFloatingIdleTimer);
-  const nav = document.querySelector('.dev-mode-floating-nav');
-  if (!window.matchMedia('(max-width: 760px)').matches || state.section !== 'tools' || state.tool !== 'dev' || !nav || devToolFloatingExpanded || nav.classList.contains('is-edge-hidden')) return;
-  devToolFloatingIdleTimer = window.setTimeout(() => {
-    const current = document.querySelector('.dev-mode-floating-nav');
-    if (!current || state.section !== 'tools' || state.tool !== 'dev' || devToolFloatingExpanded) return;
-    const rect = current.getBoundingClientRect();
-    hideDevToolFloatingNav(current, rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right');
-  }, 7000);
-}
-['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach((type) => document.addEventListener(type, () => {
-  scheduleDevToolFloatingAutoHide();
-}, { passive: true, capture: true }));
 document.addEventListener('pointerdown', (event) => {
   const nav = event.target.closest?.('.dev-mode-floating-nav');
-  if (!nav || !window.matchMedia('(max-width: 760px)').matches || event.button !== 0) return;
+  if (!nav || event.button !== 0) return;
   const rect = nav.getBoundingClientRect();
-  const option = event.target.closest?.('.dev-mode-option[data-dev-mode]');
   const captureTarget = event.target.closest?.('button') || nav;
-  if (devToolFloatingExpanded && !option) return;
-  devToolFloatingDrag = { nav, option, captureTarget, pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, mode: devToolFloatingExpanded ? 'pending-reorder' : 'pending-move', moved: false, timer: null };
-  if (!devToolFloatingExpanded) {
-    devToolFloatingDrag.timer = window.setTimeout(() => {
-      if (devToolFloatingDrag?.pointerId !== event.pointerId || devToolFloatingDrag.moved) return;
-      devToolFloatingDrag.mode = 'move';
-      nav.classList.add('is-drag-armed');
-    }, 420);
-  } else if (option) {
-    devToolFloatingDrag.timer = window.setTimeout(() => {
-      if (devToolFloatingDrag?.pointerId !== event.pointerId || devToolFloatingDrag.moved) return;
-      devToolFloatingDrag.mode = 'reorder';
-      nav.classList.add('is-reordering');
-      option.classList.add('is-reordering');
-    }, 420);
-  }
+  devToolFloatingDrag = { nav, captureTarget, pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false };
   try { captureTarget.setPointerCapture(event.pointerId); } catch {}
 });
 document.addEventListener('pointermove', (event) => {
@@ -416,34 +362,8 @@ document.addEventListener('pointermove', (event) => {
   if (!drag || drag.pointerId !== event.pointerId) return;
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
-  if ((drag.mode === 'pending-move' || drag.mode === 'pending-reorder') && Math.hypot(dx, dy) < 6) return;
-  if (drag.mode === 'pending-move') {
-    window.clearTimeout(drag.timer);
-    drag.mode = 'ignore';
-    drag.moved = true;
-    return;
-  }
-  if (drag.mode === 'pending-reorder') {
-    window.clearTimeout(drag.timer);
-    drag.mode = 'ignore';
-    drag.moved = true;
-    return;
-  }
-  if (drag.mode === 'pending') {
-    window.clearTimeout(drag.timer);
-    drag.mode = 'move';
-  }
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
   drag.moved = true;
-  if (drag.mode === 'reorder' && drag.option) {
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.dev-mode-option[data-dev-mode]');
-    if (target && target !== drag.option && target.parentElement === drag.option.parentElement) {
-      const rect = target.getBoundingClientRect();
-      const after = event.clientY > rect.top + rect.height / 2;
-      drag.option.parentElement.insertBefore(drag.option, after ? target.nextSibling : target);
-    }
-    event.preventDefault();
-    return;
-  }
   drag.nav.classList.add('is-dragging');
   setDevToolFloatingPosition(drag.nav, drag.left + dx, drag.top + dy);
   event.preventDefault();
@@ -452,21 +372,9 @@ function finishDevToolFloatingDrag(event) {
   const drag = devToolFloatingDrag;
   if (!drag || drag.pointerId !== event.pointerId) return;
   devToolFloatingDrag = null;
-  window.clearTimeout(drag.timer);
   drag.nav.classList.remove('is-dragging');
-  drag.nav.classList.remove('is-drag-armed');
-  drag.nav.classList.remove('is-reordering');
-  drag.option?.classList.remove('is-reordering');
   if (!drag.moved) return;
-  if (drag.mode === 'reorder') {
-    const order = [...drag.nav.querySelectorAll('.dev-mode-option[data-dev-mode]')].map((button) => button.dataset.devMode);
-    localStorage.setItem(DEV_TOOL_ORDER_KEY, JSON.stringify(order));
-  } else if (drag.mode === 'move') {
-    const rect = drag.nav.getBoundingClientRect();
-    const edge = rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
-    if (rect.left <= 24 || rect.right >= window.innerWidth - 24) hideDevToolFloatingNav(drag.nav, edge);
-    else { drag.nav.dataset.edge = ''; saveDevToolFloatingPosition(drag.nav); }
-  }
+  saveDevToolFloatingPosition(drag.nav);
   suppressDevToolFloatingClick = true;
   window.setTimeout(() => { suppressDevToolFloatingClick = false; }, 500);
 }
@@ -481,56 +389,11 @@ document.addEventListener('click', (event) => {
     suppressDevToolFloatingClick = false;
     return;
   }
-  if (nav.classList.contains('is-edge-hidden')) {
-    const edge = nav.dataset.edge;
-    nav.classList.remove('is-edge-hidden');
-    nav.dataset.edge = '';
-    const rect = nav.getBoundingClientRect();
-    setDevToolFloatingPosition(nav, edge === 'left' ? 8 : Math.max(8, window.innerWidth - rect.width - 8), rect.top);
-    saveDevToolFloatingPosition(nav);
-    scheduleDevToolFloatingAutoHide();
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
   if (!document.body.classList.contains('dev-tools-fullscreen')) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  if (event.target.closest('[data-dev-tool-menu-toggle]')) {
-    const previousRect = nav.getBoundingClientRect();
-    devToolFloatingExpanded = !devToolFloatingExpanded;
-    window.clearTimeout(devToolFloatingIdleTimer);
-    localStorage.setItem(DEV_TOOL_FLOATING_EXPANDED_KEY, String(devToolFloatingExpanded));
-    if (devToolFloatingExpanded) {
-      const firstMode = getVisibleDevToolOrder()[0];
-      if (firstMode && state.devTools.active !== firstMode) {
-        state.devTools.active = firstMode;
-        state.devTools.historyOpen = false;
-        saveDevTools();
-      }
-    }
-    nav.classList.toggle('is-expanded', devToolFloatingExpanded);
-    const toggle = nav.querySelector('[data-dev-tool-menu-toggle]');
-    const toggleLabel = state.language === 'en' ? (devToolFloatingExpanded ? 'Collapse developer tools' : 'Expand developer tools') : (devToolFloatingExpanded ? '收起开发工具' : '展开开发工具');
-    toggle?.setAttribute('aria-expanded', String(devToolFloatingExpanded));
-    toggle?.setAttribute('aria-label', toggleLabel);
-    toggle?.setAttribute('title', toggleLabel);
-    if (toggle) toggle.innerHTML = devToolFloatingExpanded
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m15 14-3 3-3-3"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 16 3-3 3 3"/></svg>';
-    if (devToolFloatingExpanded) render();
-    else scheduleDevToolFloatingAutoHide();
-    requestAnimationFrame(() => {
-      const currentNav = document.querySelector('.dev-mode-floating-nav');
-      if (!currentNav) return;
-      const nextRect = currentNav.getBoundingClientRect();
-      setDevToolFloatingPosition(currentNav, previousRect.left, previousRect.bottom - nextRect.height);
-    });
-    return;
-  }
   const button = event.target.closest('.dev-mode-option[data-dev-mode]');
   if (!button) return;
-  const floatingNavRect = nav.getBoundingClientRect();
+  event.preventDefault();
+  event.stopImmediatePropagation();
   state.devTools.active = DEV_TOOL_IDS.includes(button.dataset.devMode) ? button.dataset.devMode : DEV_TOOL_IDS[0];
   state.devTools.historyOpen = false;
   devModeTransitionPending = true;
@@ -539,9 +402,7 @@ document.addEventListener('click', (event) => {
   devModeTransitionPending = false;
   requestAnimationFrame(() => {
     const currentNav = document.querySelector('.dev-mode-floating-nav');
-    if (currentNav && window.matchMedia('(max-width: 760px)').matches && devToolFloatingExpanded) {
-      setDevToolFloatingPosition(currentNav, floatingNavRect.left, floatingNavRect.top);
-    }
+    if (currentNav) restoreDevToolFloatingPosition(currentNav);
     workspace.querySelector('.dev-current-tool.dev-mode-enter')?.classList.remove('dev-mode-enter');
   });
 }, true);
@@ -11001,17 +10862,26 @@ function renderDeveloperCompareResult(comparison = null) {
   }).join('');
   return '<div class="dev-compare-summary">' + escapeHtml(result.status) + '</div><div class="dev-compare-diff-list">' + rows + '</div>';
 }
+function developerTimestampCityDate() {
+  const dev = state.devTools;
+  const timestampValid = developerTimestampResult('timestamp').ok;
+  const dateValid = developerTimestampResult('date').ok;
+  if (dev.timestampMode === 'date' && dateValid) return new Date(dev.timestampDate);
+  if (timestampValid) {
+    const value = Number(dev.timestampValue);
+    const unit = dev.timestampUnit === 'auto' ? (Math.abs(value) >= 100000000000 ? 'ms' : 's') : dev.timestampUnit;
+    return new Date(unit === 'ms' ? value : value * 1000);
+  }
+  if (dateValid) return new Date(dev.timestampDate);
+  return new Date();
+}
 function renderDeveloperTimestampOverview() {
   const dev = state.devTools;
   const english = state.language === 'en';
   const timestampResult = renderDeveloperTimestampResult('timestamp', { showCities: false });
   const dateResult = renderDeveloperTimestampResult('date', { showCities: false });
-  const timestampValid = developerTimestampResult('timestamp').ok;
-  const dateValid = developerTimestampResult('date').ok;
-  const cityMode = dev.timestampMode === 'date' && dateValid ? 'date' : timestampValid ? 'timestamp' : 'date';
-  const cityResult = timestampValid || dateValid
-    ? renderDeveloperTimestampResult(cityMode, { showStandard: false, showCities: true })
-    : '';
+  const cityMode = dev.timestampMode === 'timestamp' ? 'timestamp' : 'date';
+  const cityResult = renderDeveloperTimestampResult(cityMode, { showStandard: false, showCities: true, dateOverride: developerTimestampCityDate() });
   return '<div class="dev-timestamp-overview-results">' +
     '<section class="dev-timestamp-result-block"><h4>' + (english ? 'Timestamp → date' : t('devTimestampToDate')) + '</h4>' + timestampResult + '</section>' +
     '<section class="dev-timestamp-result-block"><h4>' + (english ? 'Date → timestamp' : t('devDateToTimestamp')) + '</h4>' + dateResult + '</section>' +
@@ -11023,8 +10893,11 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
   const showStandard = options.showStandard !== false;
   const showCities = options.showCities !== false;
   const hasInput = mode === 'date' ? Boolean(dev.timestampDate) : Boolean(String(dev.timestampValue || '').trim());
-  if (!hasInput) return '<div class="dev-timestamp-empty"><span>' + (english ? 'Waiting for input' : '等待输入') + '</span></div>';
-  const result = developerTimestampResult(mode);
+  const dateOverride = options.dateOverride instanceof Date ? options.dateOverride : null;
+  if (!hasInput && !dateOverride) return '<div class="dev-timestamp-empty"><span>' + (english ? 'Waiting for input' : '等待输入') + '</span></div>';
+  const result = dateOverride
+    ? { ok: Number.isFinite(dateOverride.getTime()), rows: developerTimestampRows(dateOverride, mode) }
+    : developerTimestampResult(mode);
   if (!result.ok) return '<div class="dev-timestamp-error" role="alert">' + escapeHtml(result.message) + '</div>';
   const copyTitle = t('devCopy');
   const copyButton = (row, className = 'dev-timestamp-row-copy') => '<button type="button" class="' + className + '" data-dev-action="timestamp-copy-value" data-dev-value="' + escapeHtml(row.key) + '" data-dev-mode="' + mode + '" aria-label="' + escapeHtml(copyTitle + ' ' + row.label) + '" title="' + escapeHtml(copyTitle) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"></path></svg></button>';
@@ -11527,17 +11400,11 @@ function developerTool() {
   const visibleModes = getVisibleDevToolOrder();
   const mode = visibleModes.includes(state.devTools.active) ? state.devTools.active : visibleModes[0];
   if (state.devTools.active !== mode) { state.devTools.active = mode; saveDevTools(); }
-  const sortHint = state.language === 'en' ? 'Hold and drag to reorder' : '长按拖动排序';
-  const modes = visibleModes.map((id) => '<button type="button" class="dev-mode-option' + (mode === id ? ' active' : '') + '" role="tab" aria-selected="' + String(mode === id) + '" aria-label="' + escapeHtml(devModeLabel(id)) + '" title="' + escapeHtml(devModeLabel(id) + ' · ' + sortHint) + '" data-dev-mode="' + id + '"><span class="dev-mode-option-icon">' + devModeIcon(id) + '</span><span class="dev-mode-option-label">' + escapeHtml(devModeLabel(id)) + '</span></button>').join('');
+  const modes = visibleModes.map((id) => '<button type="button" class="dev-mode-option' + (mode === id ? ' active' : '') + '" role="tab" aria-selected="' + String(mode === id) + '" aria-label="' + escapeHtml(devModeLabel(id)) + '" title="' + escapeHtml(devModeLabel(id)) + '" data-dev-mode="' + id + '"><span class="dev-mode-option-icon">' + devModeIcon(id) + '</span></button>').join('');
   const content = mode === 'json-format' ? renderDeveloperJsonFormat() : mode === 'json-compare' ? renderDeveloperCompare() : mode === 'text-stats' ? renderDeveloperStats() : mode === 'timestamp' ? renderDeveloperTimestamp() : mode === 'file-compare' ? window.OneBoxFileCompareUI.render() : convert();
   const modalOverlay = mode === 'json-compare' && state.devTools.compareFullscreen ? '<button type="button" class="dev-json-compare-backdrop" data-dev-action="json-compare-fullscreen" aria-label="' + (state.language === 'en' ? 'Close comparison overlay' : '关闭对比浮窗') + '"></button>' : '';
   const outputOverlay = mode === 'json-format' && state.devTools.formatOutputFullscreen ? '<button type="button" class="dev-json-output-backdrop" data-dev-action="json-output-fullscreen" aria-label="' + (state.language === 'en' ? 'Close output overlay' : '关闭输出浮窗') + '"></button>' + developerJsonOutputPaneMarkup(true) : '';
-  const toggleLabel = state.language === 'en' ? (devToolFloatingExpanded ? 'Collapse developer tools' : 'Expand developer tools') : (devToolFloatingExpanded ? '收起开发工具' : '展开开发工具');
-  const floatingToggleIcon = devToolFloatingExpanded
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m15 14-3 3-3-3"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 16 3-3 3 3"/></svg>';
-  const floatingToggle = '<button type="button" class="dev-mode-floating-toggle" data-dev-tool-menu-toggle aria-label="' + toggleLabel + '" title="' + toggleLabel + '" aria-expanded="' + String(devToolFloatingExpanded) + '">' + floatingToggleIcon + '</button>';
-  const modeSwitch = '<div class="dev-mode-floating-nav' + (devToolFloatingExpanded ? ' is-expanded' : '') + '" role="group" aria-label="' + escapeHtml(t('development')) + '"><div class="dev-mode-floating-options' + (devToolFloatingExpanded ? ' is-expanded' : '') + '" role="tablist" aria-label="' + escapeHtml(t('development')) + '">' + modes + '</div>' + floatingToggle + '</div>';
+  const modeSwitch = '<div class="dev-mode-floating-nav" role="group" aria-label="' + escapeHtml(t('development')) + '"><div class="dev-mode-floating-options" role="tablist" aria-label="' + escapeHtml(t('development')) + '">' + modes + '</div></div>';
   const toolClass = 'dev-current-tool' + (devModeTransitionPending ? ' dev-mode-enter' : '');
   return '<section class="dev-tools-page dev-is-fullscreen' + (mode === 'json-format' && state.devTools.formatOutputFullscreen ? ' dev-output-modal-open' : mode === 'json-compare' && state.devTools.compareFullscreen ? ' dev-compare-modal-open' : '') + '">' + modalOverlay + modeSwitch + '<div class="dev-tools-body"><div class="' + toolClass + '">' + content + '</div></div>' + outputOverlay + '</section>';
 }
@@ -11642,7 +11509,7 @@ function runDeveloperAction(action, sourceEvent = null) {
       toast(state.language === 'en' ? 'Saved to history.' : '已保存到历史记录。');
     } else toast(state.language === 'en' ? 'Enter a valid timestamp or date first.' : '请先输入有效的时间戳或日期。', 'error');
   }
-  else if (action === 'timestamp-copy-value') { const key = sourceEvent?.target?.closest?.('[data-dev-value]')?.dataset?.devValue; const mode = sourceEvent?.target?.closest?.('[data-dev-mode]')?.dataset?.devMode || dev.timestampMode; const row = developerTimestampResult(mode).rows?.find((item) => item.key === key); if (row) navigator.clipboard?.writeText(row.value).then(() => toast(t('copied'))).catch(() => toast(state.language === 'en' ? 'Clipboard access was denied' : '浏览器不允许访问剪贴板，请手动复制', 'error')); }
+  else if (action === 'timestamp-copy-value') { const key = sourceEvent?.target?.closest?.('[data-dev-value]')?.dataset?.devValue; const mode = sourceEvent?.target?.closest?.('[data-dev-mode]')?.dataset?.devMode || dev.timestampMode; const result = developerTimestampResult(mode); const row = result.rows?.find((item) => item.key === key) || (String(key || '').startsWith('city-') ? developerTimestampRows(developerTimestampCityDate(), mode).find((item) => item.key === key) : null); if (row) navigator.clipboard?.writeText(row.value).then(() => toast(t('copied'))).catch(() => toast(state.language === 'en' ? 'Clipboard access was denied' : '浏览器不允许访问剪贴板，请手动复制', 'error')); }
   const timestampPage = dev.active === 'timestamp' ? workspace.querySelector('.dev-tools-page') : null;
   const timestampPageScrollTop = timestampPage?.scrollTop;
   const timestampWindowScroll = timestampPage ? { x: window.scrollX, y: window.scrollY } : null;
@@ -14701,8 +14568,7 @@ function render() {
   document.body.classList.toggle('dev-tools-fullscreen', developerFullscreen);
   document.body.classList.toggle('dev-history-open', developerFullscreen && state.devTools.historyOpen === true);
   const devFloatingNav = developerFullscreen ? workspace.querySelector('.dev-mode-floating-nav') : null;
-  if (devFloatingNav) requestAnimationFrame(() => { syncDevToolFloatingNavLocation(devFloatingNav); scheduleDevToolFloatingAutoHide(); });
-  else window.clearTimeout(devToolFloatingIdleTimer);
+  if (devFloatingNav) requestAnimationFrame(() => syncDevToolFloatingNavLocation(devFloatingNav));
   renderHomeSourceNav();
   document.documentElement.classList.toggle('reader-focus', state.section === 'tools' && state.tool === 'reader' && state.readerMode === 'reading' && state.readerImmersive);
   syncReaderSafariSurface();

@@ -59,6 +59,15 @@
       } catch {}
     });
   };
+  window.setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const workbench = document.querySelector(scope);
+    if (!workbench) return;
+    const timestamp = window.developerTimestampResult?.('timestamp');
+    const date = window.developerTimestampResult?.('date');
+    if (timestamp?.ok || date?.ok) return;
+    updateCityClocks(new Date());
+  }, 1000);
   function build() {
     const content = document.querySelector(scope + ' .dev-timestamp-content');
     if (!content) return;

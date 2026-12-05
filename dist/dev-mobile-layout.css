@@ -695,49 +695,97 @@
   }
 }
 
-/* Use the homepage floating-button treatment for the mobile developer dock:
-   separate theme-aware buttons, without the large enclosing capsule. */
+/* The developer tools mirror the homepage floating controls: six compact
+   icon buttons with individual hit areas, moved together as one vertical dock. */
+body.dev-tools-fullscreen .dev-mode-floating-nav {
+  position: fixed !important;
+  z-index: 90 !important;
+  right: max(24px, env(safe-area-inset-right)) !important;
+  bottom: max(24px, env(safe-area-inset-bottom)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: max-content !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  touch-action: none !important;
+  cursor: grab;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  transition: none !important;
+}
+body.dev-tools-fullscreen .dev-mode-floating-options {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: max-content !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 0 !important;
+}
+body.dev-tools-fullscreen .dev-mode-floating-toggle,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option {
+  display: grid !important;
+  box-sizing: border-box !important;
+  flex: 0 0 36px !important;
+  place-items: center !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  background: var(--bg) !important;
+  color: var(--muted) !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .14) !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:hover,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:focus-visible {
+  background: var(--panel-2) !important;
+  color: var(--ink) !important;
+  outline: none !important;
+}
+body.dev-tools-fullscreen .dev-mode-floating-toggle,
+body.dev-tools-fullscreen .dev-mode-option-label { display: none !important; }
+body.dev-tools-fullscreen .dev-mode-option-icon,
+body.dev-tools-fullscreen .dev-mode-option-icon svg {
+  display: block !important;
+  width: 17px !important;
+  height: 17px !important;
+  color: currentColor !important;
+}
+body.dev-tools-fullscreen .dev-mode-option-icon svg {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+body.dev-tools-fullscreen .dev-mode-floating-nav.is-dragging { cursor: grabbing; }
+body.dev-tools-fullscreen .dev-mode-floating-nav.has-custom-position {
+  right: auto !important;
+  bottom: auto !important;
+}
 @media (max-width: 760px) {
-  body.dev-tools-fullscreen .dev-mode-floating-nav.is-expanded {
-    gap: 5px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-  body.dev-tools-fullscreen .dev-mode-floating-nav:not(.is-expanded) {
-    width: 36px !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 12px !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-  body.dev-tools-fullscreen .dev-mode-floating-toggle,
-  body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    min-width: 36px !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 12px !important;
-    background: var(--bg) !important;
-    color: var(--muted) !important;
-    box-shadow: 0 5px 14px rgba(0, 0, 0, .14) !important;
-  }
-  body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active,
-  body.dev-tools-fullscreen .dev-mode-floating-nav.is-expanded .dev-mode-floating-toggle {
-    background: var(--panel-2) !important;
-    color: var(--ink) !important;
-  }
-  body.dev-tools-fullscreen .dev-mode-option-icon,
-  body.dev-tools-fullscreen .dev-mode-option-icon svg {
-    width: 17px !important;
-    height: 17px !important;
+  body.dev-tools-fullscreen .dev-mode-floating-nav {
+    right: max(14px, env(safe-area-inset-right)) !important;
+    bottom: calc(86px + env(safe-area-inset-bottom)) !important;
   }
 }
 
