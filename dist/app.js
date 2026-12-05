@@ -4284,18 +4284,18 @@ function renderHomeFeedCategoryTags(sourceId) {
   const labels = homeFeedCategoryLabels(sourceId);
   if (!labels.length) return '';
   const selected = state.homeFeed.categoryFilters[sourceId] || '';
-  const options = ['', ...labels];
-  return '<div class="home-feed-category-tags" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Article categories' : '文章分类') + '">' + options.map((label) => {
+  return '<div class="home-feed-category-tags" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Article categories' : '文章分类') + '">' + labels.map((label) => {
     const active = selected === label;
     const hue = label ? ' style="--feed-category-hue:' + feedCategoryHue(label) + '"' : '';
     const categoryClass = label ? feedCategoryClass(label, RSS_SOURCES.find((entry) => entry.id === sourceId)) : '';
-    return '<button type="button" class="feed-item-category home-feed-category-tag' + (label ? ' has-category-hue' : '') + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (active ? ' is-active' : '') + '"' + hue + ' data-feed-category-filter data-category-source="' + escapeHtml(sourceId) + '" data-category-label="' + escapeHtml(label) + '" aria-pressed="' + active + '">' + escapeHtml(label || (state.language === 'en' ? 'All' : '全部')) + '</button>';
+    return '<button type="button" class="feed-item-category home-feed-category-tag' + (label ? ' has-category-hue' : '') + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (active ? ' is-active' : '') + '"' + hue + ' data-feed-category-filter data-category-source="' + escapeHtml(sourceId) + '" data-category-label="' + escapeHtml(label) + '" aria-pressed="' + active + '">' + escapeHtml(label) + '</button>';
   }).join('') + '</div>';
 }
 function selectHomeFeedCategory(sourceId, label) {
   if (!RSS_SOURCES.some((source) => source.id === sourceId)) return;
   state.homeFeed.active = sourceId;
-  state.homeFeed.categoryFilters[sourceId] = label || '';
+  const currentCategory = state.homeFeed.categoryFilters[sourceId] || '';
+  state.homeFeed.categoryFilters[sourceId] = label && label !== currentCategory ? label : '';
   state.homeFeed.categoryTagsVisible[sourceId] = true;
   saveActiveHomeFeedPreference();
   try { localStorage.setItem(HOME_FEED_CATEGORY_TAGS_VISIBLE_KEY, JSON.stringify(state.homeFeed.categoryTagsVisible)); } catch { /* storage may be unavailable */ }
@@ -16194,6 +16194,7 @@ homeSourceNav.addEventListener('click', (event) => {
     try { localStorage.setItem('onebox.home-feed-activity-filters-visible', String(state.homeFeed.activityFiltersVisible)); } catch { /* storage may be unavailable */ }
   } else if (isDoubleTap) {
     state.homeFeed.categoryTagsVisible[sourceId] = !state.homeFeed.categoryTagsVisible[sourceId];
+    if (!state.homeFeed.categoryTagsVisible[sourceId]) state.homeFeed.categoryFilters[sourceId] = '';
     try { localStorage.setItem(HOME_FEED_CATEGORY_TAGS_VISIBLE_KEY, JSON.stringify(state.homeFeed.categoryTagsVisible)); } catch { /* storage may be unavailable */ }
   }
   selectHomeFeedSource(sourceId);
