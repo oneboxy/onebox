@@ -173,6 +173,10 @@ homeSourceNav.setAttribute('aria-label', '首页来源切换');
 const homeSourceNavPlaceholder = document.createComment('home source navigation position');
 pageSwipeStage.parentNode.insertBefore(homeSourceNavPlaceholder, pageSwipeStage);
 pageSwipeStage.parentNode.insertBefore(homeSourceNav, pageSwipeStage);
+const homeCategoryNav = document.createElement('div');
+homeCategoryNav.id = 'homeCategoryNav';
+homeCategoryNav.hidden = true;
+document.body.appendChild(homeCategoryNav);
 const homeSourceAddFloatingButton = document.createElement('button');
 homeSourceAddFloatingButton.id = 'homeSourceAddFloatingButton';
 homeSourceAddFloatingButton.className = 'home-source-floating-add';
@@ -4263,6 +4267,27 @@ function renderHomeSourceNav() {
     nextTabs.scrollLeft = Math.min(previousScrollLeft, Math.max(0, nextTabs.scrollWidth - nextTabs.clientWidth));
   }
 }
+function syncHomeCategoryNav() {
+  const source = state.section === 'home' ? workspace.querySelector('.home-feed-category-tags') : null;
+  if (!source) {
+    homeCategoryNav.hidden = true;
+    homeCategoryNav.replaceChildren();
+    return;
+  }
+  const scrollLeft = homeCategoryNav.firstElementChild?.scrollLeft || 0;
+  homeCategoryNav.innerHTML = source.outerHTML;
+  homeCategoryNav.firstElementChild.scrollLeft = scrollLeft;
+  source.classList.add('is-layout-placeholder');
+  source.setAttribute('aria-hidden', 'true');
+  homeCategoryNav.hidden = false;
+}
+homeCategoryNav.addEventListener('click', (event) => {
+  const categoryFilter = event.target.closest('[data-feed-category-filter]');
+  if (!categoryFilter || state.section !== 'home') return;
+  event.preventDefault();
+  event.stopPropagation();
+  selectHomeFeedCategory(categoryFilter.dataset.categorySource || state.homeFeed.active, categoryFilter.dataset.categoryLabel || '');
+});
 function homeCategorySourceItems(sourceId) {
   if (sourceId === 'ithome') {
     const cached = mergeITHomeCategoryItems();
@@ -14653,6 +14678,7 @@ function render() {
   workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
   document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
   workspace.innerHTML = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.minePage === 'journey' && state.ticketWalletView === 'track' ? renderJourneyTrack() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
+  syncHomeCategoryNav();
   if (state.section === 'mine' && state.minePage === 'pet') mountPetLevelCarousel(workspace.querySelector('[data-pet-level-carousel]'));
   injectCloudContent();
   workspace.setAttribute('aria-busy', 'false');
