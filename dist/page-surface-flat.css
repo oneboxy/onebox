@@ -1,5 +1,5 @@
-Warning: truncated output (original token count: 37593)
-Total output lines: 3943
+Warning: truncated output (original token count: 38001)
+Total output lines: 3967
 
 Warning: truncated output (original token count: 49610)
 Total output lines: 5423
@@ -1691,53 +1691,7 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="messages"] .notification-swipe-row,
 #workspace[data-tool="messages"] .private-message-row {
   border: 0 !important;
-  border-bottom: 1px solid color-mix(in srgb, var…7593 tokens truncated…  width: 26px;
-  height: 26px;
-  transform: translateY(-50%);
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #8a5d62 !important;
-  opacity: 1;
-  pointer-events: auto;
-}
-#workspace[data-tool="calculator"] .calculator-history-delete svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor !important;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7;
-}
-#workspace[data-tool="calculator"] .calculator-history-row,
-#workspace[data-tool="calculator"] .calculator-history-item { -webkit-touch-callout: none; user-select: none; }
-#workspace[data-tool="calculator"] .calculator-history-empty { margin: 2px 0; padding: 5px 0; font-size: 11px; }
-#workspace[data-tool="calculator"] .display-history-toggle[aria-expanded="true"] {
-  background: transparent !important;
-  color: var(--ink);
-}
-#workspace[data-tool="calculator"] .display-history-toggle[aria-expanded="true"] svg { stroke-width: 2.35; }
-#workspace[data-tool="calculator"] .calculator-keyboard { margin-top: 14px; }
-#workspace[data-tool="calculator"] .calculator-grid { gap: 8px; }
-#workspace[data-tool="calculator"] .calculator-grid .key {
-  min-height: 48px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--panel-2);
-  color: var(--ink);
-  font-weight: 500;
-  box-shadow: none;
-}
-#workspace[data-tool="calculator"] .calculator-grid .calc-science-key,
-#workspace[data-tool="calculator"] .calculator-grid .key.op,
-#workspace[data-tool="calculator"] .calculator-grid .key.danger {
-  background: var(--panel-2);
-  color: var(--muted);
-}
-#workspace[data-tool="calculator"] .calculator-grid .angle-toggle { background: var(--panel-2); }
+  border-bottom: 1px solid color-mix(in srgb, var…8001 tokens truncated…alculator-grid .angle-toggle { background: var(--panel-2); }
 #workspace[data-tool="calculator"] .angle-toggle span { color: var(--muted); transition: color .12s ease; }
 #workspace[data-tool="calculator"] .angle-toggle[data-angle="deg"] span:first-child,
 #workspace[data-tool="calculator"] .angle-toggle[data-angle="rad"] span:last-child { color: var(--ink); font-weight: 800; }
@@ -3169,4 +3123,28 @@ main:has(#workspace[data-tool="messages"]),
 #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen {
   background: var(--bg) !important;
   background-color: var(--bg) !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-tools-body,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-editor-grid,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-compare-grid {
+  background: transparent !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-pane {
+  background: var(--bg) !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-code-editor,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-text-editor,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-json-tree,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-json-empty,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-result-pre,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-timestamp-summary-card,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-timestamp-country-card,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool input,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool select,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool textarea {
+  background: var(--bg) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
 }
