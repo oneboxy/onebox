@@ -1210,6 +1210,18 @@ html[data-theme-mode="dark-gray"] .feed-item-category.has-category-hue,
 #homeCategoryNav { position: fixed; top: var(--app-header-height); left: 0; right: 0; z-index: 54; width: 100%; }
 #homeCategoryNav[hidden] { display: none !important; }
 #homeCategoryNav .home-feed-category-tags { margin: 0; padding-inline: max(48px, calc((100% - 1064px) / 2)); background: var(--bg) !important; background-color: var(--bg) !important; box-shadow: none !important; }
+@media (min-width: 761px) {
+  /* Match the desktop content column: .shell is capped at 1160px with 28px
+     inner padding, so the fixed category rail uses the same outer and inner
+     bounds instead of stretching across the viewport. */
+  #homeCategoryNav {
+    left: 50%;
+    right: auto;
+    width: min(1160px, 100%);
+    transform: translateX(-50%);
+  }
+  #homeCategoryNav .home-feed-category-tags { padding-inline: 28px; }
+}
 html[data-theme="dark"] #homeCategoryNav .home-feed-category-tags,
 html[data-theme-mode="dark-gray"] #homeCategoryNav .home-feed-category-tags { background: #000 !important; background-color: #000 !important; }
 #workspace[data-tool="home"] .feed-panel:has(.home-feed-category-tags) { overflow: visible; }
