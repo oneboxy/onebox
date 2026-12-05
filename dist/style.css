@@ -1206,10 +1206,10 @@ html.reader-focus #readerDialog .reader-dialog-card { width: min(720px, 100%); m
 html[data-theme="dark"] .feed-item-category.has-category-hue,
 html[data-theme-mode="dark-gray"] .feed-item-category.has-category-hue,
 :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) .feed-item-category.has-category-hue { --feed-category-accent: hsl(var(--feed-category-hue) 72% 68%); }
-.home-feed-category-tags { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0 20px 6px; padding: 8px 0 6px; overflow-x: auto; border-bottom: 1px solid color-mix(in srgb, var(--line) 30%, transparent); background: transparent !important; scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.home-feed-category-tags { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0 20px 6px; padding: 8px 0 6px; overflow-x: auto; border-bottom: 1px solid color-mix(in srgb, var(--line) 30%, transparent); background: var(--bg) !important; background-color: var(--bg) !important; scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 #homeCategoryNav { position: fixed; top: var(--app-header-height); left: 0; right: 0; z-index: 54; width: 100%; }
 #homeCategoryNav[hidden] { display: none !important; }
-#homeCategoryNav .home-feed-category-tags { margin: 0; padding-inline: max(48px, calc((100% - 1064px) / 2)); background: transparent !important; background-color: transparent !important; box-shadow: none !important; }
+#homeCategoryNav .home-feed-category-tags { margin: 0; padding-inline: max(48px, calc((100% - 1064px) / 2)); background: var(--bg) !important; background-color: var(--bg) !important; box-shadow: none !important; }
 #workspace[data-tool="home"] .feed-panel:has(.home-feed-category-tags) { overflow: visible; }
 #workspace[data-tool="home"] .home-feed-category-tags.is-layout-placeholder { position: static; visibility: hidden; pointer-events: none; background: transparent; }
 .home-feed-category-tags::-webkit-scrollbar { display: none; }
