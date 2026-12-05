@@ -22527,15 +22527,15 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
   background-color: var(--bg) !important;
 }
 
-/* Each source tile is the toggle control. Give both states a visible surface;
-   selection adds a theme accent and a compact check without changing layout. */
+/* Each source tile is the toggle control. Keep both states theme-aware, with
+   a slightly deeper selected surface and accent border. */
 #homeSourceDialog button.home-source-option {
   box-sizing: border-box;
   position: relative;
   width: 100%;
   border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--panel-2) 88%, var(--ink) 12%) !important;
+  background: color-mix(in srgb, var(--panel-2) 96%, var(--ink) 4%) !important;
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -22547,11 +22547,11 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
 }
 #homeSourceDialog button.home-source-option.is-selected {
   border-color: color-mix(in srgb, var(--primary) 48%, var(--line));
-  background: var(--soft) !important;
+  background: color-mix(in srgb, var(--soft) 82%, var(--ink) 18%) !important;
 }
 #homeSourceDialog button.home-source-option:hover,
 #homeSourceDialog button.home-source-option:active {
-  background: color-mix(in srgb, var(--panel-2) 88%, var(--ink) 12%) !important;
+  background: color-mix(in srgb, var(--panel-2) 96%, var(--ink) 4%) !important;
   transform: none;
 }
 #homeSourceDialog button.home-source-option:focus-visible {
@@ -22579,25 +22579,8 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
 #homeSourceDialog button.home-source-option.is-selected:hover,
 #homeSourceDialog button.home-source-option.is-selected:active {
   border-color: color-mix(in srgb, var(--primary) 48%, var(--line));
-  background: var(--soft) !important;
+  background: color-mix(in srgb, var(--soft) 82%, var(--ink) 18%) !important;
   color: var(--ink);
-}
-#homeSourceDialog button.home-source-option.is-selected::after {
-  content: "✓";
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  display: grid;
-  width: 14px;
-  height: 14px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
-  pointer-events: none;
 }
 
 /* Keep expanded category tags close to the article list while preserving
@@ -22610,14 +22593,14 @@ html[data-theme-mode="dark-gray"] #homeSourceNav {
 #homeSourceDialog button.home-source-option:hover,
 #homeSourceDialog button.home-source-option:active {
   border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
-  background: color-mix(in srgb, var(--panel-2) 88%, var(--ink) 12%) !important;
+  background: color-mix(in srgb, var(--panel-2) 96%, var(--ink) 4%) !important;
   color: var(--ink);
 }
 #homeSourceDialog button.home-source-option.is-selected,
 #homeSourceDialog button.home-source-option.is-selected:hover,
 #homeSourceDialog button.home-source-option.is-selected:active {
   border-color: color-mix(in srgb, var(--primary) 48%, var(--line));
-  background: var(--soft) !important;
+  background: color-mix(in srgb, var(--soft) 82%, var(--ink) 18%) !important;
   color: var(--ink);
 }
 #homeSourceDialog button.home-source-option.is-selected .home-source-option-copy strong {
