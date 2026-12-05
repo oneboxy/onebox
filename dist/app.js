@@ -4283,10 +4283,20 @@ function syncHomeCategoryNav() {
 }
 homeCategoryNav.addEventListener('click', (event) => {
   const categoryFilter = event.target.closest('[data-feed-category-filter]');
-  if (!categoryFilter || state.section !== 'home') return;
+  if (categoryFilter && state.section === 'home') {
+    event.preventDefault();
+    event.stopPropagation();
+    selectHomeFeedCategory(categoryFilter.dataset.categorySource || state.homeFeed.active, categoryFilter.dataset.categoryLabel || '');
+    return;
+  }
+  const activityFilterButton = event.target.closest('[data-feed-activity-filter]');
+  if (!activityFilterButton || state.section !== 'home') return;
   event.preventDefault();
   event.stopPropagation();
-  selectHomeFeedCategory(categoryFilter.dataset.categorySource || state.homeFeed.active, categoryFilter.dataset.categoryLabel || '');
+  const preservedPosition = captureHomeFeedPosition();
+  state.homeFeed.activityFilter = ['read', 'like', 'dislike'].includes(activityFilterButton.dataset.feedActivityFilter) ? activityFilterButton.dataset.feedActivityFilter : 'read';
+  render();
+  restoreHomeFeedPosition(preservedPosition);
 });
 function homeCategorySourceItems(sourceId) {
   if (sourceId === 'ithome') {
@@ -6996,7 +7006,11 @@ function renderHomeFeedActivityFilters() {
   const options = [
     ['read', t('feedFootprintRead')], ['like', t('feedFootprintLike')], ['dislike', t('feedFootprintDislike')],
   ];
-  return '<div class="feed-activity-filters" role="group" aria-label="' + homeFeedFootprintName() + '">' + options.map(([id, label]) => '<button type="button" class="feed-activity-filter ' + (state.homeFeed.activityFilter === id ? 'active' : '') + '" data-feed-activity-filter="' + id + '" aria-pressed="' + (state.homeFeed.activityFilter === id) + '">' + escapeHtml(label) + '<span>' + counts[id] + '</span></button>').join('') + '</div>';
+  return '<div class="home-feed-category-tags home-footprint-category-tags" role="group" aria-label="' + homeFeedFootprintName() + '">' + options.map(([id, label]) => {
+    const active = state.homeFeed.activityFilter === id;
+    const hue = feedCategoryHue(label);
+    return '<button type="button" class="feed-item-category home-feed-category-tag has-category-hue' + (active ? ' is-active' : '') + '" style="--feed-category-hue:' + hue + '" data-feed-activity-filter="' + id + '" aria-pressed="' + active + '">' + escapeHtml(label) + '<span class="feed-activity-count">' + counts[id] + '</span></button>';
+  }).join('') + '</div>';
 }
 function renderRecentReading() {
   const dialog = $('#recentReadingDialog');
