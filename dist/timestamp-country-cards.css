@@ -1173,3 +1173,80 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
 #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-name {
   cursor: pointer !important;
 }
+
+
+/* Timestamp city cards use the theme canvas itself, rather than exposing the
+   gray panel surface behind transparent cards. Keep every country in the same
+   horizontal rail on mobile and desktop. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-list {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain !important;
+  scroll-snap-type: none !important;
+  touch-action: pan-x !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
+  display: grid !important;
+  flex: 0 0 280px !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  width: 280px !important;
+  min-width: 280px !important;
+  max-width: 280px !important;
+  height: 100% !important;
+  min-height: 190px !important;
+  overflow: hidden !important;
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-header-cell,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-cities,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-cell,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-card {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-cities {
+  display: block !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+    height: 100% !important;
+    min-height: 190px !important;
+    gap: 8px !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
+    flex-basis: min(320px, calc(100vw - 48px)) !important;
+    width: min(320px, calc(100vw - 48px)) !important;
+    min-width: min(320px, calc(100vw - 48px)) !important;
+    max-width: min(320px, calc(100vw - 48px)) !important;
+  }
+}
