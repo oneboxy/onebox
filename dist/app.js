@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1162';
+const APP_VERSION = '2.18.1163';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -10930,7 +10930,7 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
     if (rightIndex >= 0) return 1;
     return 0;
   });
-  const addCityIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const addCityIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><path d="M12 7v6m-3-3h6"/></svg>';
   const groups = countryGroupEntries.map(([countryKey, rows]) => {
     const country = rows[0]?.group || (english ? 'Other' : '其他');
     const collapsed = dev.timestampCollapsedCountries.includes(countryKey);
@@ -10952,7 +10952,7 @@ function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, opt
   const addForm = activeCountry
     ? '<div class="dev-timestamp-city-form-row"><strong>' + escapeHtml((english ? 'Add a city to ' : '添加城市到 ') + activeCountry.country) + '</strong><div class="dev-timestamp-city-form" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '"><input class="dev-plain-input dev-timestamp-city-name-input" type="text" maxlength="60" autocomplete="off" placeholder="' + escapeHtml(english ? 'City name' : '城市名称') + '"><input class="dev-plain-input dev-timestamp-city-zone-input" type="text" maxlength="100" list="dev-timestamp-timezones" autocomplete="off" placeholder="America/New_York" aria-label="' + escapeHtml(english ? 'IANA time zone' : 'IANA 时区') + '"><button type="button" class="secondary dev-action" data-dev-action="timestamp-city-add" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '">' + escapeHtml(english ? 'Add' : '添加') + '</button><button type="button" class="secondary dev-action" data-dev-action="timestamp-city-add-cancel" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '">' + escapeHtml(english ? 'Cancel' : '取消') + '</button></div></div>'
     : '';
-  const cityHeading = english ? 'Major city times' : '主要城市时间';
+  const cityHeading = english ? 'World Cities' : '世界城市';
   const addCityCountryKey = countryGroupEntries[0]?.[0] || 'China';
   const addCityButton = '<button type="button" class="dev-timestamp-add-city-button" data-dev-action="timestamp-city-add-open" data-dev-country-key="' + escapeHtml(addCityCountryKey) + '" aria-label="' + escapeHtml(english ? 'Add a city' : '添加城市') + '" title="' + escapeHtml(english ? 'Add a city' : '添加城市') + '">' + addCityIcon + '</button>';
   const timezoneOptions = ['America/New_York', 'America/Los_Angeles', 'America/Chicago', 'America/Denver', 'America/Vancouver', 'America/Toronto', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Ho_Chi_Minh', 'UTC'].map((zone) => '<option value="' + zone + '"></option>').join('');

@@ -1250,3 +1250,324 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
     max-width: min(320px, calc(100vw - 48px)) !important;
   }
 }
+
+
+/* World city mobile selector and theme-aware surfaces. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-world-result,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-section,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-list,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-switcher {
+  display: none !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain !important;
+  scroll-snap-type: x proximity !important;
+  touch-action: pan-x !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
+  display: grid !important;
+  flex: 0 0 280px !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  width: 280px !important;
+  min-width: 280px !important;
+  max-width: 280px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  scroll-snap-align: start !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card > .dev-timestamp-country-header-cell {
+  order: 0 !important;
+  grid-row: 1 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card > .dev-timestamp-country-cities {
+  order: 1 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card .dev-timestamp-city-cell,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card .dev-timestamp-city-card {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-add-city-button {
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-add-city-button svg {
+  width: 21px !important;
+  height: 21px !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-copy,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-delete {
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 4px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-copy:hover,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-delete:hover {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-section {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-section > h4 {
+    flex: 0 0 auto !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-list {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-switcher:not([hidden]) {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+    width: 100% !important;
+    margin: 0 0 8px !important;
+    padding: 0 0 4px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain !important;
+    touch-action: pan-x !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-switcher::-webkit-scrollbar {
+    display: none !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: max-content !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 4px 9px !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--muted) !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+    touch-action: manipulation !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select.is-active {
+    border-bottom-color: var(--ink) !important;
+    color: var(--ink) !important;
+    font-weight: 650 !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select-flag {
+    font-size: 16px !important;
+    line-height: 1 !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    scroll-snap-type: none !important;
+    touch-action: pan-y !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    grid-template-rows: auto auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    scroll-snap-align: none !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card.is-mobile-country-hidden {
+    display: none !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card > .dev-timestamp-country-header-cell {
+    display: flex !important;
+    order: 0 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-height: 38px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card > .dev-timestamp-country-cities {
+    display: block !important;
+    order: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-cell {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 2px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    gap: 5px 8px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 9px 0 !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-heading {
+    display: grid !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    grid-template-columns: max-content minmax(0, 1fr) !important;
+    align-items: baseline !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-name,
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-zone.is-inline {
+    min-width: 0 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-time {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions {
+    display: flex !important;
+    grid-column: 2 !important;
+    grid-row: 1 / span 2 !important;
+    align-self: center !important;
+    gap: 2px !important;
+  }
+}
+
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-world-result,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-country-list,
+html[data-theme="dark"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-city-section,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-world-result,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-country-list,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-city-section {
+  background: #000 !important;
+  background-color: #000 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-world-result,
+  html:not([data-theme="light"]) #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-country-list,
+  html:not([data-theme="light"]) #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-timestamp-city-section {
+    background: #000 !important;
+    background-color: #000 !important;
+  }
+}
+
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-copy:hover,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-copy:focus-visible,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-copy:active,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-delete:hover,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-delete:focus-visible,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-actions .dev-timestamp-city-delete:active {
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}

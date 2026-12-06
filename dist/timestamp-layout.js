@@ -494,7 +494,8 @@
       const cityRows = [...matrix.querySelectorAll('.dev-timestamp-city-row')];
       headers.forEach((header, countryIndex) => {
         const baseOrder = countryIndex * (cityRows.length + 1);
-        header.style.setProperty('--dev-mobile-order', String(baseOrder));
+        if (header.closest('.dev-timestamp-country-card')) header.style.removeProperty('--dev-mobile-order');
+        else header.style.setProperty('--dev-mobile-order', String(baseOrder));
         cityRows.forEach((row, rowIndex) => {
           const cell = row.querySelector('.dev-timestamp-city-cell[data-dev-country-key="' + CSS.escape(header.dataset.devCountryKey) + '"]');
           if (cell) cell.style.setProperty('--dev-mobile-order', String(baseOrder + rowIndex + 1));
