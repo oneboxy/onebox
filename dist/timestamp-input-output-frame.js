@@ -264,6 +264,8 @@
     const titleTimestamp = document.createElement('span');
     titleTimestamp.textContent = '时间戳';
     titleTimestamp.className = 'is-timestamp-title';
+    titleDate.style.setProperty('font-weight', '700', 'important');
+    titleTimestamp.style.setProperty('font-weight', '700', 'important');
     titleDate.className = 'is-datetime-title';
     const swapButton = document.createElement('button');
     swapButton.type = 'button';
