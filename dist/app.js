@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1165';
+const APP_VERSION = '2.18.1166';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -850,7 +850,7 @@ function validDeveloperTimeZone(value) {
 function normalizeDevTools(value) {
   const source = value && typeof value === 'object' ? value : {};
   const sourceRecords = source.records && typeof source.records === 'object' ? source.records : {};
-  const records = Object.fromEntries(DEV_TOOL_IDS.map((id) => [id, Array.isArray(sourceRecords[id]) ? sourceRecords[id].filter((item) => item && item.id).slice(0, 24) : []]));
+  const records = Object.fromEntries(DEV_TOOL_IDS.filter((id) => id !== 'timestamp').map((id) => [id, Array.isArray(sourceRecords[id]) ? sourceRecords[id].filter((item) => item && item.id).slice(0, 24) : []]));
   const countryKeys = new Set(DEV_TIMESTAMP_COUNTRIES.map((item) => item.key));
   const timestampCustomCities = (Array.isArray(source.timestampCustomCities) ? source.timestampCustomCities : []).map((item) => ({ id: String(item?.id || '').trim().slice(0, 80), countryKey: String(item?.countryKey || ''), name: String(item?.name || '').trim().slice(0, 60), timeZone: String(item?.timeZone || '').trim().slice(0, 100) })).filter((item) => /^[a-zA-Z0-9_-]{1,80}$/.test(item.id) && countryKeys.has(item.countryKey) && item.name && validDeveloperTimeZone(item.timeZone)).slice(0, 100);
   const timestampCityOrder = Object.fromEntries(DEV_TIMESTAMP_COUNTRIES.map((country) => [country.key, Array.isArray(source.timestampCityOrder?.[country.key]) ? [...new Set(source.timestampCityOrder[country.key].map((key) => String(key).slice(0, 120)))].slice(0, 120) : []]));
@@ -10032,6 +10032,7 @@ function weather() {
 function saveDevTools() { saveStored(STORAGE.devTools, state.devTools); }
 function devRecordText(value, limit = 50000) { return String(value || '').slice(0, limit); }
 function addDevRecord(kind, record) {
+  if (kind === 'timestamp') return;
   const list = Array.isArray(state.devTools.records[kind]) ? state.devTools.records[kind] : [];
   state.devTools.records[kind] = [{ id: uid(), at: Date.now(), ...record }, ...list].slice(0, 24);
   saveDevTools();
@@ -10290,22 +10291,22 @@ function devHistoryIcon() { return '<svg viewBox="0 0 24 24" aria-hidden="true">
 function devRecordPreview(kind, item) {
   if (kind === 'text-stats') return String(item.text || '').replace(/\s+/g, ' ').slice(0, 44);
   if (kind === 'json-compare') return String(item.left || '').replace(/\s+/g, ' ').slice(0, 44);
-  if (kind === 'timestamp') return String(item.output || '').split('\n')[0].slice(0, 44);
   return String(item.input || '').replace(/\s+/g, ' ').slice(0, 44);
 }
 function devRecordDetail(kind, item) {
   if (kind === 'text-stats') return String(item.text || '');
   if (kind === 'json-compare') return 'A:\n' + String(item.left || '') + '\n\nB:\n' + String(item.right || '');
-  if (kind === 'timestamp') return String(item.output || '');
   return '输入:\n' + String(item.input || '') + '\n\n输出:\n' + String(item.output || '');
 }
 function devHistoryToggle(kind) {
+  if (kind === 'timestamp') return '';
   const records = state.devTools.records[kind] || [];
   if (!records.length) return '';
   const open = state.devTools.historyOpen === true;
   return '<div class="dev-history-toggle-wrap"><button class="display-history-toggle dev-history-toggle" type="button" data-toggle-dev-history data-dev-history-kind="' + escapeHtml(kind) + '" aria-expanded="' + String(open) + '" aria-label="' + escapeHtml(t('devRecords')) + '" title="' + escapeHtml(t('devRecords')) + '">' + devHistoryIcon() + '</button><span class="dev-history-count">' + records.length + '</span></div>';
 }
 function devHistoryContent(kind) {
+  if (kind === 'timestamp') return '';
   const records = state.devTools.records[kind] || [];
   if (!records.length) return '';
   const deleteLabel = state.language === 'en' ? 'Delete record' : '删除记录';
@@ -10599,7 +10600,7 @@ function renderDeveloperTimestamp() {
   const outputActions = '';
   return '<div class="dev-workbench dev-timestamp"><div class="dev-timestamp-content">' +
     '<section class="dev-pane dev-timestamp-card"><div class="dev-pane-head dev-timestamp-input-head"><h3>' + escapeHtml(t('devInput')) + '</h3><div class="dev-pane-actions">' + inputActions + '</div></div><div class="dev-timestamp-input-grid">' + timestampInput + dateInput + '</div></section>' +
-    '<section class="dev-pane dev-output-pane dev-timestamp-output-card">' + devOutputPaneHead('timestamp', t('devOutput'), outputActions) + '<div class="dev-live-output" data-dev-live-output>' + renderDeveloperTimestampOverview() + '</div>' + devHistoryContent('timestamp') + '</section>' +
+    '<section class="dev-pane dev-output-pane dev-timestamp-output-card">' + devOutputPaneHead('timestamp', t('devOutput'), outputActions) + '<div class="dev-live-output" data-dev-live-output>' + renderDeveloperTimestampOverview() + '</div>' + '</section>' +
   '</div></div>';
 }
 let lastDeveloperCompareResult = null;
@@ -11488,11 +11489,6 @@ function runDeveloperAction(action, sourceEvent = null) {
   }
   else if (action === 'timestamp-save' || action === 'timestamp-convert') {
     syncDeveloperTimestampOutput();
-    if (dev.timestampOutput) {
-      const mode = String(dev.timestampDate || '').trim() ? 'date' : 'timestamp';
-      addDevRecord('timestamp', { mode, unit: dev.timestampUnit, value: dev.timestampValue, date: dev.timestampDate, output: devRecordText(dev.timestampOutput), status: dev.timestampStatus });
-      toast(state.language === 'en' ? 'Saved to history.' : '已保存到历史记录。');
-    } else toast(state.language === 'en' ? 'Enter a valid timestamp or date first.' : '请先输入有效的时间戳或日期。', 'error');
   }
   else if (action === 'timestamp-copy-value') { const key = sourceEvent?.target?.closest?.('[data-dev-value]')?.dataset?.devValue; const mode = sourceEvent?.target?.closest?.('[data-dev-mode]')?.dataset?.devMode || dev.timestampMode; const result = developerTimestampResult(mode); const row = result.rows?.find((item) => item.key === key) || (String(key || '').startsWith('city-') ? developerTimestampRows(developerTimestampCityDate(), mode).find((item) => item.key === key) : null); if (row) navigator.clipboard?.writeText(row.value).then(() => toast(t('copied'))).catch(() => toast(state.language === 'en' ? 'Clipboard access was denied' : '浏览器不允许访问剪贴板，请手动复制', 'error')); }
   const timestampPage = dev.active === 'timestamp' ? workspace.querySelector('.dev-tools-page') : null;
