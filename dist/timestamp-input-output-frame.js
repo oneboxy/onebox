@@ -297,12 +297,12 @@
 
     const fields = document.createElement('div');
     fields.className = 'dev-timestamp-bidirectional-fields';
-    fields.style.setProperty('display', 'grid', 'important');
-    fields.style.setProperty('grid-template-columns', 'minmax(0, 1.2fr) minmax(0, .8fr)');
+    fields.style.setProperty('display', 'flex', 'important');
     fields.style.setProperty('width', '100%', 'important');
     fields.style.setProperty('max-width', '100%');
     fields.style.setProperty('min-width', '0', 'important');
     fields.style.setProperty('box-sizing', 'border-box', 'important');
+    fields.style.setProperty('gap', '6px', 'important');
     const dateField = document.createElement('div');
     dateField.className = 'dev-timestamp-bidirectional-field is-datetime';
     const timestampField = document.createElement('div');
@@ -312,6 +312,10 @@
       field.style.setProperty('max-width', '100%', 'important');
       field.style.setProperty('min-width', '0', 'important');
       field.style.setProperty('box-sizing', 'border-box', 'important');
+      const isDateField = field === dateField;
+      const basis = isDateField ? 'calc(60% - 3.6px)' : 'calc(40% - 2.4px)';
+      field.style.setProperty('flex', '0 0 ' + basis, 'important');
+      field.style.setProperty('order', isDateField ? '1' : '2', 'important');
     });
     const dateLabel = document.createElement('span');
     dateLabel.className = 'dev-timestamp-bidirectional-label';
@@ -323,9 +327,8 @@
     timestampField.append(timestampLabel, timestampRow);
     swapButton.addEventListener('click', () => {
       const reversed = fields.classList.toggle('is-reversed');
-      fields.style.setProperty('grid-template-columns', reversed
-        ? 'minmax(0, .8fr) minmax(0, 1.2fr)'
-        : 'minmax(0, 1.1fr) minmax(0, .9fr)');
+      dateField.style.setProperty('order', reversed ? '2' : '1', 'important');
+      timestampField.style.setProperty('order', reversed ? '1' : '2', 'important');
       swapButton.setAttribute('aria-pressed', String(reversed));
     });
     fields.append(dateField, timestampField);
