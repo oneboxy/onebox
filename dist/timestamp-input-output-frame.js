@@ -24,7 +24,15 @@
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{grid-column:2!important;grid-row:1!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:1!important}' +
       '@media(min-width:761px){' +
-      scope + ' .dev-timestamp-bidirectional-fields{max-width:960px!important}' +
+      scope + ' .dev-timestamp-bidirectional{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:max-content auto!important;align-items:start!important;column-gap:28px!important;row-gap:10px!important;width:100%!important}' +
+      scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important;justify-content:flex-start!important}' +
+      scope + ' .dev-timestamp-now-control{margin-left:12px!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;max-width:100%!important;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important}' +
+      scope + ' .dev-timestamp-inline-output{grid-column:2!important;grid-row:1 / span 2!important;min-width:0!important;width:100%!important;align-self:start!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{position:relative!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-clear{position:absolute!important;top:50%!important;right:4px!important;transform:translateY(-50%)!important;display:grid!important;place-items:center!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-field-icon.is-clear{position:absolute!important;top:50%!important;right:4px!important;transform:translateY(-50%)!important;display:grid!important;place-items:center!important}' +
       '}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell{position:relative!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-picker{position:absolute!important;top:50%!important;left:6px!important;right:auto!important;width:20px!important;transform:translateY(-50%)!important}' +
