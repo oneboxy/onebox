@@ -27,7 +27,11 @@
       scope + ' .dev-timestamp-bidirectional{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:max-content auto!important;align-items:start!important;column-gap:28px!important;row-gap:10px!important;width:100%!important}' +
       scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important;justify-content:flex-start!important}' +
       scope + ' .dev-timestamp-now-control{margin-left:12px!important}' +
-      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;max-width:100%!important;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;max-width:420px!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime{grid-column:1!important;grid-row:1!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:2!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{grid-column:1!important;grid-row:2!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:1!important}' +
       scope + ' .dev-timestamp-inline-output{grid-column:2!important;grid-row:1 / span 2!important;min-width:0!important;width:100%!important;align-self:start!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{position:relative!important}' +
@@ -276,9 +280,9 @@
     const fields = document.createElement('div');
     fields.className = 'dev-timestamp-bidirectional-fields';
     fields.style.setProperty('display', 'grid', 'important');
-    fields.style.setProperty('grid-template-columns', 'minmax(0, 1.1fr) minmax(0, .9fr)', 'important');
+    fields.style.setProperty('grid-template-columns', 'minmax(0, 1.1fr) minmax(0, .9fr)');
     fields.style.setProperty('width', '100%', 'important');
-    fields.style.setProperty('max-width', '100%', 'important');
+    fields.style.setProperty('max-width', '100%');
     fields.style.setProperty('min-width', '0', 'important');
     fields.style.setProperty('box-sizing', 'border-box', 'important');
     const dateField = document.createElement('div');
@@ -303,7 +307,7 @@
       const reversed = fields.classList.toggle('is-reversed');
       fields.style.setProperty('grid-template-columns', reversed
         ? 'minmax(0, .9fr) minmax(0, 1.1fr)'
-        : 'minmax(0, 1.1fr) minmax(0, .9fr)', 'important');
+        : 'minmax(0, 1.1fr) minmax(0, .9fr)');
       swapButton.setAttribute('aria-pressed', String(reversed));
     });
     fields.append(dateField, timestampField);
