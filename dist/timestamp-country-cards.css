@@ -1571,3 +1571,35 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
   box-shadow: none !important;
   transform: none !important;
 }
+
+
+/* Keep city controls inside their own gesture and make city region inherit the page surface. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-world-result,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-section,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-list,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-switcher,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-header-cell,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-cities {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-switcher,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+  max-width: 100% !important;
+  overscroll-behavior-x: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-add-city-button {
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 2px !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-add-city-button svg {
+  width: 14px !important;
+  height: 14px !important;
+}
