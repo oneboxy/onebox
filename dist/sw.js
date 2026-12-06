@@ -1,12 +1,12 @@
 // Keep the startup placeholder visible while offering retry after a stall.
-const CACHE = 'onebox-v1410';
+const CACHE = 'onebox-v1411';
 const APP_SHELL = [
   './',
   'index.html',
   'ticket-wallet-layout.js?v=2.18.768',
   'dev-json-editor.js?v=2.18.761',
   'style.css?v=2.18.958',
-  'app.js?v=2.18.1167',
+  'app.js?v=2.18.1168',
   'track-module.js?v=1.0.23',
   'track-module.css?v=1.0.20',
   'page-surface-flat.css?v=1.0.241',
@@ -30,7 +30,7 @@ const APP_SHELL = [
   'vendor/reader-formats/mobi.mjs?v=2.18.780',
   'vendor/reader-formats/fb2.mjs?v=2.18.780',
   'vendor/reader-formats/fflate.mjs?v=2.18.780',
-  'timestamp-layout.js?v=2.18.881',
+  'timestamp-layout.js?v=2.18.882',
   'timestamp-city-compact.js?v=2.18.821',
   'converter-clean.css?v=2.18.894',
   'dev-mode-picker.css?v=1.0.1',
@@ -39,7 +39,7 @@ const APP_SHELL = [
   'select-focus-clean.css?v=2.18.829',
   'navigation-icon-refinement.css?v=2.18.2',
     'timestamp-input-output-frame.js?v=2.18.906',
-  'timestamp-city-row.js?v=2.18.7',
+  'timestamp-city-row.js?v=2.18.8',
   'timestamp-city-auto-height.js?v=2.18.819',
   'timestamp-date-time-control.js?v=2.18.881',
   'timestamp-layout-restore.css?v=2.18.816',

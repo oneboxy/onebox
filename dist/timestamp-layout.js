@@ -9,7 +9,7 @@
     try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...values])); } catch {}
   };
   const addStyle = () => {
-    if (document.getElementById('timestamp-layout-refinements')) return;
+    if (document.getElementById('timestamp-layout-refinements-v4')) return;
     const style = document.createElement('style');
     style.id = 'timestamp-layout-refinements';
     style.textContent = `

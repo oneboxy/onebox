@@ -10875,7 +10875,7 @@ function renderDeveloperTimestampOverview() {
   const cityMode = dev.timestampMode === 'timestamp' ? 'timestamp' : 'date';
   const cityResult = renderDeveloperTimestampResult(cityMode, { showStandard: false, showCities: true, dateOverride: developerTimestampCityDate() });
   return '<div class="dev-timestamp-overview-results">' +
-    '<section class="dev-timestamp-result-block"><h4>' + (english ? 'Time conversion' : '时间转换结果') + '</h4>' + standardResult + '</section>' +
+    '<section class="dev-timestamp-result-block">' + standardResult + '</section>' +
   '</div>' + (cityResult ? '<div class="dev-timestamp-world-result">' + cityResult + '</div>' : '');
 }
 function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, options = {}) {

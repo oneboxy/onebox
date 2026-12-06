@@ -3,6 +3,62 @@
   let selectedCountryKey = '';
   let mobileCountryPickerInitialized = false;
 
+  const applyDesktopTimestampLayout = (content, page) => {
+    if (!window.matchMedia('(min-width: 761px)').matches) return;
+    const set = (node, props) => {
+      if (!node) return;
+      Object.entries(props).forEach(([key, value]) => node.style.setProperty(key, value, 'important'));
+    };
+    const workbench = content.closest('.dev-workbench.dev-timestamp');
+    const output = content.querySelector('.dev-timestamp-output-card');
+    const live = output?.querySelector('.dev-live-output');
+    const overview = live?.querySelector('.dev-timestamp-overview-results');
+    const resultBlock = overview?.querySelector('.dev-timestamp-result-block');
+    const world = content.querySelector('.dev-timestamp-world-result');
+    const section = world?.querySelector('.dev-timestamp-city-section');
+    const list = section?.querySelector('.dev-timestamp-country-list');
+    const matrix = list?.querySelector('.dev-timestamp-country-matrix');
+
+    set(page, { 'max-height': 'none', 'overflow-y': 'auto', 'overflow-x': 'hidden' });
+    set(page?.querySelector('.dev-tools-body'), { display: 'block', flex: 'none', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+    set(page?.querySelector('.dev-current-tool'), { display: 'block', flex: 'none', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+    set(workbench, { display: 'block', flex: 'none', width: '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+    set(content, { display: 'grid', 'grid-template-columns': 'minmax(0, 1fr)', 'grid-template-rows': 'max-content max-content', 'grid-auto-rows': 'max-content', 'align-content': 'start', 'align-items': 'start', flex: 'none', width: '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+    set(output, { display: 'block', flex: 'none', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '0', padding: '0', overflow: 'visible' });
+    set(live, { display: 'block', flex: 'none', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+    set(overview, { display: 'block', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '0', padding: '0', overflow: 'visible' });
+    set(resultBlock, { display: 'block', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '0', padding: '0', border: '0', background: 'transparent', overflow: 'visible' });
+    set(world, { display: 'block', 'grid-column': '1 / -1', flex: 'none', width: 'min(100%, 1200px)', 'max-width': '1200px', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '10px auto 0', padding: '0', overflow: 'visible' });
+    set(world?.querySelector('.dev-timestamp-results'), { display: 'block', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+    set(section, { display: 'block', width: '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '0', overflow: 'visible' });
+    set(list, { display: 'block', width: '100%', 'max-width': '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+    const title = section?.querySelector(':scope > h4');
+    set(title, { display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', gap: '12px', width: '100%', 'box-sizing': 'border-box', padding: '0 10px 7px 4px', margin: '0 0 10px' });
+    set(title?.querySelector('.dev-timestamp-add-city-button'), { display: 'inline-grid', 'place-items': 'center', flex: '0 0 36px', width: '36px', 'min-width': '36px', height: '36px', 'min-height': '36px', margin: '0' });
+    set(matrix, { display: 'grid', 'grid-template-columns': 'repeat(2, minmax(0, 1fr))', 'grid-auto-rows': 'max-content', 'align-items': 'start', 'align-content': 'start', gap: '14px', width: '100%', 'max-width': '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '0', padding: '0 10px 0 4px', 'box-sizing': 'border-box', overflow: 'visible' });
+    matrix?.querySelectorAll(':scope > .dev-timestamp-country-card').forEach((card) => {
+      set(card, { display: 'block', flex: 'none', width: 'auto', 'min-width': '0', 'max-width': 'none', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+      const header = card.querySelector('.dev-timestamp-country-header-cell');
+      set(header, { display: 'flex', 'align-items': 'center', 'justify-content': 'flex-start', gap: '8px', width: '100%', height: 'auto', 'min-height': '44px', margin: '0', 'box-sizing': 'border-box' });
+      set(header?.querySelector('.dev-timestamp-country-flag-button'), { display: 'inline-grid', 'place-items': 'center', 'align-self': 'center', flex: '0 0 30px', width: '30px', 'min-width': '30px', height: '30px', 'min-height': '30px', margin: '0' });
+      set(header?.querySelector('.dev-timestamp-country-name'), { display: 'block', 'align-self': 'center', margin: '0', 'line-height': '1.2' });
+      const cities = card.querySelector('.dev-timestamp-country-cities');
+      set(cities, { display: 'block', width: '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+      card.querySelectorAll('.dev-timestamp-city-cell').forEach((cell) => {
+        set(cell, { display: 'block', width: '100%', height: 'auto', 'min-width': '0', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+        const city = cell.querySelector('.dev-timestamp-city-card');
+        set(city, { display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) max-content 44px', 'grid-template-rows': 'auto', 'align-items': 'center', gap: '10px', width: '100%', 'min-width': '0', height: 'auto', 'min-height': '60px', padding: '8px 6px', 'box-sizing': 'border-box', overflow: 'visible' });
+        set(city?.querySelector('.dev-timestamp-city-heading'), { display: 'flex', 'grid-column': '1', 'grid-row': '1', 'flex-direction': 'column', 'align-items': 'flex-start', gap: '3px', 'min-width': '0', overflow: 'visible', 'white-space': 'normal' });
+        set(city?.querySelector('.dev-timestamp-city-name'), { display: 'block', 'max-width': '100%', overflow: 'visible', 'text-overflow': 'clip', 'white-space': 'normal', 'overflow-wrap': 'anywhere' });
+        set(city?.querySelector('.dev-timestamp-city-zone'), { display: 'block', 'max-width': '100%', overflow: 'visible', 'text-overflow': 'clip', 'white-space': 'normal', 'overflow-wrap': 'anywhere', 'font-size': '10px', 'line-height': '1.35' });
+        set(city?.querySelector('.dev-timestamp-city-time'), { display: 'block', 'grid-column': '2', 'grid-row': '1', 'justify-self': 'end', 'max-width': 'none', overflow: 'visible', 'text-overflow': 'clip', 'white-space': 'nowrap', 'font-size': '13px', 'line-height': '1.35' });
+        const actions = city?.querySelector('.dev-timestamp-city-actions');
+        set(actions, { display: 'flex', 'grid-column': '3', 'grid-row': '1', 'align-items': 'center', 'justify-content': 'flex-end', gap: '4px', width: '42px', 'min-width': '42px', height: 'auto' });
+        actions?.querySelectorAll('.dev-timestamp-city-copy, .dev-timestamp-city-delete').forEach((button) => set(button, { position: 'static', inset: 'auto', flex: '0 0 18px', width: '18px', 'min-width': '18px', height: '18px', 'min-height': '18px', padding: '1px', border: '0', 'border-radius': '0', background: 'transparent', 'box-shadow': 'none' }));
+      });
+    });
+  };
+
   const syncMobileCountryPicker = (list, matrix) => {
     const cards = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card[data-dev-country-card]')];
     if (!cards.length) return;
@@ -91,6 +147,7 @@
 
     const list = content.querySelector('.dev-timestamp-country-list');
     const matrix = list?.querySelector('.dev-timestamp-country-matrix');
+    applyDesktopTimestampLayout(content, page);
     if (list && matrix) {
       syncMobileCountryPicker(list, matrix);
       bindCountrySwipe(matrix);
