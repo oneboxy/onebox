@@ -259,6 +259,8 @@
     module.className = 'dev-timestamp-bidirectional';
     const title = document.createElement('h3');
     title.className = 'dev-timestamp-bidirectional-title';
+    title.style.setProperty('color', 'var(--ink)', 'important');
+    swapButton.style.setProperty('color', 'var(--ink)', 'important');
     const titleDate = document.createElement('span');
     titleDate.textContent = '时间';
     const titleTimestamp = document.createElement('span');
