@@ -35,11 +35,11 @@
     const title = section?.querySelector(':scope > h4');
     set(title, { display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', gap: '12px', width: '100%', 'box-sizing': 'border-box', padding: '0 10px 7px 4px', margin: '0 0 10px' });
     set(title?.querySelector('.dev-timestamp-add-city-button'), { display: 'inline-grid', 'place-items': 'center', flex: '0 0 36px', width: '36px', 'min-width': '36px', height: '36px', 'min-height': '36px', margin: '0' });
-    set(matrix, { display: 'grid', 'grid-template-columns': 'repeat(3, minmax(0, 1fr))', 'grid-auto-rows': 'max-content', 'align-items': 'start', 'align-content': 'start', 'column-gap': '12px', 'row-gap': '8px', width: '100%', 'max-width': '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '0', padding: '0 10px 0 4px', 'box-sizing': 'border-box', overflow: 'visible' });
+    set(matrix, { display: 'grid', 'grid-template-columns': 'repeat(3, minmax(0, 1fr))', 'grid-auto-rows': 'max-content', 'align-items': 'start', 'align-content': 'start', 'column-gap': '12px', 'row-gap': '4px', width: '100%', 'max-width': '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', margin: '0', padding: '0 10px 0 4px', 'box-sizing': 'border-box', overflow: 'visible' });
     matrix?.querySelectorAll(':scope > .dev-timestamp-country-card').forEach((card) => {
       set(card, { display: 'block', flex: 'none', width: 'auto', 'min-width': '0', 'max-width': 'none', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
       const header = card.querySelector('.dev-timestamp-country-header-cell');
-      set(header, { display: 'flex', 'align-items': 'center', 'justify-content': 'flex-start', gap: '8px', width: '100%', height: 'auto', 'min-height': '44px', margin: '0', 'box-sizing': 'border-box' });
+      set(header, { display: 'flex', 'align-items': 'center', 'justify-content': 'flex-start', gap: '8px', width: '100%', height: 'auto', 'min-height': '40px', margin: '0', 'box-sizing': 'border-box' });
       set(header?.querySelector('.dev-timestamp-country-flag-button'), { display: 'inline-grid', 'place-items': 'center', 'align-self': 'center', flex: '0 0 30px', width: '30px', 'min-width': '30px', height: '30px', 'min-height': '30px', margin: '0' });
       set(header?.querySelector('.dev-timestamp-country-name'), { display: 'block', 'align-self': 'center', margin: '0', 'line-height': '1.2' });
       const cities = card.querySelector('.dev-timestamp-country-cities');
@@ -47,7 +47,7 @@
       card.querySelectorAll('.dev-timestamp-city-cell').forEach((cell) => {
         set(cell, { display: 'block', width: '100%', height: 'auto', 'min-width': '0', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
         const city = cell.querySelector('.dev-timestamp-city-card');
-        set(city, { display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) max-content 44px', 'grid-template-rows': 'auto', 'align-items': 'center', gap: '6px', width: '100%', 'min-width': '0', height: 'auto', 'min-height': '54px', padding: '8px 6px', 'box-sizing': 'border-box', overflow: 'visible' });
+        set(city, { display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) max-content 44px', 'grid-template-rows': 'auto', 'align-items': 'center', gap: '6px', width: '100%', 'min-width': '0', height: 'auto', 'min-height': '48px', padding: '4px 6px', 'box-sizing': 'border-box', overflow: 'visible' });
         set(city?.querySelector('.dev-timestamp-city-heading'), { display: 'flex', 'grid-column': '1', 'grid-row': '1', 'flex-direction': 'column', 'align-items': 'flex-start', gap: '3px', 'min-width': '0', overflow: 'visible', 'white-space': 'normal' });
         set(city?.querySelector('.dev-timestamp-city-name'), { display: 'block', 'max-width': '100%', overflow: 'visible', 'text-overflow': 'clip', 'white-space': 'normal', 'overflow-wrap': 'anywhere' });
         set(city?.querySelector('.dev-timestamp-city-zone'), { display: 'block', 'max-width': '100%', overflow: 'visible', 'text-overflow': 'clip', 'white-space': 'normal', 'overflow-wrap': 'anywhere', 'font-size': '10px', 'line-height': '1.35' });
