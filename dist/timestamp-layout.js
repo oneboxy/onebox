@@ -288,9 +288,9 @@
           min-width: 36px !important; height: 36px !important; min-height: 36px !important; margin: 0 !important;
         }
         #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-country-matrix {
-          display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
           grid-auto-rows: max-content !important; align-items: start !important; align-content: start !important;
-          gap: 14px !important; width: 100% !important; max-width: 100% !important; height: auto !important;
+          column-gap: 12px !important; row-gap: 8px !important; width: 100% !important; max-width: 100% !important; height: auto !important;
           min-height: 0 !important; max-height: none !important; margin: 0 !important;
           padding: 0 10px 0 4px !important; box-sizing: border-box !important; overflow: visible !important;
         }
