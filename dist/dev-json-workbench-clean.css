@@ -220,3 +220,17 @@
   display: grid !important;
   grid-template-columns: var(--dev-line-number-width, calc(1ch + 5px)) minmax(0, 1fr) !important;
 }
+
+
+/* Remove inherited gray fill from the entire JSON comparison surface. */
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare > .dev-compare-grid,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare > .dev-compare-grid > .dev-pane,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-input-wrap,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-highlight,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-line-numbers,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-input {
+  background: transparent !important;
+  background-color: transparent !important;
+}
