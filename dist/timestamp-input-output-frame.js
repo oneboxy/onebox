@@ -16,7 +16,7 @@
       scope + ' .dev-timestamp-bidirectional-title>.dev-timestamp-bidirectional-swap{order:2!important}' +
       scope + ' .dev-timestamp-bidirectional-title>.is-timestamp-title{order:3!important}' +
       scope + ' .dev-timestamp-bidirectional-title>.dev-timestamp-now-icon{order:4!important}' +
-      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;grid-auto-flow:row!important;align-items:start!important;gap:6px!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto!important;grid-auto-flow:row!important;align-items:start!important;gap:6px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime{grid-column:1!important;grid-row:1!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp{grid-column:2!important;grid-row:1!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{grid-column:2!important;grid-row:1!important}' +
@@ -26,7 +26,7 @@
       scope + ' .dev-timestamp-bidirectional{display:grid!important;gap:8px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-bidirectional-title{display:flex!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;width:max-content!important;max-width:100%!important;margin:0!important;font-size:14px!important;line-height:1.3!important}' +
       scope + ' .dev-timestamp-bidirectional-title .dev-timestamp-bidirectional-swap{display:grid!important;flex:0 0 24px!important;place-items:center!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;padding:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:17px!important}' +
-      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto!important;grid-auto-flow:row!important;justify-content:stretch!important;align-items:start!important;gap:6px!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto!important;grid-auto-flow:row!important;justify-content:stretch!important;align-items:start!important;gap:6px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-bidirectional-field{display:flex!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;flex-direction:column!important;gap:0!important}' +
       scope + ' .dev-timestamp-bidirectional-label{display:none!important}' +
       scope + ' .dev-timestamp-bidirectional-field>.dev-timestamp-input-row{display:block!important;width:100%!important;min-width:0!important;margin:0!important}' +
@@ -236,10 +236,22 @@
 
     const fields = document.createElement('div');
     fields.className = 'dev-timestamp-bidirectional-fields';
+    fields.style.setProperty('display', 'grid', 'important');
+    fields.style.setProperty('grid-template-columns', 'repeat(2, minmax(0, 1fr))', 'important');
+    fields.style.setProperty('width', '100%', 'important');
+    fields.style.setProperty('max-width', '100%', 'important');
+    fields.style.setProperty('min-width', '0', 'important');
+    fields.style.setProperty('box-sizing', 'border-box', 'important');
     const dateField = document.createElement('div');
     dateField.className = 'dev-timestamp-bidirectional-field is-datetime';
     const timestampField = document.createElement('div');
     timestampField.className = 'dev-timestamp-bidirectional-field is-timestamp';
+    [dateField, timestampField].forEach((field) => {
+      field.style.setProperty('width', '100%', 'important');
+      field.style.setProperty('max-width', '100%', 'important');
+      field.style.setProperty('min-width', '0', 'important');
+      field.style.setProperty('box-sizing', 'border-box', 'important');
+    });
     const dateLabel = document.createElement('span');
     dateLabel.className = 'dev-timestamp-bidirectional-label';
     dateLabel.textContent = '时间';
