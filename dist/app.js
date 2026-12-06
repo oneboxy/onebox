@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1164';
+const APP_VERSION = '2.18.1165';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -876,7 +876,8 @@ function normalizeDevTools(value) {
     timestampSplit: DeveloperJsonEditor.clampSetting(source.timestampSplit, 25, 75, 50),
     formatOutputFullscreen: false,
     compareFullscreen: false,
-    historyOpen: source.historyOpen === true,
+    // Keep dialog visibility transient so old sessions cannot reopen it on page entry.
+    historyOpen: false,
     compareLeft: String(source.compareLeft || ''), compareRight: String(source.compareRight || ''), compareOutput: String(source.compareOutput || ''), compareStatus: String(source.compareStatus || ''),
     textInput: String(source.textInput || ''), textOutput: source.textOutput && typeof source.textOutput === 'object' ? source.textOutput : null,
     timestampMode: source.timestampMode === 'date' ? 'date' : 'timestamp', timestampUnit: ['s', 'ms', 'auto'].includes(source.timestampUnit) ? source.timestampUnit : 's', timestampValue: String(source.timestampValue || ''), timestampDate: String(source.timestampDate || ''), timestampOutput: String(source.timestampOutput || ''), timestampStatus: String(source.timestampStatus || ''), timestampLive: false, timestampCustomCities, timestampCityOrder, timestampExpandedCountries, timestampCollapsedCountries, timestampCountryOrder, timestampAddCityCountry: '',
