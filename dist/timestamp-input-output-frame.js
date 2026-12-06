@@ -10,7 +10,8 @@
       scope + ' .dev-timestamp-input-output-frame{display:block;width:100%;min-width:0;box-sizing:border-box;padding:0;border:0;background:transparent;box-shadow:none}' +
       scope + ' .dev-timestamp-title-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-title-row>.dev-timestamp-bidirectional-title{display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;flex:0 1 auto!important;width:max-content!important;max-width:calc(100% - 30px)!important;box-sizing:border-box!important;margin:0!important}' +
-      scope + ' .dev-timestamp-now-icon{appearance:none!important;display:grid!important;place-items:center!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important;margin:0 0 0 auto!important;padding:2px!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;cursor:pointer!important}' +
+      scope + ' .dev-timestamp-now-control{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:4px!important;margin-left:auto!important;white-space:nowrap!important;color:var(--muted)!important;font-size:13px!important;line-height:1.2!important}' +
+      scope + ' .dev-timestamp-now-icon{appearance:none!important;display:grid!important;place-items:center!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important;margin:0!important;padding:2px!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;cursor:pointer!important}' +
       scope + ' .dev-timestamp-now-icon:hover{background:transparent!important;color:var(--muted)!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-now-icon.is-selected{border-radius:50%!important;background:var(--panel)!important;color:var(--ink)!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-now-icon svg{display:block!important;width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}' +
@@ -26,6 +27,7 @@
       scope + ' .dev-timestamp-card[data-unified-layout="true"]{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-bidirectional{display:grid!important;gap:8px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-title-row>.dev-timestamp-bidirectional-title{font-size:14px!important;line-height:1.3!important}' +
+      scope + ' .dev-timestamp-now-control{font-size:14px!important;line-height:1.3!important}' +
       scope + ' .dev-timestamp-bidirectional-title .dev-timestamp-bidirectional-swap{display:grid!important;flex:0 0 24px!important;place-items:center!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;padding:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:17px!important}' +
       scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important;grid-template-rows:auto!important;grid-auto-flow:row!important;justify-content:stretch!important;align-items:start!important;gap:6px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-bidirectional-field{display:flex!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;flex-direction:column!important;gap:0!important}' +
@@ -121,6 +123,7 @@
 
     const inputHead = input.querySelector('.dev-timestamp-input-head');
     let nowButton = null;
+    let nowLabelNode = null;
     if (inputHead) {
       const buttons = Array.from(inputHead.querySelectorAll('button'));
       nowButton = buttons.find((button) => /当前时间|现在|now|current/i.test((button.textContent || '').trim()));
@@ -150,6 +153,9 @@
         nowButton.setAttribute('aria-label', nowLabel);
         nowButton.title = nowLabel;
         nowButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25"/><path d="M12 7.25v4.9l3.35 1.95"/></svg>';
+        nowLabelNode = document.createElement('span');
+        nowLabelNode.className = 'dev-timestamp-now-label';
+        nowLabelNode.textContent = nowLabel;
       }
 
       let timer = 0;
@@ -236,7 +242,13 @@
     const titleRow = document.createElement('div');
     titleRow.className = 'dev-timestamp-title-row';
     titleRow.appendChild(title);
-    if (nowButton) titleRow.appendChild(nowButton);
+    if (nowButton) {
+      const nowControl = document.createElement('div');
+      nowControl.className = 'dev-timestamp-now-control';
+      if (nowLabelNode) nowControl.appendChild(nowLabelNode);
+      nowControl.appendChild(nowButton);
+      titleRow.appendChild(nowControl);
+    }
     module.appendChild(titleRow);
 
     const fields = document.createElement('div');
