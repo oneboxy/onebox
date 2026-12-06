@@ -38,7 +38,7 @@
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card:last-child{grid-column:1 / -1!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{position:relative!important;display:block!important;width:100%!important;height:44px!important;min-height:44px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{width:100%!important;height:44px!important;min-height:44px!important;display:flex!important;align-items:center!important;font-size:14px!important;padding-left:34px!important;border-radius:10px!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger svg{left:8px!important;right:auto!important;width:18px!important;height:18px!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger svg{position:absolute!important;left:6px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;width:18px!important;height:18px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-trigger svg{width:20px!important;height:20px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-value{font-size:14px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-clear{position:absolute!important;top:50%!important;right:4px!important;transform:translateY(-50%)!important;display:grid!important;place-items:center!important}' +
