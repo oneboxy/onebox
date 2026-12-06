@@ -15,6 +15,7 @@
       scope + ' .dev-timestamp-now-icon:hover{background:transparent!important;color:var(--muted)!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-now-icon.is-selected{border-radius:50%!important;background:var(--panel)!important;color:var(--ink)!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-now-icon svg{display:block!important;width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}' +
+      scope + ' .dev-timestamp-title-row>.dev-timestamp-bidirectional-title>.is-datetime-title, .dev-timestamp-title-row>.dev-timestamp-bidirectional-title>.is-timestamp-title{font-weight:700!important}' +
       scope + ' .dev-timestamp-bidirectional-title>.is-datetime-title{order:1!important}' +
       scope + ' .dev-timestamp-bidirectional-title>.dev-timestamp-bidirectional-swap{order:2!important}' +
       scope + ' .dev-timestamp-bidirectional-title>.is-timestamp-title{order:3!important}' +
