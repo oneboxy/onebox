@@ -239,6 +239,110 @@
           flex-basis: 22px; width: 22px !important; min-width: 22px; height: 22px !important; min-height: 22px !important;
         }
       }
+
+      /* Desktop timestamp page: remove viewport-sized spacing and keep city actions inline. */
+      @media (min-width: 761px) {
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-tools-body,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-current-tool,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-workbench.dev-timestamp {
+          display: block !important; flex: none !important; height: auto !important;
+          min-height: 0 !important; max-height: none !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-content {
+          display: grid !important; grid-template-columns: minmax(0, 1fr) !important;
+          grid-template-rows: max-content max-content !important; grid-auto-rows: max-content !important;
+          align-content: start !important; align-items: start !important; flex: none !important;
+          height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-output-card,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-output-card > .dev-live-output,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-overview-results,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-result-block {
+          display: block !important; flex: none !important; height: auto !important; min-height: 0 !important;
+          max-height: none !important; overflow: visible !important; align-content: start !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-world-result,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-world-result .dev-timestamp-results,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-section,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-country-list {
+          display: block !important; flex: none !important; width: min(100%, 1200px) !important;
+          height: auto !important; min-height: 0 !important; max-height: none !important;
+          margin: 0 auto !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-world-result {
+          grid-column: 1 / -1 !important; padding: 0 !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-bidirectional .dev-timestamp-standard-grid {
+          display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          grid-auto-rows: max-content !important; align-content: start !important; height: auto !important;
+          min-height: 0 !important; max-height: none !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-section > h4 {
+          display: flex !important; align-items: center !important; justify-content: space-between !important;
+          gap: 12px !important; width: 100% !important; box-sizing: border-box !important;
+          padding: 0 10px 7px 4px !important; margin: 0 0 10px !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-add-city-button {
+          display: inline-grid !important; flex: 0 0 36px !important; width: 36px !important;
+          min-width: 36px !important; height: 36px !important; min-height: 36px !important; margin: 0 !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-country-matrix {
+          display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          grid-auto-rows: max-content !important; align-items: start !important; align-content: start !important;
+          gap: 14px !important; width: 100% !important; max-width: 100% !important; height: auto !important;
+          min-height: 0 !important; max-height: none !important; margin: 0 !important;
+          padding: 0 10px 0 4px !important; box-sizing: border-box !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-country-card {
+          display: block !important; flex: none !important; width: auto !important; min-width: 0 !important;
+          max-width: none !important; height: auto !important; min-height: 0 !important;
+          max-height: none !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-country-header-cell,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-country-cities,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-cell {
+          display: block !important; width: 100% !important; height: auto !important; min-width: 0 !important;
+          min-height: 0 !important; max-height: none !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-card {
+          display: grid !important; grid-template-columns: minmax(0, 1fr) max-content 42px !important;
+          grid-template-rows: auto !important; align-items: center !important; gap: 10px !important;
+          min-width: 0 !important; width: 100% !important; height: auto !important; min-height: 60px !important;
+          padding: 8px 6px !important; box-sizing: border-box !important; overflow: visible !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-heading {
+          display: flex !important; grid-column: 1 !important; grid-row: 1 !important;
+          flex-direction: column !important; align-items: flex-start !important; gap: 3px !important;
+          min-width: 0 !important; overflow: visible !important; white-space: normal !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-name,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-zone,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-zone.is-inline {
+          display: block !important; max-width: 100% !important; overflow: visible !important;
+          text-overflow: clip !important; white-space: normal !important; overflow-wrap: anywhere !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-zone,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-zone code {
+          font-size: 10px !important; line-height: 1.35 !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-time {
+          display: block !important; grid-column: 2 !important; grid-row: 1 !important; justify-self: end !important;
+          max-width: none !important; overflow: visible !important; text-overflow: clip !important;
+          white-space: nowrap !important; font-size: 13px !important; line-height: 1.35 !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-actions {
+          display: flex !important; grid-column: 3 !important; grid-row: 1 !important; align-items: center !important;
+          justify-content: flex-end !important; gap: 4px !important; width: 42px !important;
+          min-width: 42px !important; height: auto !important;
+        }
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-actions .dev-timestamp-city-copy,
+        #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-city-actions .dev-timestamp-city-delete {
+          position: static !important; flex: 0 0 18px !important; width: 18px !important; min-width: 18px !important;
+          height: 18px !important; min-height: 18px !important; padding: 1px !important;
+          border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+        }
+      }
     `;
     document.head.append(style);
   };
