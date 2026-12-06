@@ -260,9 +260,8 @@
     const title = document.createElement('h3');
     title.className = 'dev-timestamp-bidirectional-title';
     title.style.setProperty('color', 'var(--ink)', 'important');
-    swapButton.style.setProperty('color', 'var(--ink)', 'important');
     const titleDate = document.createElement('span');
-    titleDate.textContent = '时间';
+    titleDate.textContent = '日期';
     const titleTimestamp = document.createElement('span');
     titleTimestamp.textContent = '时间戳';
     titleTimestamp.className = 'is-timestamp-title';
@@ -270,6 +269,7 @@
     titleTimestamp.style.setProperty('font-weight', '700', 'important');
     titleDate.className = 'is-datetime-title';
     const swapButton = document.createElement('button');
+    swapButton.style.setProperty('color', 'var(--ink)', 'important');
     swapButton.type = 'button';
     swapButton.className = 'dev-timestamp-bidirectional-swap';
     swapButton.setAttribute('aria-label', '交换时间和时间戳的位置');
