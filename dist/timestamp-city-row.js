@@ -45,7 +45,11 @@
       const cities = card.querySelector('.dev-timestamp-country-cities');
       set(cities, { display: 'block', width: '100%', height: 'auto', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
       card.querySelectorAll('.dev-timestamp-city-cell').forEach((cell) => {
-        set(cell, { display: 'block', width: '100%', height: 'auto', 'min-width': '0', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+        const hiddenCell = cell.classList.contains('is-empty') ||
+          cell.classList.contains('is-deleted') ||
+          cell.classList.contains('is-country-cities-collapsed');
+        set(cell, { display: hiddenCell ? 'none' : 'block', width: '100%', height: 'auto', 'min-width': '0', 'min-height': '0', 'max-height': 'none', overflow: 'visible' });
+        if (hiddenCell) return;
         const city = cell.querySelector('.dev-timestamp-city-card');
         set(city, { display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) max-content 44px', 'grid-template-rows': 'auto', 'align-items': 'center', gap: '6px', width: '100%', 'min-width': '0', height: 'auto', 'min-height': '48px', padding: '4px 6px', 'box-sizing': 'border-box', overflow: 'visible' });
         set(city?.querySelector('.dev-timestamp-city-heading'), { display: 'flex', 'grid-column': '1', 'grid-row': '1', 'flex-direction': 'column', 'align-items': 'flex-start', gap: '3px', 'min-width': '0', overflow: 'visible', 'white-space': 'normal' });
