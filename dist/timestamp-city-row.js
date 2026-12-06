@@ -113,6 +113,16 @@
     }
   };
 
+  const scrollCountryTabIntoView = (button) => {
+    const picker = button.closest('.dev-timestamp-country-switcher');
+    if (!picker) return;
+    const pickerRect = picker.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    const buttonLeft = buttonRect.left - pickerRect.left + picker.scrollLeft;
+    const left = buttonLeft - (picker.clientWidth - buttonRect.width) / 2;
+    picker.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  };
+
   const selectCountry = (button) => {
     const nextKey = button.dataset.countrySelect || '';
     const changed = nextKey !== selectedCountryKey;
@@ -122,6 +132,7 @@
     if (list && matrix) {
       syncMobileCountryPicker(list, matrix);
       if (changed) expandCountry(matrix, nextKey);
+      requestAnimationFrame(() => scrollCountryTabIntoView(button));
     }
   };
 
@@ -129,25 +140,58 @@
     if (matrix.dataset.countrySwipeBound === 'true') return;
     matrix.dataset.countrySwipeBound = 'true';
     let start = null;
+    let horizontalDrag = false;
+    const settle = () => {
+      matrix.style.transition = 'transform 180ms cubic-bezier(.22,.61,.36,1)';
+      matrix.style.transform = 'translate3d(0,0,0)';
+      window.setTimeout(() => {
+        matrix.style.removeProperty('transition');
+        matrix.style.removeProperty('transform');
+      }, 210);
+    };
     matrix.addEventListener('touchstart', (event) => {
       if (event.touches.length !== 1) { start = null; return; }
       const touch = event.touches[0];
       start = { x: touch.clientX, y: touch.clientY };
+      horizontalDrag = false;
+      matrix.style.removeProperty('transition');
+    }, { passive: true });
+    matrix.addEventListener('touchmove', (event) => {
+      if (!start || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (!horizontalDrag && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy) * 1.15) horizontalDrag = true;
+      if (!horizontalDrag) return;
+      matrix.style.transform = 'translate3d(' + dx + 'px,0,0)';
     }, { passive: true });
     matrix.addEventListener('touchend', (event) => {
-      if (!start || event.changedTouches.length !== 1) { start = null; return; }
+      if (!start || event.changedTouches.length !== 1) { start = null; settle(); return; }
       const touch = event.changedTouches[0];
       const dx = touch.clientX - start.x;
       const dy = touch.clientY - start.y;
       start = null;
-      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      const isHorizontalSwipe = horizontalDrag && Math.abs(dx) >= 46 && Math.abs(dx) > Math.abs(dy) * 1.25;
+      horizontalDrag = false;
+      if (!isHorizontalSwipe) { settle(); return; }
       const list = matrix.closest('.dev-timestamp-country-list');
       const buttons = [...(list?.querySelectorAll('.dev-timestamp-country-select[data-country-select]') || [])];
       const index = buttons.findIndex((button) => button.dataset.countrySelect === selectedCountryKey);
       const next = buttons[index + (dx < 0 ? 1 : -1)];
-      if (next) next.click();
+      if (!next) { settle(); return; }
+      matrix.style.transition = 'none';
+      matrix.style.transform = 'translate3d(' + (dx < 0 ? matrix.clientWidth : -matrix.clientWidth) + 'px,0,0)';
+      next.click();
+      requestAnimationFrame(() => {
+        matrix.style.transition = 'transform 240ms cubic-bezier(.22,.61,.36,1)';
+        matrix.style.transform = 'translate3d(0,0,0)';
+      });
+      window.setTimeout(() => {
+        matrix.style.removeProperty('transition');
+        matrix.style.removeProperty('transform');
+      }, 270);
     }, { passive: true });
-    matrix.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+    matrix.addEventListener('touchcancel', () => { start = null; horizontalDrag = false; settle(); }, { passive: true });
   };
 
   document.addEventListener('click', (event) => {

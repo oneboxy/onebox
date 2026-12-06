@@ -1770,3 +1770,29 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
     padding: 2px !important;
   }
 }
+
+
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+    will-change: transform !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-zone.is-inline {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-time {
+    font-size: 14px !important;
+    line-height: 1.3 !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-section > h4 .dev-timestamp-add-city-button {
+    flex-basis: 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-city-section > h4 .dev-timestamp-add-city-button svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+}
