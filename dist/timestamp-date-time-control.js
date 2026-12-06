@@ -5,29 +5,89 @@
   let activePopup = null;
   let activeTrigger = null;
   let activeRoot = null;
+  let popupLayer = null;
+  const popupHomes = new WeakMap();
+
+  function getPopupLayer() {
+    if (popupLayer?.isConnected) return popupLayer;
+    popupLayer = document.createElement('div');
+    popupLayer.className = 'dev-workbench dev-timestamp dev-timestamp-popup-layer';
+    Object.assign(popupLayer.style, {
+      position: 'fixed', inset: '0', zIndex: '10000', overflow: 'visible',
+      pointerEvents: 'none', background: 'transparent', border: '0', padding: '0', margin: '0'
+    });
+    document.body.appendChild(popupLayer);
+    return popupLayer;
+  }
+
+  function placePopup(popup, trigger) {
+    const isUnitMenu = popup.classList.contains('dev-timestamp-unit-menu');
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const triggerRect = trigger.getBoundingClientRect();
+    const width = Math.max(1, Math.min(isUnitMenu ? 190 : 390, viewportWidth - 24));
+    Object.assign(popup.style, {
+      position: 'fixed', zIndex: '10001', right: 'auto', bottom: 'auto',
+      left: '12px', top: '12px', width: width + 'px', maxWidth: width + 'px',
+      maxHeight: Math.max(120, Math.min(isUnitMenu ? 220 : viewportHeight * 0.78, viewportHeight - 24)) + 'px',
+      overflowY: 'auto', visibility: 'hidden', pointerEvents: 'auto'
+    });
+    const measuredHeight = popup.getBoundingClientRect().height;
+    const left = Math.max(12, Math.min(triggerRect.left, viewportWidth - width - 12));
+    const roomBelow = viewportHeight - triggerRect.bottom - 8;
+    const roomAbove = triggerRect.top - 8;
+    const opensUp = roomBelow < measuredHeight && roomAbove > roomBelow;
+    const room = Math.max(120, opensUp ? roomAbove : roomBelow);
+    popup.style.maxHeight = Math.max(120, Math.min(parseFloat(popup.style.maxHeight), room - 8)) + 'px';
+    const finalHeight = popup.getBoundingClientRect().height;
+    const top = opensUp
+      ? Math.max(12, triggerRect.top - finalHeight - 8)
+      : Math.min(viewportHeight - finalHeight - 12, triggerRect.bottom + 8);
+    popup.style.left = left + 'px';
+    popup.style.top = Math.max(12, top) + 'px';
+    popup.style.visibility = 'visible';
+  }
+
+  function restorePopup(popup) {
+    const home = popupHomes.get(popup);
+    if (!home) return;
+    if (home.style == null) popup.removeAttribute('style');
+    else popup.setAttribute('style', home.style);
+    if (home.parent?.isConnected) {
+      home.parent.insertBefore(popup, home.next?.parentNode === home.parent ? home.next : null);
+    } else popup.remove();
+    popupHomes.delete(popup);
+  }
 
   function closePopup() {
     if (!activePopup) return;
-    activePopup.hidden = true;
+    const popup = activePopup;
+    popup.hidden = true;
     activeTrigger?.setAttribute('aria-expanded', 'false');
     activeRoot?.classList.remove('is-open', 'opens-up');
+    restorePopup(popup);
     activePopup = activeTrigger = activeRoot = null;
   }
   function openPopup(root, popup, trigger) {
     if (activePopup === popup) { closePopup(); return; }
     closePopup();
+    popupHomes.set(popup, {
+      parent: popup.parentElement,
+      next: popup.nextSibling,
+      style: popup.getAttribute('style')
+    });
     popup.hidden = false;
+    getPopupLayer().appendChild(popup);
     trigger.setAttribute('aria-expanded', 'true');
     root.classList.add('is-open');
     activePopup = popup;
     activeTrigger = trigger;
     activeRoot = root;
     requestAnimationFrame(() => {
-      if (!popup.isConnected || popup.hidden) return;
+      if (activePopup !== popup || popup.hidden || !trigger.isConnected) return;
+      placePopup(popup, trigger);
       const rect = popup.getBoundingClientRect();
-      const above = rect.top;
-      const below = window.innerHeight - rect.bottom;
-      root.classList.toggle('opens-up', below < rect.height + 12 && above > below);
+      root.classList.toggle('opens-up', rect.bottom <= trigger.getBoundingClientRect().top);
     });
   }
   function enhanceUnitSelect(row) {
@@ -52,12 +112,7 @@
     unitIcon.setAttribute('viewBox', '0 0 24 24');
     unitIcon.setAttribute('aria-hidden', 'true');
     unitIcon.innerHTML = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/>';
-    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    chevron.setAttribute('viewBox', '0 0 24 24');
-    chevron.classList.add('dev-timestamp-unit-chevron');
-    chevron.setAttribute('aria-hidden', 'true');
-    chevron.innerHTML = '<path d="m7 10 5 5 5-5"/>';
-    trigger.append(unitIcon, chevron);
+    trigger.appendChild(unitIcon);
     const menu = document.createElement('div');
     menu.className = 'dev-timestamp-unit-menu';
     menu.setAttribute('role', 'listbox');
@@ -293,11 +348,18 @@
     frame = requestAnimationFrame(enhance);
   }
   document.addEventListener('pointerdown', (event) => {
-    if (activePopup && !activeRoot?.contains(event.target)) closePopup();
+    if (activePopup && !activeRoot?.contains(event.target) && !activePopup.contains(event.target)) closePopup();
   }, true);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closePopup();
   });
+  const repositionPopup = () => {
+    if (activePopup && activeTrigger?.isConnected && !activePopup.hidden) placePopup(activePopup, activeTrigger);
+  };
+  window.addEventListener('resize', repositionPopup, { passive: true });
+  window.addEventListener('scroll', repositionPopup, { passive: true, capture: true });
+  window.visualViewport?.addEventListener('resize', repositionPopup, { passive: true });
+  window.visualViewport?.addEventListener('scroll', repositionPopup, { passive: true });
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule, { once: true });

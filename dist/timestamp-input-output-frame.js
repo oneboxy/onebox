@@ -8,12 +8,21 @@
     style.textContent =
       scope + ' .dev-timestamp-content{display:grid;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:12px!important}' +
       scope + ' .dev-timestamp-input-output-frame{display:block;width:100%;min-width:0;box-sizing:border-box;padding:0;border:0;background:transparent;box-shadow:none}' +
+      scope + ' .dev-timestamp-bidirectional-title{display:flex!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;width:max-content!important;max-width:100%!important;margin:0!important}' +
+      scope + ' .dev-timestamp-now-icon{appearance:none!important;display:grid!important;place-items:center!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important;margin:0 0 0 2px!important;padding:2px!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;cursor:pointer!important}' +
+      scope + ' .dev-timestamp-now-icon:hover, ' + scope + ' .dev-timestamp-now-icon.is-selected{background:transparent!important;color:var(--muted)!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-now-icon svg{display:block!important;width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;grid-auto-flow:row!important;align-items:start!important;gap:6px!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime{grid-column:1!important;grid-row:1!important;min-width:0!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp{grid-column:2!important;grid-row:1!important;min-width:0!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{grid-column:2!important;grid-row:1!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:1!important}' +
       '@media(max-width:760px){' +
       scope + ' .dev-timestamp-card[data-unified-layout="true"]{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-bidirectional{display:grid!important;gap:8px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-bidirectional-title{display:flex!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;width:max-content!important;max-width:100%!important;margin:0!important;font-size:14px!important;line-height:1.3!important}' +
       scope + ' .dev-timestamp-bidirectional-title .dev-timestamp-bidirectional-swap{display:grid!important;flex:0 0 24px!important;place-items:center!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;padding:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:17px!important}' +
-      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important;justify-content:stretch!important;align-items:start!important;gap:6px!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;grid-auto-flow:row!important;justify-content:stretch!important;align-items:start!important;gap:6px!important}' +
       scope + ' .dev-timestamp-bidirectional-field{display:flex!important;grid-column:auto!important;grid-row:auto!important;min-width:0!important;flex-direction:column!important;gap:0!important}' +
       scope + ' .dev-timestamp-bidirectional-label{display:none!important}' +
       scope + ' .dev-timestamp-bidirectional-field>.dev-timestamp-input-row{display:block!important;width:100%!important;min-width:0!important;margin:0!important}' +
@@ -24,13 +33,9 @@
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-clear{top:50%!important;right:1px!important;transform:translateY(-50%)!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{box-sizing:border-box!important;width:100%!important;min-width:0!important;padding:4px 30px 4px 40px!important;font-size:11px!important;font-variant-numeric:tabular-nums;background:var(--bg)!important;border-color:color-mix(in srgb,var(--bg) 68%,var(--ink) 32%)!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-picker{top:50%!important;left:3px!important;right:auto!important;width:32px!important;transform:translateY(-50%)!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-trigger{display:flex!important;justify-content:center!important;gap:1px!important;white-space:nowrap!important;width:30px!important;min-height:26px!important;height:26px!important;padding:3px!important;border:0!important;background:transparent!important;font-size:0!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-trigger{display:flex!important;justify-content:center!important;white-space:nowrap!important;width:30px!important;min-height:26px!important;height:26px!important;padding:3px!important;border:0!important;background:transparent!important;font-size:0!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-trigger svg{width:13px!important;height:13px!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-unit-trigger .dev-timestamp-unit-chevron{width:7px!important;height:7px!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-field-icon.is-clear{top:50%!important;right:1px!important;transform:translateY(-50%)!important;display:grid!important;place-items:center!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;padding:4px!important}' +
-      scope + ' .dev-timestamp-bidirectional-field .dev-timestamp-current-time-row{display:flex!important;align-items:center!important;gap:5px!important;min-height:23px!important;margin:2px 0 0!important;color:var(--muted)!important;font-size:10px!important;line-height:1!important}' +
-      scope + ' .dev-timestamp-bidirectional-field .dev-timestamp-live-button{display:grid!important;place-items:center!important;flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:24px!important;min-height:24px!important;max-height:24px!important;margin:0!important;padding:4px!important;border:1px solid color-mix(in srgb,var(--bg) 68%,var(--ink) 32%)!important;border-radius:7px!important;background:var(--bg)!important;color:var(--muted)!important}' +
-      scope + ' .dev-timestamp-bidirectional-field .dev-timestamp-live-button svg{width:14px!important;height:14px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-result-block{max-height:none!important;min-height:0!important;margin:2px 0 0!important;padding:5px 0 0!important;overflow:visible!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-height:none!important;gap:0!important;overflow:visible!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card{position:relative!important;display:grid!important;grid-template-columns:max-content minmax(0,1fr) 20px!important;align-items:center!important;gap:8px!important;box-sizing:border-box!important;min-height:30px!important;padding:3px 2px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
@@ -110,7 +115,6 @@
 
     const inputHead = input.querySelector('.dev-timestamp-input-head');
     let nowButton = null;
-    let currentTimeRow = null;
     if (inputHead) {
       const buttons = Array.from(inputHead.querySelectorAll('button'));
       nowButton = buttons.find((button) => /当前时间|现在|now|current/i.test((button.textContent || '').trim()));
@@ -132,19 +136,14 @@
         shell.appendChild(clearButton);
       }
       if (nowButton) {
-        currentTimeRow = document.createElement('div');
-        currentTimeRow.className = 'dev-timestamp-current-time-row';
-        const currentTimeText = document.createElement('span');
-        currentTimeText.textContent = /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'Current time' : '当前时间';
-        currentTimeRow.appendChild(currentTimeText);
         nowButton.type = 'button';
-        nowButton.classList.add('dev-timestamp-live-button');
+        nowButton.classList.remove('dev-timestamp-live-button');
+        nowButton.classList.add('dev-timestamp-now-icon');
         nowButton.dataset.timestampFieldAction = 'now';
         const nowLabel = /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'Current time' : '当前时间';
         nowButton.setAttribute('aria-label', nowLabel);
         nowButton.title = nowLabel;
-        nowButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2 5"/><path d="M20 4v7h-7"/><path d="M12 7v5l3 2"/></svg>';
-        currentTimeRow.appendChild(nowButton);
+        nowButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25"/><path d="M12 7.25v4.9l3.35 1.95"/></svg>';
       }
 
       let timer = 0;
@@ -228,6 +227,7 @@
     swapButton.setAttribute('aria-pressed', 'false');
     swapButton.textContent = '⇄';
     title.append(titleDate, swapButton, titleTimestamp);
+    if (nowButton) title.appendChild(nowButton);
     module.appendChild(title);
 
     const fields = document.createElement('div');
@@ -243,7 +243,6 @@
     timestampLabel.className = 'dev-timestamp-bidirectional-label';
     timestampLabel.textContent = '时间戳';
     dateField.append(dateLabel, dateRow);
-    if (currentTimeRow) dateField.appendChild(currentTimeRow);
     timestampField.append(timestampLabel, timestampRow);
     swapButton.addEventListener('click', () => {
       const reversed = fields.classList.toggle('is-reversed');
