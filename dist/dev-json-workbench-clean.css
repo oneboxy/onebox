@@ -208,13 +208,15 @@
 }
 
 
-/* Match JSON comparison editors to the page background and keep the line gutter on the left. */
+/* Let JSON comparison editors inherit the page theme without gray surfaces. */
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare > .dev-compare-grid > .dev-pane,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-input-wrap,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-highlight,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-line-numbers {
+  background: transparent !important;
+}
 #workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor {
   display: grid !important;
   grid-template-columns: var(--dev-line-number-width, calc(1ch + 5px)) minmax(0, 1fr) !important;
-  background: var(--bg) !important;
-}
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-input-wrap,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-highlight {
-  background: var(--bg) !important;
 }
