@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   let selectedCountryKey = '';
+  let mobileCountryPickerInitialized = false;
 
   const syncMobileCountryPicker = (list, matrix) => {
     const cards = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card[data-dev-country-card]')];
@@ -40,6 +41,7 @@
         button.setAttribute('aria-selected', 'false');
         button.tabIndex = -1;
         button.setAttribute('aria-label', name);
+        button.title = name;
         const flagNode = document.createElement('span');
         flagNode.className = 'dev-timestamp-country-select-flag';
         flagNode.setAttribute('aria-hidden', 'true');
@@ -89,17 +91,81 @@
 
     const list = content.querySelector('.dev-timestamp-country-list');
     const matrix = list?.querySelector('.dev-timestamp-country-matrix');
-    if (list && matrix) syncMobileCountryPicker(list, matrix);
+    if (list && matrix) {
+      syncMobileCountryPicker(list, matrix);
+      bindCountrySwipe(matrix);
+      if (!mobileCountryPickerInitialized && selectedCountryKey) {
+        expandCountry(matrix, selectedCountryKey);
+        mobileCountryPickerInitialized = true;
+      }
+    }
+  };
+
+  const findCountryCard = (matrix, key) =>
+    [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card[data-dev-country-card]')]
+      .find((card) => card.dataset.devCountryCard === key);
+
+  const expandCountry = (matrix, key) => {
+    const card = findCountryCard(matrix, key);
+    const header = card?.querySelector('.dev-timestamp-country-header-cell');
+    if (header?.dataset.devCitiesCollapsed === 'true') {
+      header.querySelector('.dev-timestamp-country-flag-button')?.click();
+    }
+  };
+
+  const selectCountry = (button) => {
+    const nextKey = button.dataset.countrySelect || '';
+    const changed = nextKey !== selectedCountryKey;
+    selectedCountryKey = nextKey;
+    const list = button.closest('.dev-timestamp-country-list');
+    const matrix = list?.querySelector('.dev-timestamp-country-matrix');
+    if (list && matrix) {
+      syncMobileCountryPicker(list, matrix);
+      if (changed) expandCountry(matrix, nextKey);
+    }
+  };
+
+  const bindCountrySwipe = (matrix) => {
+    if (matrix.dataset.countrySwipeBound === 'true') return;
+    matrix.dataset.countrySwipeBound = 'true';
+    let start = null;
+    matrix.addEventListener('touchstart', (event) => {
+      if (event.touches.length !== 1) { start = null; return; }
+      const touch = event.touches[0];
+      start = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    matrix.addEventListener('touchend', (event) => {
+      if (!start || event.changedTouches.length !== 1) { start = null; return; }
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      const list = matrix.closest('.dev-timestamp-country-list');
+      const buttons = [...(list?.querySelectorAll('.dev-timestamp-country-select[data-country-select]') || [])];
+      const index = buttons.findIndex((button) => button.dataset.countrySelect === selectedCountryKey);
+      const next = buttons[index + (dx < 0 ? 1 : -1)];
+      if (next) next.click();
+    }, { passive: true });
+    matrix.addEventListener('touchcancel', () => { start = null; }, { passive: true });
   };
 
   document.addEventListener('click', (event) => {
     const button = event.target.closest?.('.dev-timestamp-country-select[data-country-select]');
     if (!button) return;
     event.preventDefault();
-    selectedCountryKey = button.dataset.countrySelect || '';
+    selectCountry(button);
+  });
+
+  document.addEventListener('dblclick', (event) => {
+    const button = event.target.closest?.('.dev-timestamp-country-select[data-country-select]');
+    if (!button || button.dataset.countrySelect !== selectedCountryKey) return;
+    event.preventDefault();
+    event.stopPropagation();
     const list = button.closest('.dev-timestamp-country-list');
     const matrix = list?.querySelector('.dev-timestamp-country-matrix');
-    if (list && matrix) syncMobileCountryPicker(list, matrix);
+    const card = matrix && findCountryCard(matrix, selectedCountryKey);
+    card?.querySelector('.dev-timestamp-country-flag-button')?.click();
   });
 
   const observer = new MutationObserver(() => requestAnimationFrame(placeCityRow));

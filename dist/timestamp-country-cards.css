@@ -517,14 +517,14 @@
   overflow: visible !important;
 }
 
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   align-items: stretch !important;
   touch-action: pan-x pan-y !important;
 }
 
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
   grid-template-rows: auto minmax(0, 1fr) !important;
   max-height: min(300px, 34dvh) !important;
   min-height: 0 !important;
@@ -595,7 +595,7 @@
     font-size: 10px !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
     width: calc(100% - 52px) !important;
     margin-right: 52px !important;
     gap: 8px !important;
@@ -604,11 +604,11 @@
     overflow-y: hidden !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix::-webkit-scrollbar {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix::-webkit-scrollbar {
     height: 5px !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
     flex-basis: 250px !important;
     width: 250px !important;
     min-width: 250px !important;
@@ -729,7 +729,7 @@
   overflow: hidden !important;
 }
 
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
   display: flex !important;
   flex: 1 1 0 !important;
   flex-flow: row nowrap !important;
@@ -750,7 +750,7 @@
   scrollbar-width: thin !important;
 }
 
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
   display: grid !important;
   flex: 0 0 280px !important;
   grid-template-rows: auto minmax(0, 1fr) !important;
@@ -790,7 +790,7 @@
   scrollbar-width: thin !important;
 }
 
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card .dev-timestamp-city-cell {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card .dev-timestamp-city-cell {
   width: 100% !important;
   padding: 0 8px !important;
   border: 0 !important;
@@ -798,7 +798,7 @@
   background: transparent !important;
 }
 
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card .dev-timestamp-city-card {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card .dev-timestamp-city-card {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
   align-items: center !important;
@@ -848,13 +848,13 @@
     gap: 6px !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
     width: calc(100% - 54px) !important;
     margin-right: 54px !important;
     gap: 8px !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
     flex-basis: 250px !important;
     width: 250px !important;
     max-width: 250px !important;
@@ -862,7 +862,7 @@
   max-height: none !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card .dev-timestamp-city-card {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card .dev-timestamp-city-card {
     grid-template-columns: minmax(0, 1fr) auto !important;
     gap: 2px 7px !important;
   }
@@ -936,7 +936,7 @@
     flex: 1 1 0% !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
     flex: 1 1 0% !important;
     height: 100% !important;
     min-height: 190px !important;
@@ -951,7 +951,7 @@
     -webkit-overflow-scrolling: touch !important;
   }
 
-  #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
     height: 100% !important;
     max-height: none !important;
     flex: 0 0 min(320px, calc(100vw - 80px)) !important;
@@ -971,7 +971,7 @@
 
 /* The horizontal rail belongs to the country cards. Let native horizontal
    panning handle it and keep the global tool-page swipe gesture outside. */
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
   overscroll-behavior-inline: contain !important;
   -webkit-overflow-scrolling: touch !important;
 }
@@ -1043,7 +1043,7 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
 
 /* Cards remain readable through their surface fill and city separators, with
    no enclosing stroke or shadow. */
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 10px !important;
@@ -1145,7 +1145,7 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
 /* Keep city surfaces transparent on the page canvas and make the horizontal
    rail use its full scrollport. Its reserved toolbar gutter made cards wider
    than the scrollport on narrow screens, clipping their trailing edge. */
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card,
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card,
 #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-header-cell,
 #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-cities,
 #workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-city-cell,
@@ -1154,7 +1154,7 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
   background-color: transparent !important;
 }
 
-#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
   display: flex !important;
   flex-flow: row nowrap !important;
   width: 100% !important;
@@ -1602,4 +1602,53 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
 #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-add-city-button svg {
   width: 14px !important;
   height: 14px !important;
+}
+
+
+/* Mobile country tabs carry the country identity; keep the selected city list uncluttered. */
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-switcher:not([hidden]) {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 2px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain !important;
+    touch-action: pan-x !important;
+    scrollbar-width: none !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select {
+    flex: 1 1 0% !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 4px 2px !important;
+    font-size: 11px !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select-flag {
+    flex: 0 0 auto !important;
+    font-size: 12px !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select-name {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-matrix {
+    touch-action: pan-y !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card {
+    grid-template-rows: auto !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card > .dev-timestamp-country-header-cell {
+    display: none !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-card > .dev-timestamp-country-cities {
+    grid-row: 1 !important;
+  }
 }
