@@ -16842,6 +16842,31 @@ workspace.addEventListener('click', async (event) => {
     event.stopPropagation();
     return;
   }
+  const cityHeader = event.target.closest('.dev-timestamp-country-header-cell[data-dev-country-key]');
+  const cityExpandAction = event.target.closest('[data-dev-action="timestamp-city-expand"]');
+  if (cityHeader && (cityExpandAction || event.target.closest('.dev-timestamp-country-name'))) {
+    event.preventDefault();
+    event.stopPropagation();
+    const countryKey = cityHeader.dataset.devCountryKey;
+    const collapsed = new Set(state.devTools.timestampCollapsedCountries || []);
+    const isCollapsed = !collapsed.has(countryKey);
+    if (isCollapsed) collapsed.add(countryKey); else collapsed.delete(countryKey);
+    state.devTools.timestampCollapsedCountries = [...collapsed];
+    cityHeader.dataset.devCitiesCollapsed = String(isCollapsed);
+    cityHeader.classList.toggle('is-cities-collapsed', isCollapsed);
+    cityHeader.querySelector('.dev-timestamp-country-flag-button')?.setAttribute('aria-expanded', String(!isCollapsed));
+    const matrix = cityHeader.closest('.dev-timestamp-country-matrix');
+    matrix?.querySelectorAll('.dev-timestamp-city-cell[data-dev-country-key]').forEach((cell) => {
+      if (cell.dataset.devCountryKey !== countryKey) return;
+      const hasCity = Boolean(cell.querySelector('.dev-timestamp-city-card[data-dev-city-id]'));
+      const hidden = cell.classList.contains('is-deleted');
+      const folded = hasCity && !hidden && isCollapsed;
+      cell.classList.toggle('is-country-cities-collapsed', folded);
+      cell.toggleAttribute('aria-hidden', hidden || folded);
+    });
+    saveDevTools();
+    return;
+  }
   const devAction = event.target.closest('[data-dev-action]');
   if (devAction) {
     if (devAction.dataset.devAction === 'dev-copy-output') return developerCopyOutput();

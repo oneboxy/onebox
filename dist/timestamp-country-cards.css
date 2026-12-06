@@ -1140,3 +1140,36 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
     touch-action: pan-x pan-y !important;
   }
 }
+
+
+/* Keep city surfaces transparent on the page canvas and make the horizontal
+   rail use its full scrollport. Its reserved toolbar gutter made cards wider
+   than the scrollport on narrow screens, clipping their trailing edge. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-card,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-header-cell,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-cities,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-city-cell,
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-city-card {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-matrix {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain !important;
+  touch-action: pan-x !important;
+  scroll-snap-type: none !important;
+  scroll-padding-inline: 0 !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-country-name {
+  cursor: pointer !important;
+}
