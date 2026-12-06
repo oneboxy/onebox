@@ -1652,3 +1652,24 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
     grid-row: 1 !important;
   }
 }
+
+
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select-flag {
+    display: inline-flex !important;
+    flex: 0 0 16px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 16px !important;
+    height: 11px !important;
+    line-height: 0 !important;
+  }
+  #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-timestamp .dev-timestamp-country-select-flag svg {
+    display: block !important;
+    flex: 0 0 16px !important;
+    width: 16px !important;
+    height: 11px !important;
+    max-width: none !important;
+    border-radius: 2px !important;
+  }
+}

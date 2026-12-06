@@ -42,10 +42,10 @@
         button.tabIndex = -1;
         button.setAttribute('aria-label', name);
         button.title = name;
-        const flagNode = document.createElement('span');
-        flagNode.className = 'dev-timestamp-country-select-flag';
+        const sourceFlag = header?.querySelector('.dev-timestamp-country-flag');
+        const flagNode = sourceFlag ? sourceFlag.cloneNode(true) : document.createElement('span');
+        flagNode.classList.add('dev-timestamp-country-select-flag');
         flagNode.setAttribute('aria-hidden', 'true');
-        flagNode.textContent = flag;
         const nameNode = document.createElement('span');
         nameNode.className = 'dev-timestamp-country-select-name';
         nameNode.textContent = name;
