@@ -177,7 +177,7 @@
         '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M4 9h16"/></svg>' +
       '</button>' +
       '<button type="button" class="dev-timestamp-datetime-clear" data-datetime-clear aria-label="' + (english ? 'Clear date and time' : '清除时间') + '" title="' + (english ? 'Clear date and time' : '清除时间') + '">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25"/><path d="m9.2 9.2 5.6 5.6m0-5.6-5.6 5.6"/></svg>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>' +
       '</button>' +
       '<section class="dev-timestamp-datetime-popover" role="dialog" aria-label="' + (english ? 'Choose date and time' : '选择日期和时间') + '" hidden>' +
         '<header class="dev-timestamp-datetime-head">' +
