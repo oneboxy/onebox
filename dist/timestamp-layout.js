@@ -274,7 +274,7 @@
           grid-column: 1 / -1 !important; padding: 0 !important;
         }
         #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-timestamp-one-page .dev-timestamp-bidirectional .dev-timestamp-standard-grid {
-          display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           grid-auto-rows: max-content !important; align-content: start !important; height: auto !important;
           min-height: 0 !important; max-height: none !important; overflow: visible !important;
         }
