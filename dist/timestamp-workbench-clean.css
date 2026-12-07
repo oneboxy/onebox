@@ -106,10 +106,16 @@
   #workspace[data-tool="dev"] .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell > .dev-plain-input {
     height: 40px !important;
     min-height: 40px !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 7px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control:focus-within .dev-timestamp-datetime-trigger,
+  #workspace[data-tool="dev"] .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell:focus-within > .dev-plain-input {
+    border-bottom-color: var(--primary) !important;
   }
 
   #workspace[data-tool="dev"] .dev-timestamp-bidirectional-field.is-timestamp > .dev-timestamp-input-row {
