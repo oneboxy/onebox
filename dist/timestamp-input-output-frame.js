@@ -91,9 +91,30 @@
       scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-timestamp{display:flex!important;flex:0 0 calc(45% - 2.7px)!important;width:calc(45% - 2.7px)!important;max-width:calc(45% - 2.7px)!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{order:2!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{order:1!important}' +
+      '@media(min-width:761px){' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{height:36px!important;min-height:36px!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{height:36px!important;min-height:36px!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell{height:36px!important;min-height:36px!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{height:36px!important;min-height:36px!important}' +
+      '}' +
       '}';
     document.head.appendChild(style);
   }
+  function applyResponsiveFieldLayout() {
+    const fields = document.querySelector(scope + ' .dev-timestamp-bidirectional-fields');
+    const dateField = fields?.querySelector('.dev-timestamp-bidirectional-field.is-datetime');
+    const timestampField = fields?.querySelector('.dev-timestamp-bidirectional-field.is-timestamp');
+    if (!fields || !dateField || !timestampField) return;
+    const desktop = window.matchMedia('(min-width: 761px)').matches;
+    const reversed = fields.classList.contains('is-reversed');
+    fields.style.setProperty('flex-direction', desktop ? 'column' : 'row', 'important');
+    fields.style.setProperty('gap', desktop ? '4px' : '6px', 'important');
+    dateField.style.setProperty('flex', desktop ? '0 0 auto' : '0 0 calc(55% - 3.3px)', 'important');
+    timestampField.style.setProperty('flex', desktop ? '0 0 auto' : '0 0 calc(45% - 2.7px)', 'important');
+    dateField.style.setProperty('order', reversed ? '2' : '1', 'important');
+    timestampField.style.setProperty('order', reversed ? '1' : '2', 'important');
+  }
+  window.addEventListener('resize', applyResponsiveFieldLayout, { passive: true });
   const localDateTime = (date) =>
     date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' +
     String(date.getDate()).padStart(2, '0') + 'T' +
@@ -328,8 +349,7 @@
     timestampField.append(timestampLabel, timestampRow);
     swapButton.addEventListener('click', () => {
       const reversed = fields.classList.toggle('is-reversed');
-      dateField.style.setProperty('order', reversed ? '2' : '1', 'important');
-      timestampField.style.setProperty('order', reversed ? '1' : '2', 'important');
+      applyResponsiveFieldLayout();
       swapButton.setAttribute('aria-pressed', String(reversed));
     });
     fields.append(dateField, timestampField);
@@ -392,6 +412,7 @@
     input.replaceChildren(module);
     frame.replaceChildren(input);
     output.remove();
+    applyResponsiveFieldLayout();
   }
 
   function relocateUnit() {
