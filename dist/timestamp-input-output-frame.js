@@ -102,6 +102,22 @@
       '}';
     document.head.appendChild(style);
   }
+  function alignTimestampTitle() {
+    const title = document.querySelector(scope + ' .dev-timestamp-bidirectional-title');
+    const row = title?.closest('.dev-timestamp-title-row');
+    if (!row) return;
+    if (!window.matchMedia('(min-width: 761px)').matches) {
+      row.style.removeProperty('transform');
+      return;
+    }
+    const cityTitle = document.querySelector(scope + ' .dev-timestamp-city-section > h4 > span');
+    if (!title || !cityTitle) {
+      row.style.removeProperty('transform');
+      return;
+    }
+    const offset = cityTitle.getBoundingClientRect().left - title.getBoundingClientRect().left;
+    row.style.setProperty('transform', 'translateX(' + offset + 'px)', 'important');
+  }
   function applyResponsiveFieldLayout() {
     const fields = document.querySelector(scope + ' .dev-timestamp-bidirectional-fields');
     const dateField = fields?.querySelector('.dev-timestamp-bidirectional-field.is-datetime');
@@ -115,6 +131,7 @@
     timestampField.style.setProperty('flex', desktop ? '0 0 auto' : '0 0 calc(45% - 2.7px)', 'important');
     dateField.style.setProperty('order', reversed ? '2' : '1', 'important');
     timestampField.style.setProperty('order', reversed ? '1' : '2', 'important');
+    alignTimestampTitle();
   }
   window.addEventListener('resize', applyResponsiveFieldLayout, { passive: true });
   const localDateTime = (date) =>
