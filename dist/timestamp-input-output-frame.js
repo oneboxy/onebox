@@ -26,7 +26,7 @@
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{grid-column:2!important;grid-row:1!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:1!important}' +
       '@media(min-width:761px){' +
-      scope + ' .dev-timestamp-bidirectional{display:grid!important;grid-template-columns:minmax(0,380px) minmax(0,1fr)!important;grid-template-rows:max-content auto!important;align-items:start!important;column-gap:56px!important;row-gap:10px!important;width:100%!important}' +
+      scope + ' .dev-timestamp-bidirectional{display:grid!important;grid-template-columns:minmax(0,380px) minmax(0,1fr)!important;grid-template-rows:max-content auto!important;align-items:start!important;column-gap:56px!important;row-gap:10px!important;width:100%!important;max-width:1064px!important;margin:0 auto!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important;justify-content:flex-start!important}' +
       scope + ' .dev-timestamp-now-control{margin-left:12px!important}' +
       scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;max-width:360px!important;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important;grid-template-rows:auto!important;row-gap:0!important}' +
@@ -92,12 +92,12 @@
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{order:2!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{order:1!important}' +
       '@media(min-width:761px){' +
-      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{height:36px!important;min-height:36px!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{height:36px!important;min-height:36px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{height:36px!important;min-height:36px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control:focus-within .dev-timestamp-datetime-trigger{border-bottom-color:var(--primary)!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell{height:36px!important;min-height:36px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell:focus-within{border-bottom-color:var(--primary)!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{height:36px!important;min-height:36px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}' +
       '}' +
       '}';
     document.head.appendChild(style);

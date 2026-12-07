@@ -17,8 +17,8 @@
 
   #workspace[data-tool="dev"] .dev-timestamp-bidirectional {
     box-sizing: border-box;
-    width: min(100%, 1154px) !important;
-    max-width: 1154px !important;
+    width: min(100%, 1064px) !important;
+    max-width: 1064px !important;
     gap: 10px !important;
     padding: 0 !important;
     border: 0 !important;
@@ -65,7 +65,7 @@
   #workspace[data-tool="dev"] .dev-timestamp-bidirectional-fields {
     box-sizing: border-box;
     width: 100% !important;
-    max-width: 1154px !important;
+    max-width: 1064px !important;
     margin: 0 !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-template-rows: auto !important;
@@ -158,7 +158,7 @@
   }
 
   #workspace[data-tool="dev"] .dev-timestamp-bidirectional > .dev-timestamp-result-block {
-    max-width: 1154px;
+    max-width: 1064px;
     margin: 8px 0 0 !important;
     padding: 10px 0 0 !important;
     border: 0 !important;
@@ -232,15 +232,15 @@
   #workspace[data-tool="dev"] .dev-timestamp-input-output-frame {
     display: block !important;
     box-sizing: border-box !important;
-    width: min(100%, 1154px) !important;
-    max-width: 1154px !important;
+    width: min(100%, 1064px) !important;
+    max-width: 1064px !important;
     margin-inline: auto !important;
     overflow: visible !important;
   }
   #workspace[data-tool="dev"] .dev-timestamp-input-output-frame > .dev-timestamp-card > .dev-timestamp-bidirectional {
     box-sizing: border-box !important;
     width: 100% !important;
-    max-width: 1154px !important;
+    max-width: 1064px !important;
     margin: 0 !important;
   }
   #workspace[data-tool="dev"] .dev-timestamp-input-output-frame > .dev-timestamp-card > .dev-timestamp-bidirectional > .dev-timestamp-result-block {
