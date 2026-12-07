@@ -93,9 +93,11 @@
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{order:1!important}' +
       '@media(min-width:761px){' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{height:36px!important;min-height:36px!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{height:36px!important;min-height:36px!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell{height:36px!important;min-height:36px!important}' +
-      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{height:36px!important;min-height:36px!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{height:36px!important;min-height:36px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control:focus-within .dev-timestamp-datetime-trigger{border-bottom-color:var(--primary)!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell{height:36px!important;min-height:36px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell:focus-within{border-bottom-color:var(--primary)!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}' +
       '}' +
       '}';
     document.head.appendChild(style);
