@@ -8,3 +8,9 @@
 #navigationDialog .navigation-folder-sites .navigation-site-icon {
   border-radius: 8px;
 }
+
+
+/* Give the compact brand mark in the home source picker the same visual weight as other source icons. */
+#homeSourceDialog .home-source-option-mark .feed-source-mark.footprint img {
+  transform: scale(1.35);
+}
