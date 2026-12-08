@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v3';
+  const styleId = 'timestamp-input-output-frame-style-v4';
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
     style.id = styleId;
@@ -101,6 +101,22 @@
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control::after,' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell::after{content:""!important;display:block!important;position:absolute!important;left:0!important;bottom:0!important;width:100%!important;height:1px!important;border:0!important;border-radius:0!important;background:var(--line)!important;box-shadow:none!important;pointer-events:none!important;z-index:20!important}' +
       '}' +
+      '@media(min-width:761px){' +
+      scope + ' .dev-timestamp-bidirectional{grid-template-columns:minmax(0,360px) minmax(0,1fr)!important;column-gap:24px!important;width:100%!important;max-width:none!important;margin:0!important}' +
+      scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:4px!important;width:100%!important;max-width:360px!important;margin:0!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important;min-width:0!important;width:100%!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger, ' + scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{font-size:11px!important;font-weight:600!important;color:var(--ink)!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-value{font-size:11px!important;font-weight:600!important;color:var(--ink)!important}' +
+      scope + ' .dev-timestamp-inline-output{grid-column:2!important;grid-row:1 / span 2!important;align-self:start!important;width:100%!important;min-width:0!important}' +
+      scope + ' .dev-timestamp-bidirectional>.dev-timestamp-result-block{width:100%!important;max-width:none!important;min-width:0!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:repeat(3,minmax(max-content,1fr))!important;grid-auto-flow:row!important;gap:8px!important;max-height:none!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card:last-child{grid-column:auto!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card{display:grid!important;grid-template-columns:max-content max-content 20px!important;justify-content:start!important;gap:6px!important;min-width:max-content!important;white-space:nowrap!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>span{white-space:nowrap!important;flex:none!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>code{display:block!important;width:max-content!important;min-width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;overflow-wrap:normal!important;font-size:11px!important}' +
+      '}' +
       '}';
     document.head.appendChild(style);
   }
@@ -134,6 +150,19 @@
     dateField.style.setProperty('order', reversed ? '2' : '1', 'important');
     timestampField.style.setProperty('order', reversed ? '1' : '2', 'important');
     alignTimestampTitle();
+    alignTimestampFields();
+  }
+  function alignTimestampFields() {
+    const fields = document.querySelector(scope + ' .dev-timestamp-bidirectional-fields');
+    const cityCard = document.querySelector(scope + ' .dev-timestamp-country-card');
+    if (!fields) return;
+    if (!window.matchMedia('(min-width: 761px)').matches || !cityCard) {
+      fields.style.removeProperty('transform');
+      return;
+    }
+    fields.style.removeProperty('transform');
+    const offset = cityCard.getBoundingClientRect().left - fields.getBoundingClientRect().left;
+    fields.style.setProperty('transform', 'translateX(' + offset + 'px)', 'important');
   }
   window.addEventListener('resize', applyResponsiveFieldLayout, { passive: true });
   const localDateTime = (date) =>
@@ -446,7 +475,7 @@
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; build(); relocateUnit(); });
+    requestAnimationFrame(() => { scheduled = false; build(); relocateUnit(); applyResponsiveFieldLayout(); });
   };
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList:true, subtree:true });
