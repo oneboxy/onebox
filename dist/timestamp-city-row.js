@@ -1,7 +1,29 @@
 (function () {
   'use strict';
   let selectedCountryKey = '';
+  let selectedCityId = '';
   let mobileCountryPickerInitialized = false;
+
+  const cityRowSelector = '.dev-timestamp-city-card[data-dev-city-id]';
+  const syncSelectedCityActions = (root = document) => {
+    root.querySelectorAll(cityRowSelector).forEach((card) => {
+      card.classList.toggle('is-actions-selected', Boolean(selectedCityId) && card.dataset.devCityId === selectedCityId);
+    });
+  };
+  const selectCityRow = (card) => {
+    const nextId = card?.dataset?.devCityId || '';
+    if (!nextId) return;
+    selectedCityId = nextId;
+    syncSelectedCityActions();
+  };
+  document.addEventListener('click', (event) => {
+    const card = event.target.closest?.(cityRowSelector);
+    if (card) selectCityRow(card);
+  }, true);
+  document.addEventListener('focusin', (event) => {
+    const card = event.target.closest?.(cityRowSelector);
+    if (card) selectCityRow(card);
+  }, true);
 
   const applyDesktopTimestampLayout = (content, page) => {
     if (!window.matchMedia('(min-width: 761px)').matches) return;
@@ -152,6 +174,7 @@
     const list = content.querySelector('.dev-timestamp-country-list');
     const matrix = list?.querySelector('.dev-timestamp-country-matrix');
     applyDesktopTimestampLayout(content, page);
+    syncSelectedCityActions(content);
     if (list && matrix) {
       syncMobileCountryPicker(list, matrix);
       bindCountrySwipe(matrix);

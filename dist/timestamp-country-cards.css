@@ -2123,3 +2123,16 @@ html[data-theme-mode="dark-gray"] #workspace[data-tool="dev"] .dev-tools-page.de
     box-shadow: none !important;
   }
 }
+
+/* Keep city row actions hidden until that row is selected. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-city-card .dev-timestamp-city-actions {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 120ms ease;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-timestamp-one-page .dev-timestamp-city-card.is-actions-selected .dev-timestamp-city-actions {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
