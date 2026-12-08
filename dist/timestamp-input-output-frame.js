@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v9';
+  const styleId = 'timestamp-input-output-frame-style-v10';
   document.querySelectorAll('style[id^="timestamp-input-output-frame-style"]').forEach((existing) => existing.remove());
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
@@ -113,6 +113,12 @@
       scope + ' .dev-timestamp-inline-output{grid-column:2!important;grid-row:1 / span 2!important;align-self:start!important;width:100%!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional>.dev-timestamp-result-block{width:100%!important;max-width:none!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:8px!important;max-height:none!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{grid-template-rows:repeat(2,minmax(44px,auto))!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card[data-dev-timestamp-row="local"]{grid-column:1!important;grid-row:1!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card[data-dev-timestamp-row="utc"]{grid-column:2!important;grid-row:1!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card[data-dev-timestamp-row="iso"]{grid-column:3!important;grid-row:1!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card[data-dev-timestamp-row="seconds"]{grid-column:1!important;grid-row:2!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card[data-dev-timestamp-row="milliseconds"]:last-child{grid-column:2!important;grid-row:2!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card:last-child{grid-column:auto!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card{position:relative!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important;max-width:100%!important;min-height:44px!important;padding:4px 22px 4px 2px!important;white-space:normal!important;overflow:visible!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>span{display:block!important;white-space:nowrap!important;flex:none!important;font-size:10px!important}' +
