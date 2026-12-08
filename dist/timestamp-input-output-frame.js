@@ -102,7 +102,7 @@
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell::after{content:""!important;display:block!important;position:absolute!important;left:0!important;bottom:0!important;width:100%!important;height:1px!important;border:0!important;border-radius:0!important;background:var(--line)!important;box-shadow:none!important;pointer-events:none!important;z-index:20!important}' +
       '}' +
       '@media(min-width:761px){' +
-      scope + ' .dev-timestamp-bidirectional{grid-template-columns:minmax(0,360px) minmax(0,1fr)!important;column-gap:24px!important;width:100%!important;max-width:none!important;margin:0!important}' +
+      scope + ' .dev-timestamp-bidirectional{grid-template-columns:minmax(0,3fr) minmax(0,7fr)!important;column-gap:16px!important;width:100%!important;max-width:none!important;margin:0!important}' +
       scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important}' +
       scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:4px!important;width:100%!important;max-width:360px!important;margin:0!important}' +
       scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important;min-width:0!important;width:100%!important}' +
@@ -111,11 +111,11 @@
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-value{font-size:11px!important;font-weight:600!important;color:var(--ink)!important}' +
       scope + ' .dev-timestamp-inline-output{grid-column:2!important;grid-row:1 / span 2!important;align-self:start!important;width:100%!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional>.dev-timestamp-result-block{width:100%!important;max-width:none!important;min-width:0!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:repeat(3,minmax(max-content,1fr))!important;grid-auto-flow:row!important;gap:8px!important;max-height:none!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:8px!important;max-height:none!important;overflow:visible!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card:last-child{grid-column:auto!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card{display:grid!important;grid-template-columns:max-content max-content 20px!important;justify-content:start!important;gap:6px!important;min-width:max-content!important;white-space:nowrap!important;overflow:visible!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>span{white-space:nowrap!important;flex:none!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>code{display:block!important;width:max-content!important;min-width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;overflow-wrap:normal!important;font-size:11px!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card{position:relative!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important;max-width:100%!important;min-height:44px!important;padding:4px 22px 4px 2px!important;white-space:normal!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>span{display:block!important;white-space:nowrap!important;flex:none!important;font-size:10px!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>code{display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;overflow-wrap:normal!important;font-size:11px!important;line-height:1.2!important}' +
       '}' +
       '}';
     document.head.appendChild(style);
@@ -133,6 +133,7 @@
       row.style.removeProperty('transform');
       return;
     }
+    row.style.removeProperty('transform');
     const offset = cityTitle.getBoundingClientRect().left - title.getBoundingClientRect().left;
     row.style.setProperty('transform', 'translateX(' + offset + 'px)', 'important');
   }
@@ -475,7 +476,7 @@
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; build(); relocateUnit(); applyResponsiveFieldLayout(); });
+    requestAnimationFrame(() => { scheduled = false; build(); relocateUnit(); });
   };
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList:true, subtree:true });
