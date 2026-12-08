@@ -1,13 +1,13 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v7';
+  const styleId = 'timestamp-input-output-frame-style-v8';
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
     style.id = styleId;
     style.textContent =
       scope + ' .dev-timestamp-content{display:grid;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:12px!important}' +
-      scope + ' .dev-timestamp-input-output-frame{display:block;width:100%;min-width:0;box-sizing:border-box;padding:0;border:0;background:transparent;box-shadow:none}' +
+      scope + ' .dev-timestamp-input-output-frame{display:block!important;width:100%!important;max-width:1200px!important;min-width:0!important;margin:0 auto!important;box-sizing:border-box!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}' +
       scope + ' .dev-timestamp-title-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-title-row>.dev-timestamp-bidirectional-title{font-weight:700!important;display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;flex:0 1 auto!important;width:max-content!important;max-width:calc(100% - 30px)!important;box-sizing:border-box!important;margin:0!important}' +
       scope + ' .dev-timestamp-now-control{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:4px!important;margin-left:auto!important;white-space:nowrap!important;color:var(--muted)!important;font-size:13px!important;line-height:1.2!important}' +
@@ -104,7 +104,7 @@
       '@media(min-width:761px){' +
       scope + ' .dev-timestamp-bidirectional{grid-template-columns:minmax(0,280px) minmax(0,1fr)!important;column-gap:16px!important;width:100%!important;max-width:none!important;margin:0!important}' +
       scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important}' +
-      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:4px!important;width:100%!important;max-width:280px!important;margin:0!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:4px!important;width:220px!important;max-width:220px!important;margin:0 0 0 20px!important}' +
       scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important;min-width:0!important;width:100%!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger, ' + scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{font-size:11px!important;font-weight:600!important;color:var(--ink)!important}' +
