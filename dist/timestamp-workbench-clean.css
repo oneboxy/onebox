@@ -248,3 +248,41 @@
     max-width: 100% !important;
   }
 }
+
+
+/* Draw the timestamp input underlines as independent elements. */
+@media (min-width: 761px) {
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-datetime > .dev-timestamp-input-row,
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control,
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger,
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-timestamp > .dev-timestamp-input-row,
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell,
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell > .dev-plain-input {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control,
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell {
+    position: relative !important;
+  }
+
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control::after,
+  #workspace[data-tool="dev"] .dev-workbench.dev-timestamp .dev-timestamp-input-output-frame .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 1px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--line) !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+    z-index: 20 !important;
+  }
+}
