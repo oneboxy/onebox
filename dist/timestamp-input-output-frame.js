@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style';
+  const styleId = 'timestamp-input-output-frame-style-v2';
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
     style.id = styleId;
@@ -99,7 +99,7 @@
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell:focus-within{border-bottom-color:var(--primary)!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control::after,' +
-      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell::after{content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:1px!important;border:0!important;border-radius:0!important;background:var(--line)!important;box-shadow:none!important;pointer-events:none!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:20!important;height:1px!important;border:0!important;border-radius:0!important;background:var(--line)!important;box-shadow:none!important;pointer-events:none!important}' +
       '}' +
       '}';
     document.head.appendChild(style);
