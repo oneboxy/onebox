@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v11';
+  const styleId = 'timestamp-input-output-frame-style-v12';
   document.querySelectorAll('style[id^="timestamp-input-output-frame-style"]').forEach((existing) => existing.remove());
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
@@ -110,10 +110,10 @@
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger, ' + scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{font-size:10px!important;font-weight:600!important;color:var(--ink)!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-value{font-size:10px!important;font-weight:600!important;color:var(--ink)!important}' +
-      scope + ' .dev-timestamp-inline-output{grid-column:2!important;grid-row:2!important;align-self:start!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important}' +
+      scope + ' .dev-timestamp-inline-output{position:relative!important;top:8px!important;grid-column:2!important;grid-row:2!important;align-self:start!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important}' +
       scope + ' .dev-timestamp-inline-output .dev-timestamp-results, ' + scope + ' .dev-timestamp-inline-output .dev-timestamp-result-block{margin:0!important;padding:0!important}' +
       scope + ' .dev-timestamp-bidirectional>.dev-timestamp-result-block{width:100%!important;max-width:none!important;min-width:0!important}' +
-      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:4px!important;max-height:none!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:10px!important;max-height:none!important;overflow:visible!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid{grid-template-rows:repeat(2,minmax(36px,auto))!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card[data-dev-timestamp-row="local"]{grid-column:1!important;grid-row:1!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid>.dev-timestamp-summary-card[data-dev-timestamp-row="utc"]{grid-column:2!important;grid-row:1!important}' +
@@ -170,7 +170,7 @@
     grid.style.setProperty('grid-template-columns', 'repeat(3, minmax(0, 1fr))', 'important');
     grid.style.setProperty('grid-template-rows', 'repeat(2, minmax(36px, auto))', 'important');
     grid.style.setProperty('grid-auto-flow', 'row', 'important');
-    grid.style.setProperty('gap', '4px', 'important');
+    grid.style.setProperty('gap', '10px', 'important');
     cards.forEach((card) => {
       const position = positions[card.dataset.devTimestampRow];
       if (!position) return;
