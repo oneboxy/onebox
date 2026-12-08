@@ -1,7 +1,8 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v8';
+  const styleId = 'timestamp-input-output-frame-style-v9';
+  document.querySelectorAll('style[id^="timestamp-input-output-frame-style"]').forEach((existing) => existing.remove());
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
     style.id = styleId;
@@ -26,7 +27,7 @@
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{grid-column:2!important;grid-row:1!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:1!important}' +
       '@media(min-width:761px){' +
-      scope + ' .dev-timestamp-bidirectional{display:grid!important;grid-template-columns:minmax(0,380px) minmax(0,1fr)!important;grid-template-rows:max-content auto!important;align-items:start!important;column-gap:56px!important;row-gap:10px!important;width:100%!important;max-width:1064px!important;margin:0 auto!important;box-sizing:border-box!important}' +
+      scope + ' .dev-timestamp-bidirectional{display:grid!important;grid-template-columns:minmax(0,380px) minmax(0,1fr)!important;grid-template-rows:max-content auto!important;align-items:start!important;column-gap:56px!important;row-gap:10px!important;width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important;justify-content:flex-start!important}' +
       scope + ' .dev-timestamp-now-control{margin-left:12px!important}' +
       scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;max-width:360px!important;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important;grid-template-rows:auto!important;row-gap:0!important}' +
