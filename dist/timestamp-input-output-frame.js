@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v5';
+  const styleId = 'timestamp-input-output-frame-style-v6';
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
     style.id = styleId;
@@ -152,6 +152,9 @@
     timestampField.style.setProperty('order', reversed ? '1' : '2', 'important');
     alignTimestampTitle();
     alignTimestampFields();
+    const cityTitle = document.querySelector(scope + ' .dev-timestamp-city-section > h4 > span');
+    const cityCard = document.querySelector(scope + ' .dev-timestamp-country-card');
+    if (cityTitle && cityCard) fields.dataset.timestampAlignmentReady = 'true';
   }
   function alignTimestampFields() {
     const fields = document.querySelector(scope + ' .dev-timestamp-bidirectional-fields');
@@ -476,7 +479,17 @@
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; build(); relocateUnit(); });
+    requestAnimationFrame(() => {
+      scheduled = false;
+      build();
+      relocateUnit();
+      const fields = document.querySelector(scope + ' .dev-timestamp-bidirectional-fields');
+      const cityTitle = document.querySelector(scope + ' .dev-timestamp-city-section > h4 > span');
+      const cityCard = document.querySelector(scope + ' .dev-timestamp-country-card');
+      if (fields && fields.dataset.timestampAlignmentReady !== 'true' && cityTitle && cityCard) {
+        applyResponsiveFieldLayout();
+      }
+    });
   };
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList:true, subtree:true });
