@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v16';
+  const styleId = 'timestamp-input-output-frame-style-v17';
   document.querySelectorAll('style[id^="timestamp-input-output-frame-style"]').forEach((existing) => existing.remove());
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
@@ -89,6 +89,8 @@
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>span{white-space:nowrap!important;font-size:10px!important;color:var(--muted)!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card>code{min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:left!important;font-size:11px!important}' +
       scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card .dev-timestamp-row-copy{justify-self:end!important;width:20px!important;min-width:20px!important;height:20px!important;min-height:20px!important;padding:3px!important;border:0!important;background:transparent!important;color:var(--muted)!important}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card .dev-timestamp-row-copy{visibility:hidden!important;opacity:0!important;pointer-events:none!important;transition:opacity 120ms ease}' +
+      scope + ' .dev-timestamp-bidirectional .dev-timestamp-summary-card.is-copy-selected .dev-timestamp-row-copy{visibility:visible!important;opacity:1!important;pointer-events:auto!important}' +
       scope + ' .dev-timestamp-bidirectional-fields{display:flex!important;align-items:stretch!important;gap:6px!important;width:100%!important;max-width:100%!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-datetime{display:flex!important;flex:0 0 calc(55% - 3.3px)!important;width:calc(55% - 3.3px)!important;max-width:calc(55% - 3.3px)!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-timestamp{display:flex!important;flex:0 0 calc(45% - 2.7px)!important;width:calc(45% - 2.7px)!important;max-width:calc(45% - 2.7px)!important;min-width:0!important}' +
@@ -130,6 +132,23 @@
       '}';
     document.head.appendChild(style);
   }
+  let selectedTimestampResultKey = '';
+  const timestampResultCardSelector = scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid > .dev-timestamp-summary-card[data-dev-timestamp-row]';
+  function syncSelectedTimestampResult() {
+    document.querySelectorAll(timestampResultCardSelector).forEach((card) => {
+      const selected = Boolean(selectedTimestampResultKey) &&
+        card.dataset.devTimestampRow === selectedTimestampResultKey &&
+        Boolean(card.querySelector('.dev-timestamp-row-copy'));
+      card.classList.toggle('is-copy-selected', selected);
+    });
+  }
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const card = target?.closest(timestampResultCardSelector);
+    if (!card || !card.querySelector('.dev-timestamp-row-copy')) return;
+    selectedTimestampResultKey = card.dataset.devTimestampRow || '';
+    syncSelectedTimestampResult();
+  }, true);
   function alignTimestampTitle() {
     const row = document.querySelector(scope + ' .dev-timestamp-title-row');
     row?.style.removeProperty('transform');
@@ -156,7 +175,7 @@
   }
   function applyTimestampResultRows() {
     const grid = document.querySelector(scope + ' .dev-timestamp-bidirectional .dev-timestamp-standard-grid');
-    if (!grid) return;
+    if (!grid) { syncSelectedTimestampResult(); return; }
     const desktop = window.matchMedia('(min-width: 761px)').matches;
     const output = grid.closest('.dev-timestamp-inline-output');
     if (output) {
@@ -171,6 +190,7 @@
         card.style.removeProperty('grid-column');
         card.style.removeProperty('grid-row');
       });
+      syncSelectedTimestampResult();
       return;
     }
     grid.style.setProperty('display', 'grid', 'important');
@@ -184,6 +204,7 @@
       card.style.setProperty('grid-column', String(position[0]), 'important');
       card.style.setProperty('grid-row', String(position[1]), 'important');
     });
+    syncSelectedTimestampResult();
   }
   window.addEventListener('resize', () => { applyResponsiveFieldLayout(); applyTimestampResultRows(); }, { passive: true });
   const localDateTime = (date) =>
