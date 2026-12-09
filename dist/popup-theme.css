@@ -270,3 +270,15 @@ html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dia
   background-color: var(--popup-content-fill, var(--bg)) !important;
   border-color: var(--popup-content-border, var(--line)) !important;
 }
+
+
+/* Calculator keycaps use the same canvas fill as the unified popup theme. */
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
+  background-color: var(--popup-content-fill, var(--bg)) !important;
+}
+
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key.equal,
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key[data-toggle-inverse][aria-pressed="true"] {
+  color: var(--primary) !important;
+}
