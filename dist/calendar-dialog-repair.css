@@ -256,14 +256,27 @@
   height: 18px;
 }
 
-/* Mark the selected calendar day with its outline alone, without a button-like
-   fill, pressed shadow, or tap animation. */
+/* Calendar cells use the page canvas, with theme-aware solid outlines for
+   today's and the selected date. */
+#workspace[data-tool="calendar"] .calendar-grid > .day,
+#workspace[data-tool="calendar"] .calendar-grid > .day:hover,
+#workspace[data-tool="calendar"] .calendar-grid > .day:active,
+#workspace[data-tool="calendar"] .calendar-grid > .day:focus-visible {
+  background: transparent !important;
+}
+
+#workspace[data-tool="calendar"] .calendar-grid > .day.today,
+#workspace[data-tool="calendar"] .calendar-grid > .day.today:hover,
+#workspace[data-tool="calendar"] .calendar-grid > .day.today:active,
+#workspace[data-tool="calendar"] .calendar-grid > .day.today:focus-visible {
+  border-color: color-mix(in srgb, var(--ink) 26%, var(--line)) !important;
+}
+
 #workspace[data-tool="calendar"] .calendar-grid > .day.selected,
 #workspace[data-tool="calendar"] .calendar-grid > .day.selected:hover,
 #workspace[data-tool="calendar"] .calendar-grid > .day.selected:active,
 #workspace[data-tool="calendar"] .calendar-grid > .day.selected:focus-visible {
   border: 2px solid color-mix(in srgb, var(--ink) 26%, var(--line)) !important;
-  background: transparent !important;
   box-shadow: none !important;
   outline: none !important;
   transform: none !important;
