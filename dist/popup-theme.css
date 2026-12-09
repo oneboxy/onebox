@@ -184,3 +184,82 @@ html[data-theme="light"] :is(
 ) {
   border-color: var(--primary) !important;
 }
+
+
+/* Keep all popup content surfaces flush with the dialog card. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) {
+  --popup-content-fill: #000000;
+  --popup-content-border: #34383d;
+}
+html[data-theme="light"] {
+  --popup-content-fill: #f7f8f8;
+  --popup-content-border: #e2e5e7;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
+  #settingsDialog, #petDialog, #ticketWalletOriginalDialog, #homeSourceDialog,
+  #navigationDialog, #eventDialog, #calendarPickerDialog, #githubDialog,
+  #agreementDialog, #recentReadingDialog, #readerDialog, #annotationDialog,
+  #notificationPanel, .dialog, .popover, .pet-points-popover,
+  .reader-selection-menu, .reader-comment-popover, .navigation-settings-popover,
+  .dev-timestamp-time-popover, .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover, .reader-extra-overlay, .weather-location-overlay,
+  .onebox-announcement-overlay, .ticket-wallet-dialog-shell, .dev-history-modal,
+  [role="dialog"], .ticket-wallet-map-popup-ticket,
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip
+) :not(:is(
+  [class*="primary"], [class*="primary"] *,
+  [class*="danger"], [class*="danger"] *,
+  [class*="destructive"], [class*="destructive"] *,
+  [class*="apply"], [class*="apply"] *,
+  [class*="confirm"], [class*="confirm"] *,
+  [class*="save"], [class*="save"] *,
+  [class*="submit"], [class*="submit"] *,
+  [class*="delete"], [class*="delete"] *,
+  [class*="remove"], [class*="remove"] *,
+  :checked, img, svg, canvas, video, iframe, progress
+)) {
+  background-color: var(--popup-content-fill) !important;
+  border-color: var(--popup-content-border) !important;
+}
+html[data-theme="light"] :is(
+  #settingsDialog, #petDialog, #ticketWalletOriginalDialog, #homeSourceDialog,
+  #navigationDialog, #eventDialog, #calendarPickerDialog, #githubDialog,
+  #agreementDialog, #recentReadingDialog, #readerDialog, #annotationDialog,
+  #notificationPanel, .dialog, .popover, .pet-points-popover,
+  .reader-selection-menu, .reader-comment-popover, .navigation-settings-popover,
+  .dev-timestamp-time-popover, .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover, .reader-extra-overlay, .weather-location-overlay,
+  .onebox-announcement-overlay, .ticket-wallet-dialog-shell, .dev-history-modal,
+  [role="dialog"], .ticket-wallet-map-popup-ticket,
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip
+) :not(:is(
+  [class*="primary"], [class*="primary"] *,
+  [class*="danger"], [class*="danger"] *,
+  [class*="destructive"], [class*="destructive"] *,
+  [class*="apply"], [class*="apply"] *,
+  [class*="confirm"], [class*="confirm"] *,
+  [class*="save"], [class*="save"] *,
+  [class*="submit"], [class*="submit"] *,
+  [class*="delete"], [class*="delete"] *,
+  [class*="remove"], [class*="remove"] *,
+  :checked, img, svg, canvas, video, iframe, progress
+)) {
+  background-color: var(--popup-content-fill) !important;
+  border-color: var(--popup-content-border) !important;
+}
+
+/* Keep the ticket-image caption and close control readable on both themes. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #ticketWalletOriginalDialog .ticket-wallet-original-dialog-head > div,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #ticketWalletOriginalDialog .ticket-wallet-original-dialog-head .icon-btn {
+  color: #e1e3e6 !important;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #ticketWalletOriginalDialog .ticket-wallet-original-dialog-head small {
+  color: #a1a6ad !important;
+}
+html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dialog-head > div,
+html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dialog-head .icon-btn {
+  color: #292c31 !important;
+}
+html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dialog-head small {
+  color: #737984 !important;
+}
