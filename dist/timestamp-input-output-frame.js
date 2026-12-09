@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v19';
+  const styleId = 'timestamp-input-output-frame-style-v20';
   document.querySelectorAll('style[id^="timestamp-input-output-frame-style"]').forEach((existing) => existing.remove());
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
@@ -112,9 +112,10 @@
       scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell::after{content:""!important;display:block!important;position:absolute!important;left:0!important;bottom:0!important;width:100%!important;height:1px!important;border:0!important;border-radius:0!important;background:var(--line)!important;box-shadow:none!important;pointer-events:none!important;z-index:20!important}' +
       '}' +
       '@media(min-width:761px){' +
-      scope + ' .dev-timestamp-bidirectional{grid-template-columns:minmax(0,280px) minmax(0,1fr)!important;column-gap:16px!important;width:100%!important;max-width:none!important;margin:0!important}' +
-      scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important}' +
-      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:4px!important;width:220px!important;max-width:220px!important;margin:0 0 0 20px!important}' +
+      scope + ' .dev-timestamp-bidirectional{--dev-timestamp-input-width:220px;--dev-timestamp-input-indent:20px;grid-template-columns:minmax(0,280px) minmax(0,1fr)!important;column-gap:16px!important;width:100%!important;max-width:none!important;margin:0!important}' +
+      scope + ' .dev-timestamp-title-row{grid-column:1!important;grid-row:1!important;width:calc(var(--dev-timestamp-input-width) + var(--dev-timestamp-input-indent))!important;max-width:calc(var(--dev-timestamp-input-width) + var(--dev-timestamp-input-indent))!important}' +
+      scope + ' .dev-timestamp-now-control{margin-left:auto!important}' +
+      scope + ' .dev-timestamp-bidirectional-fields{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;gap:4px!important;width:var(--dev-timestamp-input-width)!important;max-width:var(--dev-timestamp-input-width)!important;margin:0 0 0 var(--dev-timestamp-input-indent)!important}' +
       scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important;min-width:0!important;width:100%!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime, ' + scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{grid-column:1!important;grid-row:auto!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger, ' + scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{font-size:10px!important;font-weight:600!important;color:var(--ink)!important}' +
@@ -311,7 +312,7 @@
         const nowLabel = /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'Current time' : '当前时间';
         nowButton.setAttribute('aria-label', nowLabel);
         nowButton.title = nowLabel;
-        nowButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25"/><path d="M12 7.25v4.9l3.35 1.95"/></svg>';
+        nowButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>';
         nowLabelNode = document.createElement('span');
         nowLabelNode.className = 'dev-timestamp-now-label';
         nowLabelNode.textContent = nowLabel;
