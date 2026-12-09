@@ -1,0 +1,162 @@
+/* Match every popup surface and its controls to the active app theme. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
+  [role="dialog"]:not(.onebox-announcement-overlay),
+  .dialog-card,
+  .reader-dialog-card,
+  .reader-extra-dialog,
+  .notification-dialog-card,
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .ticket-wallet-dialog-card,
+  .onebox-announcement-overlay > article
+) {
+  background: #000000 !important;
+  border-color: #34383d !important;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] :is(
+  [role="dialog"]:not(.onebox-announcement-overlay),
+  .dialog-card,
+  .reader-dialog-card,
+  .reader-extra-dialog,
+  .notification-dialog-card,
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .ticket-wallet-dialog-card,
+  .onebox-announcement-overlay > article
+) {
+  background: #f7f8f8 !important;
+  border-color: #e2e5e7 !important;
+  color-scheme: light;
+}
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
+  .dialog,
+  .reader-extra-overlay,
+  .weather-location-overlay,
+  .onebox-announcement-overlay
+) {
+  background-color: rgb(0 0 0 / 58%) !important;
+}
+
+html[data-theme="light"] :is(
+  .dialog,
+  .reader-extra-overlay,
+  .weather-location-overlay,
+  .onebox-announcement-overlay
+) {
+  background-color: rgb(12 16 28 / 24%) !important;
+}
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
+  [role="dialog"],
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .onebox-announcement-overlay
+) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
+  background-color: #191c1f !important;
+  border-color: #34383d !important;
+  color: #e1e3e6 !important;
+}
+
+html[data-theme="light"] :is(
+  [role="dialog"],
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .onebox-announcement-overlay
+) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
+  background-color: #fcfcfc !important;
+  border-color: #e2e5e7 !important;
+  color: #292c31 !important;
+}
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
+  [role="dialog"],
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .onebox-announcement-overlay
+) :is(input, textarea)::placeholder {
+  color: #a1a6ad !important;
+  opacity: 1;
+}
+
+html[data-theme="light"] :is(
+  [role="dialog"],
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .onebox-announcement-overlay
+) :is(input, textarea)::placeholder {
+  color: #737984 !important;
+  opacity: 1;
+}
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
+  [role="dialog"],
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .onebox-announcement-overlay
+) button:not(.primary):not(.danger):not([class*="primary"]):not([class*="danger"]):not([class*="destructive"]):not([class*="apply"]):not([class*="confirm"]):not([class*="save"]):not([class*="submit"]):not([class*="delete"]):not([class*="remove"]):not([class*="close"]):not([class*="icon"]):not([class*="nav"]):not([class*="day"]):not([class*="date"]):not([class*="item"]):not([class*="toggle"]):not([class*="active"]):not([class*="selected"]):not([type="submit"]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-label*="关闭"]):not([aria-label*="close" i]) {
+  background-color: #22262a !important;
+  border-color: #34383d !important;
+  color: #e1e3e6 !important;
+}
+
+html[data-theme="light"] :is(
+  [role="dialog"],
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .onebox-announcement-overlay
+) button:not(.primary):not(.danger):not([class*="primary"]):not([class*="danger"]):not([class*="destructive"]):not([class*="apply"]):not([class*="confirm"]):not([class*="save"]):not([class*="submit"]):not([class*="delete"]):not([class*="remove"]):not([class*="close"]):not([class*="icon"]):not([class*="nav"]):not([class*="day"]):not([class*="date"]):not([class*="item"]):not([class*="toggle"]):not([class*="active"]):not([class*="selected"]):not([type="submit"]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-label*="关闭"]):not([aria-label*="close" i]) {
+  background-color: #f1f3f4 !important;
+  border-color: #e2e5e7 !important;
+  color: #292c31 !important;
+}
