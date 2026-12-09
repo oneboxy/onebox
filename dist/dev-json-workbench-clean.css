@@ -208,59 +208,31 @@
 }
 
 
-/* Let JSON comparison editors inherit the page theme without gray surfaces. */
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare > .dev-compare-grid > .dev-pane,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-input-wrap,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-highlight,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-line-numbers {
-  background: transparent !important;
-}
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor {
-  display: grid !important;
-  grid-template-columns: var(--dev-line-number-width, calc(1ch + 5px)) minmax(0, 1fr) !important;
-}
-
-
-/* Remove inherited gray fill from the entire JSON comparison surface. */
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare > .dev-compare-grid,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare > .dev-compare-grid > .dev-pane,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-input-wrap,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-highlight,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-line-numbers,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-compare-editor .dev-code-input {
-  background: transparent !important;
-  background-color: transparent !important;
-}
-
-/* Keep all three developer inputs on the page canvas in both themes. */
-#workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-format-editor,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor,
-#workspace[data-tool="dev"] .dev-workbench.dev-text-stats .dev-text-editor {
-  background: var(--bg) !important;
-  background-color: var(--bg) !important;
-}
-#workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-format-editor .dev-code-input {
-  background: var(--bg) !important;
-  background-color: var(--bg) !important;
-}
-#workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-code-input::placeholder,
-#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-input::placeholder,
-#workspace[data-tool="dev"] .dev-workbench.dev-text-stats .dev-text-editor::placeholder {
-  color: var(--muted) !important;
-  opacity: 1;
-}
-
-
-/* Unify JSON and text workbench surfaces with the active theme canvas. */
+/* Keep the three developer workbenches on plain theme surfaces. */
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) {
-  background: var(--bg) !important;
-  background-color: var(--bg) !important;
+  --dev-neutral-surface: #fff;
+  background: #fff !important;
+  background-color: #fff !important;
 }
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) {
+  --dev-neutral-surface: #000;
+  background: #000 !important;
+  background-color: #000 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) {
+    --dev-neutral-surface: #000;
+    background: #000 !important;
+    background-color: #000 !important;
+  }
+}
+
+/* Use the same neutral canvas for inputs, outputs, history cards, and panes. */
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats))
 :is(
+  .dev-tools-page,
   .dev-tools-page.dev-is-fullscreen,
   .dev-tools-body,
   .dev-current-tool,
@@ -268,16 +240,98 @@
   .dev-editor-grid,
   .dev-compare-grid,
   .dev-pane,
-  .dev-live-output,
+  .dev-code-editor,
+  .dev-code-input-wrap,
+  .dev-code-highlight,
+  .dev-line-numbers,
+  .dev-format-editor,
+  .dev-text-editor,
   .dev-json-output-pane,
+  .dev-live-output,
+  .dev-json-live-output,
   .dev-json-tree,
   .dev-json-empty,
   .dev-result-pre,
-  .dev-code-editor,
-  .dev-format-editor,
-  .dev-text-editor,
-  .dev-line-numbers
+  .dev-compare-result,
+  .dev-stat-card,
+  .dev-history-panel,
+  .dev-history-modal-card,
+  .dev-history-content,
+  .dev-record-list,
+  .dev-history-swipe-row,
+  .dev-record
 ) {
-  background: var(--bg) !important;
-  background-color: var(--bg) !important;
+  background: var(--dev-neutral-surface) !important;
+  background-color: var(--dev-neutral-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--ink);
+}
+
+/* Keep JSON compare's layered syntax text visible over the themed editor. */
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-code-input-wrap,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-code-highlight,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-code-input {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-line-numbers {
+  background: var(--dev-neutral-surface) !important;
+  background-color: var(--dev-neutral-surface) !important;
+  border-right-color: var(--line) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-format-editor .dev-code-input {
+  background: var(--dev-neutral-surface) !important;
+  background-color: var(--dev-neutral-surface) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink);
+}
+
+/* Neutralize action and utility controls in these three workbenches. */
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-workbench button {
+  background: var(--dev-neutral-surface) !important;
+  background-color: var(--dev-neutral-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-workbench button:hover,
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-workbench button:active,
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-workbench button[aria-pressed="true"] {
+  background: var(--dev-neutral-surface) !important;
+  background-color: var(--dev-neutral-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-workbench button:focus-visible {
+  outline: 2px solid var(--line) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-action {
+  border: 1px solid var(--line) !important;
+  border-radius: 8px;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-record {
+  border: 1px solid var(--line) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-history-head > span,
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-history-count {
+  background: var(--dev-neutral-surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-toggle-track {
+  background: var(--line) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-toggle-track::after {
+  background: var(--dev-neutral-surface) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-stat-card strong {
+  color: var(--ink) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-mode-tab.active {
+  background: var(--dev-neutral-surface) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
 }
