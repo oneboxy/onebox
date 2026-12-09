@@ -26,11 +26,11 @@ test('JSON history badges are hidden and the popup controls are unboxed', () => 
   assert.match(styles, /\.dev-workbench:is\(\.dev-json-format, \.dev-json-compare\) \.dev-history-modal \.dev-history-modal-card/);
   assert.match(styles, /\.dev-history-modal \.dev-history-clear,[\s\S]*?\.dev-history-modal \.dev-history-close[\s\S]*?border:\s*0 !important/);
   assert.match(styles, /\.dev-history-modal-head h2\s*\{[^}]*font-size:\s*16px/s);
-  assert.match(index, /dev-json-workbench-clean\.css\?v=1\.0\.3/);
-  assert.match(sw, /onebox-v1212/);
-  assert.match(sw, /dev-json-workbench-clean\.css\?v=1\.0\.3/);
-  assert.match(index, /app\.js\?v=2\.18\.1041/);
-  assert.match(sw, /app\.js\?v=2\.18\.1041/);
+  assert.match(index, /dev-json-workbench-clean\.css\?v=1\.0\.7/);
+  assert.match(sw, /onebox-v1466/);
+  assert.match(sw, /dev-json-workbench-clean\.css\?v=1\.0\.7/);
+  assert.match(index, /app\.js\?v=2\.18\.1194/);
+  assert.match(sw, /app\.js\?v=2\.18\.1194/);
   assert.match(app, /const historyActions = floating \? '' : devHistoryToggle\('json-format'\)/);
   assert.match(app, /const historyContent = floating \? '' : devHistoryContent\('json-format'\)/);
 });

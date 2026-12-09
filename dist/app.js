@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1193';
+const APP_VERSION = '2.18.1194';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -299,6 +299,7 @@ function saveHomeSourceFloatingPosition() {
 const DEV_TOOL_FLOATING_POSITION_KEY = 'onebox-dev-tools-floating-position';
 const DEV_TOOL_ORDER_KEY = 'onebox-dev-tools-floating-order';
 let devToolFloatingDrag = null;
+let devToolFloatingSyncFrame = 0;
 let suppressDevToolFloatingClick = false;
 function getVisibleDevToolOrder() {
   const defaults = DEV_TOOL_IDS.filter((id) => id !== 'unit-convert');
@@ -307,54 +308,111 @@ function getVisibleDevToolOrder() {
   const order = [...new Set(saved.filter((id) => defaults.includes(id)))];
   return [...order, ...defaults.filter((id) => !order.includes(id))];
 }
-function setDevToolFloatingPosition(nav, left, top) {
-  const rect = nav.getBoundingClientRect();
-  const edgeDocked = Boolean(nav.dataset.edge);
-  const minLeft = edgeDocked ? 0 : 8;
-  const maxLeft = Math.max(minLeft, window.innerWidth - rect.width - (edgeDocked ? 0 : 8));
-  const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-  nav.style.left = Math.min(maxLeft, Math.max(minLeft, left)) + 'px';
-  nav.style.top = Math.min(maxTop, Math.max(8, top)) + 'px';
+function getDevToolFloatingBounds(size, safeInsets = {}) {
+  const viewport = window.visualViewport;
+  const viewportLeft = viewport ? Number(viewport.offsetLeft) || 0 : 0;
+  const viewportTop = viewport ? Number(viewport.offsetTop) || 0 : 0;
+  const viewportWidth = viewport ? Number(viewport.width) || window.innerWidth : window.innerWidth;
+  const viewportHeight = viewport ? Number(viewport.height) || window.innerHeight : window.innerHeight;
+  const mobile = Boolean(window.matchMedia?.('(max-width: 760px)').matches);
+  const horizontalGap = mobile ? 14 : 18;
+  const minLeft = viewportLeft + (Number(safeInsets.left) || 0) + horizontalGap;
+  const maxLeft = Math.max(minLeft, viewportLeft + viewportWidth - (Number(safeInsets.right) || 0) - horizontalGap - size.width);
+  const minTop = viewportTop + (Number(safeInsets.top) || 0) + 12;
+  const maxTop = Math.max(minTop, viewportTop + viewportHeight - (Number(safeInsets.bottom) || 0) - 24 - size.height);
+  return { minLeft, maxLeft, minTop, maxTop };
+}
+function clampDevToolFloatingPosition(left, top, bounds) {
+  return {
+    left: Math.min(bounds.maxLeft, Math.max(bounds.minLeft, left)),
+    top: Math.min(bounds.maxTop, Math.max(bounds.minTop, top)),
+  };
+}
+function readDevToolFloatingSafeInsets() {
+  const probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;box-sizing:content-box;visibility:hidden;pointer-events:none;overflow:hidden;padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);';
+  document.body.appendChild(probe);
+  const computed = getComputedStyle(probe);
+  const insets = {
+    top: Number.parseFloat(computed.paddingTop) || 0,
+    right: Number.parseFloat(computed.paddingRight) || 0,
+    bottom: Number.parseFloat(computed.paddingBottom) || 0,
+    left: Number.parseFloat(computed.paddingLeft) || 0,
+  };
+  probe.remove();
+  return insets;
+}
+function setDevToolFloatingPosition(nav, left, top, bounds = null) {
+  const limits = bounds || getDevToolFloatingBounds(nav.getBoundingClientRect(), readDevToolFloatingSafeInsets());
+  const position = clampDevToolFloatingPosition(left, top, limits);
+  nav.style.left = position.left + 'px';
+  nav.style.top = position.top + 'px';
   nav.style.right = 'auto';
   nav.style.bottom = 'auto';
   nav.classList.add('has-custom-position');
+  return position;
 }
 function restoreDevToolFloatingPosition(nav) {
   if (!nav) return;
   const saved = parseStored(DEV_TOOL_FLOATING_POSITION_KEY, null);
   if (!saved || !Number.isFinite(Number(saved.x)) || !Number.isFinite(Number(saved.y))) return;
-  const maxLeft = Math.max(8, window.innerWidth - nav.offsetWidth - 8);
-  const maxTop = Math.max(8, window.innerHeight - nav.offsetHeight - 8);
-  const left = 8 + Number(saved.x) * Math.max(0, maxLeft - 8);
-  const top = 8 + Number(saved.y) * Math.max(0, maxTop - 8);
+  const rect = nav.getBoundingClientRect();
+  const bounds = getDevToolFloatingBounds(rect, readDevToolFloatingSafeInsets());
+  const x = Math.min(1, Math.max(0, Number(saved.x)));
+  const y = Math.min(1, Math.max(0, Number(saved.y)));
+  const left = bounds.minLeft + x * (bounds.maxLeft - bounds.minLeft);
+  const top = bounds.minTop + y * (bounds.maxTop - bounds.minTop);
   nav.dataset.edge = '';
   nav.classList.remove('is-edge-hidden');
-  setDevToolFloatingPosition(nav, left, top);
+  setDevToolFloatingPosition(nav, left, top, bounds);
 }
 function syncDevToolFloatingNavLocation(nav = document.querySelector('.dev-mode-floating-nav')) {
   if (!nav) return;
   if (nav.parentElement !== document.body) document.body.appendChild(nav);
-  restoreDevToolFloatingPosition(nav);
+  const saved = parseStored(DEV_TOOL_FLOATING_POSITION_KEY, null);
+  if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
+    restoreDevToolFloatingPosition(nav);
+    return;
+  }
+  const rect = nav.getBoundingClientRect();
+  const bounds = getDevToolFloatingBounds(rect, readDevToolFloatingSafeInsets());
+  const position = clampDevToolFloatingPosition(rect.left, rect.top, bounds);
+  if (Math.abs(position.left - rect.left) > 0.5 || Math.abs(position.top - rect.top) > 0.5) {
+    setDevToolFloatingPosition(nav, position.left, position.top, bounds);
+  }
 }
 function saveDevToolFloatingPosition(nav) {
   const rect = nav.getBoundingClientRect();
-  const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
-  const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-  const left = Math.min(maxLeft, Math.max(8, rect.left));
-  const top = Math.min(maxTop, Math.max(8, rect.top));
+  const bounds = getDevToolFloatingBounds(rect, readDevToolFloatingSafeInsets());
+  const position = clampDevToolFloatingPosition(rect.left, rect.top, bounds);
+  const width = bounds.maxLeft - bounds.minLeft;
+  const height = bounds.maxTop - bounds.minTop;
   try {
     localStorage.setItem(DEV_TOOL_FLOATING_POSITION_KEY, JSON.stringify({
-      x: maxLeft === 8 ? 0 : (left - 8) / (maxLeft - 8),
-      y: maxTop === 8 ? 0 : (top - 8) / (maxTop - 8),
+      x: width <= 0 ? 0 : (position.left - bounds.minLeft) / width,
+      y: height <= 0 ? 0 : (position.top - bounds.minTop) / height,
     }));
   } catch {}
+}
+function applyDevToolFloatingDragPosition(drag) {
+  if (devToolFloatingDrag !== drag) return;
+  const bounds = getDevToolFloatingBounds(drag.size, drag.safeInsets);
+  drag.lastPosition = setDevToolFloatingPosition(drag.nav, drag.pendingLeft, drag.pendingTop, bounds);
+}
+function scheduleDevToolFloatingDragPosition(drag) {
+  if (drag.frame) return;
+  drag.frame = requestAnimationFrame(() => {
+    drag.frame = 0;
+    applyDevToolFloatingDragPosition(drag);
+  });
 }
 document.addEventListener('pointerdown', (event) => {
   const nav = event.target.closest?.('.dev-mode-floating-nav');
   if (!nav || event.button !== 0) return;
   const rect = nav.getBoundingClientRect();
   const captureTarget = event.target.closest?.('button') || nav;
-  devToolFloatingDrag = { nav, captureTarget, pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false };
+  devToolFloatingDrag = { nav, captureTarget, pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, size: { width: rect.width, height: rect.height }, safeInsets: readDevToolFloatingSafeInsets(), pendingLeft: rect.left, pendingTop: rect.top, frame: 0, moved: false };
   try { captureTarget.setPointerCapture(event.pointerId); } catch {}
 });
 document.addEventListener('pointermove', (event) => {
@@ -365,12 +423,17 @@ document.addEventListener('pointermove', (event) => {
   if (!drag.moved && Math.hypot(dx, dy) < 6) return;
   drag.moved = true;
   drag.nav.classList.add('is-dragging');
-  setDevToolFloatingPosition(drag.nav, drag.left + dx, drag.top + dy);
+  drag.pendingLeft = drag.left + dx;
+  drag.pendingTop = drag.top + dy;
+  scheduleDevToolFloatingDragPosition(drag);
   event.preventDefault();
 });
 function finishDevToolFloatingDrag(event) {
   const drag = devToolFloatingDrag;
   if (!drag || drag.pointerId !== event.pointerId) return;
+  if (drag.frame) cancelAnimationFrame(drag.frame);
+  drag.frame = 0;
+  if (drag.moved) applyDevToolFloatingDragPosition(drag);
   devToolFloatingDrag = null;
   drag.nav.classList.remove('is-dragging');
   if (!drag.moved) return;
@@ -406,9 +469,17 @@ document.addEventListener('click', (event) => {
     workspace.querySelector('.dev-current-tool.dev-mode-enter')?.classList.remove('dev-mode-enter');
   });
 }, true);
-window.addEventListener('resize', () => {
-  syncDevToolFloatingNavLocation();
-}, { passive: true });
+function scheduleDevToolFloatingNavSync() {
+  if (devToolFloatingSyncFrame) return;
+  devToolFloatingSyncFrame = requestAnimationFrame(() => {
+    devToolFloatingSyncFrame = 0;
+    if (!devToolFloatingDrag) syncDevToolFloatingNavLocation();
+  });
+}
+window.addEventListener('resize', scheduleDevToolFloatingNavSync, { passive: true });
+window.addEventListener('orientationchange', scheduleDevToolFloatingNavSync, { passive: true });
+window.visualViewport?.addEventListener('resize', scheduleDevToolFloatingNavSync, { passive: true });
+window.visualViewport?.addEventListener('scroll', scheduleDevToolFloatingNavSync, { passive: true });
 homeSourceAddFloatingButton.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
   const rect = homeSourceAddFloatingButton.getBoundingClientRect();

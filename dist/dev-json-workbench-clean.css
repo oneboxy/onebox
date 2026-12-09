@@ -234,3 +234,21 @@
   background: transparent !important;
   background-color: transparent !important;
 }
+
+/* Keep all three developer inputs on the page canvas in both themes. */
+#workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-format-editor,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-editor.dev-compare-editor,
+#workspace[data-tool="dev"] .dev-workbench.dev-text-stats .dev-text-editor {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+#workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-format-editor .dev-code-input {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+#workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-code-input::placeholder,
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare .dev-code-input::placeholder,
+#workspace[data-tool="dev"] .dev-workbench.dev-text-stats .dev-text-editor::placeholder {
+  color: var(--muted) !important;
+  opacity: 1;
+}
