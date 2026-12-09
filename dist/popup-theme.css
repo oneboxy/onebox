@@ -314,3 +314,20 @@ html[data-theme="light"] #workspace[data-tool="calculator"] :is(.calculator-grid
     border-color: #000000 !important;
   }
 }
+
+
+/* Match the calculator history heading and clear control to the display surface. */
+#workspace[data-tool="calculator"] .display-history-head,
+#workspace[data-tool="calculator"] .display-history-head > span,
+#workspace[data-tool="calculator"] .calculator-history-clear {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+#workspace[data-tool="calculator"] .calculator-history-clear {
+  -webkit-appearance: none;
+  appearance: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
