@@ -256,6 +256,12 @@
   height: 18px;
 }
 
+/* Keep calendar date cells square on every screen size. */
+#workspace[data-tool="calendar"] .calendar-grid > .day {
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+}
+
 /* Calendar cells use the page canvas, with theme-aware solid outlines for
    today's and the selected date. */
 #workspace[data-tool="calendar"] .calendar-grid > .day,
