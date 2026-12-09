@@ -160,3 +160,27 @@ html[data-theme="light"] :is(
   border-color: #e2e5e7 !important;
   color: #292c31 !important;
 }
+
+
+/* Preserve semantic primary fills while matching their outlines to the theme accent. */
+:is(
+  [role="dialog"],
+  .popover,
+  .pet-points-popover,
+  .reader-selection-menu,
+  .reader-comment-popover,
+  .navigation-settings-popover,
+  .dev-timestamp-time-popover,
+  .dev-timestamp-date-popover,
+  .dev-timestamp-datetime-popover,
+  .onebox-announcement-overlay
+) :is(
+  button.primary,
+  button[class*="primary"],
+  button[class*="apply"],
+  button[class*="confirm"],
+  button[class*="save"],
+  button[class*="submit"]
+) {
+  border-color: var(--primary) !important;
+}
