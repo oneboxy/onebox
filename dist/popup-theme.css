@@ -293,7 +293,7 @@ html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dia
 
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
-  border-color: #ffffff !important;
+  border-color: rgb(255 255 255 / 35%) !important;
 }
 
 html[data-theme="light"] #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
@@ -304,7 +304,7 @@ html[data-theme="light"] #workspace[data-tool="calculator"] :is(.calculator-grid
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
-    border-color: #ffffff !important;
+    border-color: rgb(255 255 255 / 35%) !important;
   }
 }
 
