@@ -22413,3 +22413,18 @@ html[data-theme-mode="dark-gray"] #homeSourceDialog button.home-source-option.is
 html[data-theme="light"] .app-header {
   background-color: #f5f5f5;
 }
+
+/* Keep dialog and popup surfaces on the app canvas in dark modes. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) [role="dialog"]:not(.onebox-announcement-overlay),
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .popover,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .pet-points-popover,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .reader-selection-menu,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .reader-comment-popover,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .navigation-settings-popover,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .dev-timestamp-time-popover,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .dev-timestamp-date-popover,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .dev-timestamp-datetime-popover,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-dialog-card,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .onebox-announcement-overlay > article {
+  background: var(--bg) !important;
+}
