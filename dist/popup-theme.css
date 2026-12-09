@@ -283,6 +283,12 @@ html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dia
   color: var(--primary) !important;
 }
 
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key.equal,
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key.equal:is(:hover, :active, :focus-visible) {
+  background-color: var(--primary) !important;
+  color: var(--primary-contrast, #fff) !important;
+}
+
 
 /* Add visible, theme-aware outlines to the unified calculator keys. */
 #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
