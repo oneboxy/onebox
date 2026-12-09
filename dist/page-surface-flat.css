@@ -3965,3 +3965,96 @@ main:has(#workspace[data-tool="messages"]),
   border-color: var(--line) !important;
   color: var(--ink) !important;
 }
+
+
+/* Give the folder contents a readable three-column grid in the compact dialog. */
+#navigationDialog .navigation-folder-dialog-card:not(.navigation-create-folder-card) .navigation-folder-sites {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px 10px;
+}
+#navigationDialog .navigation-folder-dialog-card:not(.navigation-create-folder-card) .navigation-folder-sites > .navigation-site-card,
+#navigationDialog .navigation-folder-dialog-card:not(.navigation-create-folder-card) .navigation-folder-sites > .navigation-folder-add-card {
+  min-height: 96px !important;
+}
+#navigationDialog .navigation-folder-dialog-card:not(.navigation-create-folder-card) .navigation-folder-sites > .navigation-site-card .navigation-card-main {
+  height: 96px;
+  min-height: 96px;
+  gap: 8px;
+  padding: 6px 3px;
+}
+
+/* Keep folder save inside the name field and the dissolve control beside it. */
+#navigationDialog .navigation-folder-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#navigationDialog .navigation-folder-input-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#navigationDialog .navigation-folder-input-wrap .navigation-folder-name-input {
+  width: 100%;
+  padding-inline-end: 42px;
+}
+#navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  transform: translateY(-50%);
+}
+#navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button:hover,
+#navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button:focus-visible {
+  background: transparent;
+  color: var(--ink);
+  transform: translateY(-50%);
+}
+#navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button svg {
+  width: 17px;
+  height: 17px;
+}
+#navigationDialog .navigation-folder-name-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+#navigationDialog .navigation-folder-name-actions .navigation-folder-dissolve-button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+#navigationDialog .navigation-folder-name-actions .navigation-folder-dissolve-button:hover,
+#navigationDialog .navigation-folder-name-actions .navigation-folder-dissolve-button:focus-visible {
+  background: transparent;
+  color: var(--danger);
+  transform: none;
+}
+#navigationDialog .navigation-folder-name-actions .navigation-folder-dissolve-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
