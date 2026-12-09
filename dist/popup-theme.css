@@ -216,7 +216,7 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
   [class*="submit"], [class*="submit"] *,
   [class*="delete"], [class*="delete"] *,
   [class*="remove"], [class*="remove"] *,
-  :checked, img, svg, canvas, video, iframe, progress
+  img, svg, canvas, video, iframe
 )) {
   background-color: var(--popup-content-fill) !important;
   border-color: var(--popup-content-border) !important;
