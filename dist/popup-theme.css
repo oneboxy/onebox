@@ -282,3 +282,35 @@ html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dia
 #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key[data-toggle-inverse][aria-pressed="true"] {
   color: var(--primary) !important;
 }
+
+
+/* Add visible, theme-aware outlines to the unified calculator keys. */
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
+#workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
+  border-style: solid !important;
+  border-width: 1px !important;
+}
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
+  border-color: #ffffff !important;
+}
+
+html[data-theme="light"] #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
+html[data-theme="light"] #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
+  border-color: #000000 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
+    border-color: #ffffff !important;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key,
+  :root:not([data-theme="dark"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="calculator"] :is(.calculator-grid, .calculator-mobile-grid) .key:is(:hover, :active, :focus-visible) {
+    border-color: #000000 !important;
+  }
+}
