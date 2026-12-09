@@ -504,3 +504,29 @@
 @media (prefers-reduced-motion: reduce) {
   #eventDialog:not([hidden]) .event-dialog-card { animation: none; }
 }
+
+/* Theme-aware colors for the event dialog's scrim and input states. */
+#eventDialog {
+  --event-dialog-scrim: rgb(12 16 28 / 24%);
+  background: var(--event-dialog-scrim);
+}
+
+html[data-theme="dark"] #eventDialog {
+  --event-dialog-scrim: rgb(0 0 0 / 58%);
+}
+
+#eventDialog .event-form textarea#eventTitle::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+#eventDialog .event-form textarea#eventTitle:focus,
+#eventDialog .event-datetime-control:focus-within {
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+#eventDialog #eventRepeat:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
