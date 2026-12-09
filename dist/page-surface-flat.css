@@ -4058,3 +4058,5 @@ main:has(#workspace[data-tool="messages"]),
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+#navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button[hidden] { display: none !important; }
