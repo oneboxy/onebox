@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const scope = '#workspace[data-tool="dev"] .dev-workbench.dev-timestamp';
-  const styleId = 'timestamp-input-output-frame-style-v18';
+  const styleId = 'timestamp-input-output-frame-style-v19';
   document.querySelectorAll('style[id^="timestamp-input-output-frame-style"]').forEach((existing) => existing.remove());
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
@@ -96,6 +96,11 @@
       scope + ' .dev-timestamp-bidirectional-fields>.dev-timestamp-bidirectional-field.is-timestamp{display:flex!important;flex:0 0 calc(45% - 2.7px)!important;width:calc(45% - 2.7px)!important;max-width:calc(45% - 2.7px)!important;min-width:0!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-datetime{order:2!important}' +
       scope + ' .dev-timestamp-bidirectional-fields.is-reversed>.dev-timestamp-bidirectional-field.is-timestamp{order:1!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{position:relative!important;box-sizing:border-box!important;height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell{position:relative!important;box-sizing:border-box!important;height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell>.dev-plain-input{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}' +
+      scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control::after, ' + scope + ' .dev-timestamp-bidirectional-field.is-timestamp .dev-timestamp-input-shell::after{content:""!important;display:block!important;position:absolute!important;left:0!important;bottom:0!important;width:100%!important;height:1px!important;border:0!important;border-radius:0!important;background:var(--line)!important;box-shadow:none!important;pointer-events:none!important;z-index:20!important}' +
       '@media(min-width:761px){' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-date-time-control{position:relative!important;height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}' +
       scope + ' .dev-timestamp-bidirectional-field.is-datetime .dev-timestamp-datetime-trigger{height:36px!important;min-height:36px!important;border:0!important;border-radius:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;background:transparent!important;box-shadow:none!important}' +
