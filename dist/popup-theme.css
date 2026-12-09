@@ -62,7 +62,7 @@ html[data-theme="light"] :is(
 }
 
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
-  [role="dialog"],
+  [role="dialog"]:not(.weather-location-dialog),
   .popover,
   .pet-points-popover,
   .reader-selection-menu,
@@ -79,7 +79,7 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
 }
 
 html[data-theme="light"] :is(
-  [role="dialog"],
+  [role="dialog"]:not(.weather-location-dialog),
   .popover,
   .pet-points-popover,
   .reader-selection-menu,
@@ -128,7 +128,7 @@ html[data-theme="light"] :is(
 }
 
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
-  [role="dialog"],
+  [role="dialog"]:not(.weather-location-dialog),
   .popover,
   .pet-points-popover,
   .reader-selection-menu,
@@ -145,7 +145,7 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
 }
 
 html[data-theme="light"] :is(
-  [role="dialog"],
+  [role="dialog"]:not(.weather-location-dialog),
   .popover,
   .pet-points-popover,
   .reader-selection-menu,
@@ -262,4 +262,11 @@ html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dia
 }
 html[data-theme="light"] #ticketWalletOriginalDialog .ticket-wallet-original-dialog-head small {
   color: #737984 !important;
+}
+
+
+/* Weather location is a flat dialog: its excluded icon controls also use the card fill. */
+.weather-location-dialog :is(.weather-location-close, .weather-place-remove, .weather-location-search-submit) {
+  background-color: var(--popup-content-fill, var(--bg)) !important;
+  border-color: var(--popup-content-border, var(--line)) !important;
 }
