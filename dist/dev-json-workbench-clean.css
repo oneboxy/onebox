@@ -335,3 +335,107 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   color: var(--ink) !important;
   box-shadow: none !important;
 }
+
+
+/* Align the JSON comparison workbench with the timestamp page canvas. */
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) {
+  --dev-json-compare-surface: #fff;
+  background: #fff !important;
+  background-color: #fff !important;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) {
+  --dev-json-compare-surface: #000;
+  background: #000 !important;
+  background-color: #000 !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) {
+    --dev-json-compare-surface: #000;
+    background: #000 !important;
+    background-color: #000 !important;
+  }
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare)
+:is(
+  .dev-tools-page,
+  .dev-tools-body,
+  .dev-current-tool,
+  .dev-workbench.dev-json-compare,
+  .dev-compare-grid,
+  .dev-pane,
+  .dev-code-editor.dev-compare-editor,
+  .dev-line-numbers,
+  .dev-code-input-wrap,
+  .dev-code-highlight,
+  .dev-compare-result,
+  .dev-live-output,
+  .dev-result-pre,
+  .dev-json-adjustments,
+  .dev-json-compare-font-controls,
+  .dev-editor-action-dock,
+  .dev-history-panel,
+  .dev-history-modal-card,
+  .dev-history-content,
+  .dev-record-list,
+  .dev-history-swipe-row,
+  .dev-record
+) {
+  background: var(--dev-json-compare-surface) !important;
+  background-color: var(--dev-json-compare-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--ink);
+}
+
+/* Keep the syntax layer transparent while the editor and line gutter use the canvas. */
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-code-input-wrap,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-code-highlight,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-code-input {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-compare-editor .dev-line-numbers {
+  background: var(--dev-json-compare-surface) !important;
+  background-color: var(--dev-json-compare-surface) !important;
+  border-right-color: var(--line) !important;
+}
+
+/* Remove the gray plate from JSON comparison controls and keep their states neutral. */
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-json-adjustments,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-editor-action-dock {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare button {
+  background: var(--dev-json-compare-surface) !important;
+  background-color: var(--dev-json-compare-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare .dev-json-adjust {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--muted) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare button:hover,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare button:active,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare button[aria-pressed="true"] {
+  background: var(--dev-json-compare-surface) !important;
+  background-color: var(--dev-json-compare-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare .dev-json-adjust:hover,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare .dev-json-adjust:focus-visible {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--ink) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-compare) .dev-workbench.dev-json-compare button:focus-visible {
+  outline: 2px solid var(--line) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
