@@ -439,3 +439,21 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   outline-offset: 2px;
   box-shadow: none !important;
 }
+
+
+/* Keep the text statistics input identical to its page canvas. This scoped
+   rule outranks the later generic fullscreen editor surface rule. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-workbench.dev-text-stats .dev-text-editor {
+  background: #fff !important;
+  background-color: #fff !important;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-workbench.dev-text-stats .dev-text-editor {
+  background: #000 !important;
+  background-color: #000 !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-workbench.dev-text-stats .dev-text-editor {
+    background: #000 !important;
+    background-color: #000 !important;
+  }
+}
