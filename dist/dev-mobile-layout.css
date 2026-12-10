@@ -792,3 +792,58 @@ body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:active {
   box-shadow: none !important;
   transform: none !important;
 }
+
+
+/* Text statistics: let the editor action dock inherit the page canvas. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen .dev-current-tool .dev-workbench.dev-text-stats .dev-editor-action-dock {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Developer mode buttons use the page canvas; the selected mode is marked by
+   its border and icon color rather than a charcoal panel fill. */
+body.dev-tools-fullscreen .dev-mode-floating-nav {
+  --dev-floating-button-surface: #fff;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body.dev-tools-fullscreen .dev-mode-floating-nav {
+  --dev-floating-button-surface: #000;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) body.dev-tools-fullscreen .dev-mode-floating-nav {
+    --dev-floating-button-surface: #000;
+  }
+}
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:hover,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:focus,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:focus-visible {
+  background: var(--dev-floating-button-surface) !important;
+  background-color: var(--dev-floating-button-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+}
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:hover,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-visible {
+  background: var(--dev-floating-button-surface) !important;
+  background-color: var(--dev-floating-button-surface) !important;
+  border-color: var(--ink) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+
+/* The JSON compare mode icon keeps its normal border and selected state,
+   without the extra mobile focus ring or shadow. */
+@media (max-width: 760px) {
+  body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option[data-dev-mode="json-compare"]:focus,
+  body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option[data-dev-mode="json-compare"]:focus-visible,
+  body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option[data-dev-mode="json-compare"]:active {
+    outline: none !important;
+    outline-offset: 0 !important;
+    box-shadow: none !important;
+  }
+}
