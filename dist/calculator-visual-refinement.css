@@ -18,7 +18,7 @@ html[data-theme-mode="dark-gray"] {
 }
 
 #workspace[data-tool="calculator"] .display {
-  background: var(--bg);
+  background: transparent;
   border-color: var(--line);
   box-shadow: none;
 }
@@ -39,6 +39,12 @@ html[data-theme-mode="dark-gray"] {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
+}
+#workspace[data-tool="calculator"] .display-history,
+#workspace[data-tool="calculator"] .display-history-list,
+#workspace[data-tool="calculator"] .calculator-history-row,
+#workspace[data-tool="calculator"] .calculator-history-item {
+  background: transparent;
 }
 
 #workspace[data-tool="calculator"] .display-history-head span {
@@ -151,24 +157,29 @@ html[data-theme-mode="dark-gray"] {
 }
 
 #workspace[data-tool="calculator"] .calculator-history-clear {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 2;
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 24px;
+  transform: translateY(-50%);
   place-items: center;
-  padding: 0;
+  padding: 0 0 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--danger);
+  cursor: pointer;
   box-shadow: none;
-  transform: none;
 }
 
 #workspace[data-tool="calculator"] .calculator-history-clear:hover,
 #workspace[data-tool="calculator"] .calculator-history-clear:focus-visible {
   background: transparent;
-  color: var(--ink);
-  transform: none;
+  color: var(--danger);
+  transform: translateY(-50%);
 }
 
 #workspace[data-tool="calculator"] .calculator-history-clear svg {
