@@ -38,7 +38,7 @@ html[data-theme="light"] :is(
   .ticket-wallet-dialog-card,
   .onebox-announcement-overlay > article
 ) {
-  background: #f7f8f8 !important;
+  background: var(--popup-content-fill) !important;
   border-color: #e2e5e7 !important;
   color-scheme: light;
 }
@@ -90,7 +90,7 @@ html[data-theme="light"] :is(
   .dev-timestamp-datetime-popover,
   .onebox-announcement-overlay
 ) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
-  background-color: #fcfcfc !important;
+  background-color: var(--popup-content-fill) !important;
   border-color: #e2e5e7 !important;
   color: #292c31 !important;
 }
@@ -156,7 +156,7 @@ html[data-theme="light"] :is(
   .dev-timestamp-datetime-popover,
   .onebox-announcement-overlay
 ) button:not(.primary):not(.danger):not([class*="primary"]):not([class*="danger"]):not([class*="destructive"]):not([class*="apply"]):not([class*="confirm"]):not([class*="save"]):not([class*="submit"]):not([class*="delete"]):not([class*="remove"]):not([class*="close"]):not([class*="icon"]):not([class*="nav"]):not([class*="day"]):not([class*="date"]):not([class*="item"]):not([class*="toggle"]):not([class*="active"]):not([class*="selected"]):not([type="submit"]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-label*="关闭"]):not([aria-label*="close" i]) {
-  background-color: #f1f3f4 !important;
+  background-color: var(--popup-content-fill) !important;
   border-color: #e2e5e7 !important;
   color: #292c31 !important;
 }
@@ -192,7 +192,7 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) {
   --popup-content-border: #34383d;
 }
 html[data-theme="light"] {
-  --popup-content-fill: #f7f8f8;
+  --popup-content-fill: var(--bg);
   --popup-content-border: #e2e5e7;
 }
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
