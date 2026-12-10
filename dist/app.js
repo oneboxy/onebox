@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1200';
+const APP_VERSION = '2.18.1201';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -314,12 +314,23 @@ function getDevToolFloatingBounds(size, safeInsets = {}) {
   const viewportTop = viewport ? Number(viewport.offsetTop) || 0 : 0;
   const viewportWidth = viewport ? Number(viewport.width) || window.innerWidth : window.innerWidth;
   const viewportHeight = viewport ? Number(viewport.height) || window.innerHeight : window.innerHeight;
+  const viewportRight = viewportLeft + viewportWidth;
+  const viewportBottom = viewportTop + viewportHeight;
+  const page = document.querySelector('#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen');
+  const pageRect = page?.getBoundingClientRect();
+  const pageIsVisible = pageRect && pageRect.width > 0 && pageRect.height > 0
+    && pageRect.right > viewportLeft && pageRect.left < viewportRight
+    && pageRect.bottom > viewportTop && pageRect.top < viewportBottom;
+  const leftEdge = pageIsVisible ? Math.max(viewportLeft, pageRect.left) : viewportLeft;
+  const rightEdge = pageIsVisible ? Math.min(viewportRight, pageRect.right) : viewportRight;
+  const topEdge = pageIsVisible ? Math.max(viewportTop, pageRect.top) : viewportTop;
+  const bottomEdge = pageIsVisible ? Math.min(viewportBottom, pageRect.bottom) : viewportBottom;
   const mobile = Boolean(window.matchMedia?.('(max-width: 760px)').matches);
   const horizontalGap = mobile ? 14 : 18;
-  const minLeft = viewportLeft + (Number(safeInsets.left) || 0) + horizontalGap;
-  const maxLeft = Math.max(minLeft, viewportLeft + viewportWidth - (Number(safeInsets.right) || 0) - horizontalGap - size.width);
-  const minTop = viewportTop + (Number(safeInsets.top) || 0) + 12;
-  const maxTop = Math.max(minTop, viewportTop + viewportHeight - (Number(safeInsets.bottom) || 0) - 24 - size.height);
+  const minLeft = leftEdge + (Number(safeInsets.left) || 0) + horizontalGap;
+  const maxLeft = Math.max(minLeft, rightEdge - (Number(safeInsets.right) || 0) - horizontalGap - size.width);
+  const minTop = topEdge + (Number(safeInsets.top) || 0) + 12;
+  const maxTop = Math.max(minTop, bottomEdge - (Number(safeInsets.bottom) || 0) - 24 - size.height);
   return { minLeft, maxLeft, minTop, maxTop };
 }
 function clampDevToolFloatingPosition(left, top, bounds) {
