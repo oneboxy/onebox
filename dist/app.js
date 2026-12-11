@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1201';
+const APP_VERSION = '2.18.1202';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -1849,6 +1849,34 @@ function petText(key, values = {}) {
 }
 function savePetProfile() { saveStored(STORAGE.petProfile, state.petProfile); }
 function petCurrentLevel() { return petLevelForPoints(state.petProfile?.points || 0); }
+function petLevelDisplayState(level, current = petCurrentLevel(), profile = state.petProfile) {
+  const item = PET_LEVELS.find((entry) => entry.level === Number(level)) || current;
+  const points = Math.max(0, Number(profile?.points) || 0);
+  const isCurrent = item.level === current.level;
+  const isUnlocked = item.level <= current.level;
+  const next = isCurrent ? PET_LEVELS.find((entry) => entry.level > current.level) : null;
+  const target = next ? next.minPoints : !isUnlocked ? item.minPoints : null;
+  const progress = isCurrent
+    ? next ? Math.min(100, Math.max(0, ((points - current.minPoints) / Math.max(1, next.minPoints - current.minPoints)) * 100)) : 100
+    : isUnlocked ? 100 : Math.min(100, Math.max(0, (points / Math.max(1, item.minPoints)) * 100));
+  const remaining = target === null ? 0 : Math.max(0, target - points);
+  const english = state.language === 'en';
+  const stateName = isCurrent ? 'current' : isUnlocked ? 'unlocked' : 'locked';
+  const status = isCurrent ? (english ? 'Current level' : '当前等级') : isUnlocked ? (english ? 'Unlocked' : '已解锁') : (english ? 'Locked' : '未解锁');
+  const hint = isCurrent
+    ? next ? petText('petNextLevel', { points: remaining }) : petText('petMaxLevel')
+    : isUnlocked
+      ? (english ? 'Unlocked at ' + item.minPoints + ' points' : '解锁门槛 ' + item.minPoints + ' 积分')
+      : (english ? remaining + ' points to unlock' : '还差 ' + remaining + ' 积分解锁');
+  const pointsTarget = target === null ? '' : ' / ' + target + (english ? ' points' : ' 积分');
+  return { item, points, isCurrent, isUnlocked, stateName, status, hint, pointsTarget, progress };
+}
+function petLevelDetailMarkup(level, pointsRules) {
+  const view = petLevelDisplayState(level);
+  const levelName = view.item.name[state.language] || view.item.name.zh;
+  return '<section class="pet-level-detail" data-pet-level-detail data-level-state="' + view.stateName + '"><div class="pet-level-detail-copy"><span class="pet-level-detail-status" data-pet-level-status>' + escapeHtml(view.status) + '</span><h3 class="pet-level-detail-name" data-pet-level-name>' + escapeHtml(levelName) + '</h3><div class="pet-level-detail-points"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: view.points })) + '</button>' + pointsRules + '</span><span class="pet-level-point-target" data-pet-level-point-target>' + escapeHtml(view.pointsTarget) + '</span></div><div class="pet-level-detail-track" role="progressbar" aria-label="' + escapeHtml(state.language === 'en' ? 'Level progress' : '等级进度') + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(view.progress) + '"><i data-pet-level-progress style="width:' + view.progress.toFixed(1) + '%"></i></div><small class="pet-level-detail-hint" data-pet-level-hint>' + escapeHtml(view.hint) + '</small></div><strong class="pet-level-detail-mark" data-pet-level-mark aria-hidden="true">V' + view.item.level + '</strong></section>';
+}
+
 function petOutfitById(id) { return PET_OUTFITS.find((item) => item.id === id) || PET_OUTFITS[0]; }
 function petOutfitUnlocked(outfit) { return petCurrentLevel().level >= Number(outfit?.level || 1); }
 function petInteractionUnlocked(action) {
@@ -1863,14 +1891,42 @@ function syncPetLevelCarousel(carousel) {
     const rect = slide.getBoundingClientRect();
     return Math.abs(rect.left + rect.width / 2 - center) < Math.abs(closest.getBoundingClientRect().left + closest.getBoundingClientRect().width / 2 - center) ? slide : closest;
   }, slides[0]);
-  const level = selected.dataset.petLevelSlide;
-  const body = carousel.closest('.pet-dialog-body');
+  const level = Number(selected.dataset.petLevelSlide);
+  if (carousel.dataset.activeLevel === String(level)) return;
+  carousel.dataset.activeLevel = String(level);
+  const body = carousel.closest('.pet-dialog-body, .mine-pet-page');
+  const current = petCurrentLevel();
   slides.forEach((slide) => {
     const viewed = slide === selected;
+    const slideLevel = Number(slide.dataset.petLevelSlide);
     slide.classList.toggle('is-viewed', viewed);
+    slide.classList.toggle('is-current', slideLevel === current.level);
+    slide.classList.toggle('is-unlocked', slideLevel <= current.level);
+    slide.classList.toggle('is-locked', slideLevel > current.level);
     slide.setAttribute('aria-pressed', String(viewed));
   });
-  body?.querySelectorAll('[data-pet-level-reward]').forEach((item) => item.classList.toggle('is-level-focus', item.dataset.petLevelReward === level));
+  const view = petLevelDisplayState(level, current);
+  const detail = body?.querySelector('[data-pet-level-detail]');
+  if (detail) {
+    detail.dataset.levelState = view.stateName;
+    const status = detail.querySelector('[data-pet-level-status]');
+    const name = detail.querySelector('[data-pet-level-name]');
+    const points = detail.querySelector('[data-pet-points-info]');
+    const target = detail.querySelector('[data-pet-level-point-target]');
+    const hint = detail.querySelector('[data-pet-level-hint]');
+    const mark = detail.querySelector('[data-pet-level-mark]');
+    const track = detail.querySelector('.pet-level-detail-track');
+    const progress = detail.querySelector('[data-pet-level-progress]');
+    if (status) status.textContent = view.status;
+    if (name) name.textContent = view.item.name[state.language] || view.item.name.zh;
+    if (points) points.textContent = petText('petPoints', { points: view.points });
+    if (target) target.textContent = view.pointsTarget;
+    if (hint) hint.textContent = view.hint;
+    if (mark) mark.textContent = 'V' + view.item.level;
+    if (track) track.setAttribute('aria-valuenow', String(Math.round(view.progress)));
+    if (progress) progress.style.width = view.progress.toFixed(1) + '%';
+  }
+  body?.querySelectorAll('[data-pet-level-reward]').forEach((item) => item.classList.toggle('is-level-focus', item.dataset.petLevelReward === String(level)));
   const levelHint = state.language === 'en' ? 'Lv.' + level + ' rewards' : 'Lv.' + level + '解锁项';
   body?.querySelectorAll('[data-pet-level-linked-status]').forEach((item) => { item.textContent = levelHint; });
 }
@@ -6890,19 +6946,17 @@ function renderPetDialog(asPageContent = false) {
   const dialog = $('#petDialog');
   if (!dialog) return;
   bindPetProfileToCurrentUser();
-  const profile = state.petProfile;
   const current = petCurrentLevel();
-  const next = PET_LEVELS.find((item) => item.level > current.level);
-  const progress = next ? Math.min(100, Math.max(0, ((profile.points - current.minPoints) / Math.max(1, next.minPoints - current.minPoints)) * 100)) : 100;
   const petImage = state.mascotVisible ? 'icons/mascot-fox-full.png?v=' + APP_VERSION : 'icons/onebox-brand-v317-64.png?v=' + APP_VERSION;
-  const progressLabel = next ? petText('petNextLevel', { points: Math.max(0, next.minPoints - profile.points) }) : petText('petMaxLevel');
   const pointsRules = '<div class="pet-points-popover" data-pet-points-popover hidden role="tooltip"><p>' + escapeHtml(t('petEarnHint')) + '</p><div><span>' + escapeHtml(t('petArticlePoints')) + '</span><span>' + escapeHtml(t('petBookPoints')) + '</span><span>' + escapeHtml(t('petToolPoints')) + '</span></div></div>';
   const levelSlides = PET_LEVELS.map((item) => {
     const isCurrent = item.level === current.level;
-    return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current' : '') + '" data-pet-level-slide="' + item.level + '" ' + (isCurrent ? 'aria-current="true"' : '') + ' aria-label="Lv.' + item.level + ' ' + escapeHtml(item.name[state.language] || item.name.zh) + '"><small>Lv.' + item.level + '</small><strong>' + escapeHtml(item.name[state.language] || item.name.zh) + '</strong></button>';
+    const isUnlocked = item.level <= current.level;
+    const stateLabel = isCurrent ? (state.language === 'en' ? 'Current level' : '当前等级') : isUnlocked ? (state.language === 'en' ? 'Unlocked' : '已解锁') : (state.language === 'en' ? 'Locked' : '未解锁');
+    return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current is-viewed' : '') + (isUnlocked ? ' is-unlocked' : ' is-locked') + '" data-pet-level-slide="' + item.level + '" data-pet-level-min-points="' + item.minPoints + '" ' + (isCurrent ? 'aria-current="true" aria-pressed="true"' : 'aria-pressed="false"') + ' aria-label="Lv.' + item.level + ' ' + escapeHtml(item.name[state.language] || item.name.zh) + ' · ' + escapeHtml(stateLabel) + '"><small>V' + item.level + '</small><strong>' + escapeHtml(item.name[state.language] || item.name.zh) + '</strong></button>';
   }).join('');
   const avatarMarkup = '<button type="button" class="pet-profile-avatar level-' + current.level + (state.mascotVisible ? '' : ' is-pet-hidden') + '" data-pet-visibility-toggle aria-label="' + escapeHtml(state.mascotVisible ? t('hideMascot') : t('showMascot')) + '" aria-pressed="' + String(state.mascotVisible) + '"><img src="' + petImage + '" alt="" aria-hidden="true"></button>';
-  const profileMarkup = '<section class="pet-profile-card">' + avatarMarkup + '<div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels' : '账号等级，可左右滑动查看') + '">' + levelSlides + '</div><section class="pet-progress-card"><div class="pet-progress-head"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: profile.points })) + '</button>' + pointsRules + '</span><span>' + escapeHtml(progressLabel) + '</span></div><div class="pet-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(progress) + '"><i style="width:' + progress.toFixed(1) + '%"></i></div></section></div></section>';
+  const profileMarkup = '<section class="pet-profile-card">' + avatarMarkup + '<div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels, swipe to inspect unlocked and locked levels' : '账号等级，可左右滑动查看已解锁和未解锁等级') + '">' + levelSlides + '</div>' + petLevelDetailMarkup(current.level, pointsRules) + '</div></section>';
   dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body">' + profileMarkup + renderAccountCloudSection() + '</div></div>';
   if (asPageContent) {
     const content = dialog.querySelector('.pet-dialog-body')?.innerHTML || '';
