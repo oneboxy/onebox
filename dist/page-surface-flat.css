@@ -4060,3 +4060,29 @@ main:has(#workspace[data-tool="messages"]),
 }
 
 #navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button[hidden] { display: none !important; }
+
+
+/* Keep Mine child-page return rails visible while the page content scrolls. */
+#workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
+#workspace[data-tool="mine"] .ticket-wallet-page-head,
+#workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
+  position: sticky !important;
+  z-index: 40;
+  background: var(--bg) !important;
+}
+
+@media (min-width: 761px) {
+  #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
+  #workspace[data-tool="mine"] .ticket-wallet-page-head,
+  #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
+    top: var(--app-header-height) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
+  #workspace[data-tool="mine"] .ticket-wallet-page-head,
+  #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
+    top: calc(var(--app-header-height) + 42px) !important;
+  }
+}
