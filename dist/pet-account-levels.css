@@ -90,3 +90,26 @@
   .pet-level-detail-mark { font-size: clamp(48px, 15vw, 66px); }
   .pet-level-detail-name { font-size: 15px; }
 }
+
+
+/* Account page levels use the full row; identity lives in the GitHub section. */
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-card {
+  display: block !important;
+  width: 100%;
+  padding: 8px 0 14px !important;
+}
+#workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy {
+  display: grid;
+  width: 100%;
+  gap: 9px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .pet-level-carousel {
+  justify-content: flex-start;
+  width: 100%;
+}
+#workspace[data-tool="mine"] .mine-pet-page .pet-level-detail {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 2px 0 0;
+}
