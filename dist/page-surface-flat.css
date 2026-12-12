@@ -4062,40 +4062,17 @@ main:has(#workspace[data-tool="messages"]),
 #navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button[hidden] { display: none !important; }
 
 
-/* Keep Mine child-page return rails fixed within the active scroll mode. */
+/* The global app header is fixed above every scroll mode. Keep all Mine
+   second-level return rails directly below it; these pages have no tool rail. */
 #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
 #workspace[data-tool="mine"] .ticket-wallet-page-head,
 #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
   position: sticky !important;
-  top: 0 !important;
+  top: var(--app-header-height) !important;
   z-index: 40;
   background: var(--bg) !important;
   box-shadow: none !important;
 }
-
-/* iOS Safari and installed PWAs scroll the document, so offset the sticky
-   rail below the app chrome. Other browsers scroll inside main, which already
-   starts below that chrome and therefore uses top: 0. */
-html.ios-safari-browser #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
-html.ios-safari-browser #workspace[data-tool="mine"] .ticket-wallet-page-head,
-html.ios-safari-browser #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card,
-html.standalone-pwa #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
-html.standalone-pwa #workspace[data-tool="mine"] .ticket-wallet-page-head,
-html.standalone-pwa #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
-  top: var(--app-header-height) !important;
-}
-
-@media (max-width: 760px) {
-  html.ios-safari-browser #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
-  html.ios-safari-browser #workspace[data-tool="mine"] .ticket-wallet-page-head,
-  html.ios-safari-browser #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card,
-  html.standalone-pwa #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
-  html.standalone-pwa #workspace[data-tool="mine"] .ticket-wallet-page-head,
-  html.standalone-pwa #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
-    top: calc(var(--app-header-height) + 42px) !important;
-  }
-}
-
 
 /* Keep the account identity, consent and actions in one compact GitHub area. */
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-section {
