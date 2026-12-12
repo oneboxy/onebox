@@ -4180,3 +4180,54 @@ main:has(#workspace[data-tool="messages"]),
   color: var(--ink);
   font-size: 12px;
 }
+
+/* Mine child pages: remove gray surface fills in dark themes without
+   changing the app-wide palette or the light theme. */
+html[data-theme="dark"] #workspace[data-tool="mine"]:is(:has(.mine-settings-page), :has(.ticket-wallet-page)),
+html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool="mine"]:is(:has(.mine-settings-page), :has(.ticket-wallet-page)) {
+  --theme-page-bg: #000000;
+  --theme-header-bg: #000000;
+  --theme-surface: #000000;
+  --theme-surface-raised: #000000;
+  --theme-surface-soft: #000000;
+  --bg: #000000;
+  --bg-top: #000000;
+  --panel: #000000;
+  --panel-2: #000000;
+  --soft: #000000;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"]:is(:has(.mine-settings-page), :has(.ticket-wallet-page)) {
+    --theme-page-bg: #000000;
+    --theme-header-bg: #000000;
+    --theme-surface: #000000;
+    --theme-surface-raised: #000000;
+    --theme-surface-soft: #000000;
+    --bg: #000000;
+    --bg-top: #000000;
+    --panel: #000000;
+    --panel-2: #000000;
+    --soft: #000000;
+  }
+}
+
+/* Keep the update action in the same trailing alignment column as Mine row chevrons. */
+#workspace[data-tool="mine"] .mine-update-action-icon {
+  display: grid;
+  flex: 0 0 12px;
+  width: 12px;
+  height: 20px;
+  place-items: center;
+  margin-left: auto;
+  color: var(--muted);
+}
+#workspace[data-tool="mine"] .mine-update-action-icon svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
