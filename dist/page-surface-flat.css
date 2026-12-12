@@ -196,9 +196,10 @@ Total output lines: 5423
 }
 #workspace[data-tool="mine"] .mine-about-version-arrow {
   margin-left: auto;
+  margin-right: -4px;
   padding-inline: 4px;
   font-size: 20px;
-  line-height: 1;
+  line-height: inherit;
 }
 #workspace[data-tool="mine"] .mine-about-version-action:disabled { cursor: default; opacity: .65; }
 #workspace[data-tool="mine"] .mine-row::after {
