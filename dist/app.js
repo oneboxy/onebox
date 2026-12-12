@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1206';
+const APP_VERSION = '2.18.1207';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -4942,7 +4942,7 @@ function renderMine() {
   const updateStatus = state.updateApplying ? t('updateApplying') : state.updateChecking ? t('updating') : state.updateAvailable ? t('updateAvailable') : state.updateError ? t('updateCheckFailed') : '';
   const updateProgress = updateBusy ? '<span class="update-progress" role="status" aria-label="' + escapeHtml(updateStatus) + '"><span class="update-progress-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>' : updateStatus ? escapeHtml(updateStatus) : '';
   const updateAction = state.updateAvailable ? 'data-apply-update' : 'data-check-update';
-  const updateRow = '<button type="button" class="mine-row mine-update-row" ' + updateAction + (updateBusy ? ' disabled' : '') + '><span class="mine-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.36-6.36L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.36 6.36L3 16"/><path d="M3 21v-5h5"/></svg></span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('version')) + '</strong><small class="mine-row-description">v' + APP_VERSION + (updateProgress ? ' · ' + updateProgress : '') + '</small></span></button>';
+  const updateRow = '<button type="button" class="mine-row mine-update-row" ' + updateAction + (updateBusy ? ' disabled' : '') + '><span class="mine-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V3"/><path d="m6 9 6-6 6 6"/><path d="M5 21h14"/></svg></span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('version')) + '</strong><small class="mine-row-description">v' + APP_VERSION + (updateProgress ? ' · ' + updateProgress : '') + '</small></span></button>';
   return '<div class="section-page mine-page"><div class="mine-list">' + row('data-open-pet-page', 'account', t('petAccount')) + row('data-open-ticket-wallet', 'journey', t('journey')) + row('data-open-settings-page', 'settings', t('settings')) + row('data-open-agreement-page', 'about', t('about')) + updateRow + '</div></div>';
 }
 
