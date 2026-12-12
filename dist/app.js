@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1209';
+const APP_VERSION = '2.18.1210';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -4938,7 +4938,10 @@ function renderMine() {
     journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c4-1 6-4 7-7s3-6 7-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="5" r="2"/><path d="M5 5h4M5 5v4"/></svg>',
   })[name];
   const row = (action, glyph, title) => '<button class="mine-row" ' + action + '><span class="mine-row-icon">' + icon(glyph) + '</span><span class="mine-row-copy"><strong>' + escapeHtml(title) + '</strong></span><span aria-hidden="true">›</span></button>';
-  const aboutVersionRow = '<button type="button" class="mine-row mine-about-version-row" data-open-agreement-page><span class="mine-row-icon">' + icon('about') + '</span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('about')) + '</strong><small class="mine-row-description">v' + APP_VERSION + '</small></span><span aria-hidden="true">›</span></button>';
+  const updateAction = state.updateAvailable ? 'data-apply-update' : 'data-check-update';
+  const updateBusy = state.updateChecking || state.updateApplying;
+  const versionLabel = (state.updateAvailable ? t('applyUpdate') : t('checkUpdate')) + ' v' + APP_VERSION;
+  const aboutVersionRow = '<div class="mine-row mine-about-version-row"><span class="mine-row-icon">' + icon('about') + '</span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('about')) + '</strong><button type="button" class="mine-about-version-action" ' + updateAction + ' aria-label="' + escapeHtml(versionLabel) + '" ' + (updateBusy ? 'disabled aria-busy="true"' : '') + '>v' + APP_VERSION + '</button></span><button type="button" class="mine-row-action mine-about-version-arrow" data-open-agreement-page aria-label="' + escapeHtml(t('about')) + '">›</button></div>';
   return '<div class="section-page mine-page"><div class="mine-list">' + row('data-open-pet-page', 'account', t('petAccount')) + row('data-open-ticket-wallet', 'journey', t('journey')) + row('data-open-settings-page', 'settings', t('settings')) + aboutVersionRow + '</div></div>';
 }
 
