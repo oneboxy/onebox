@@ -96,7 +96,7 @@
 #workspace[data-tool="mine"] .mine-pet-page .pet-profile-card {
   display: block !important;
   width: 100%;
-  padding: 8px 0 14px !important;
+  padding: 6px 0 10px !important;
 }
 #workspace[data-tool="mine"] .mine-pet-page .pet-profile-copy {
   display: grid;

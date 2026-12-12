@@ -3819,29 +3819,6 @@ main:has(#workspace[data-tool="messages"]),
 }
 
 /* Account page: keep sync controls and level benefits compact and quiet. */
-#workspace[data-tool="mine"] .mine-pet-page .account-cloud-section {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-#workspace[data-tool="mine"] .mine-pet-page .account-cloud-body {
-  gap: 9px;
-}
-#workspace[data-tool="mine"] .mine-pet-page .account-cloud-status {
-  min-height: 34px;
-  gap: 9px;
-  font-size: 13px;
-}
-#workspace[data-tool="mine"] .mine-pet-page .account-cloud-status .github-avatar {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-}
-#workspace[data-tool="mine"] .mine-pet-page .account-cloud-connected {
-  margin-left: auto;
-  color: var(--primary);
-  font-size: 16px;
-  line-height: 1;
-}
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-more {
   position: relative;
   color: var(--muted);
@@ -3874,18 +3851,6 @@ main:has(#workspace[data-tool="messages"]),
   font-size: 12px;
   text-align: left;
   white-space: nowrap;
-}
-#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions {
-  gap: 16px;
-}
-#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions button {
-  min-height: 28px;
-  padding: 3px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--primary);
-  font-size: 12px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-scopes {
   color: var(--muted);
@@ -4102,9 +4067,9 @@ main:has(#workspace[data-tool="messages"]),
 /* Keep the account identity, consent and actions in one compact GitHub area. */
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-section {
   margin: 0;
-  padding: 12px 0 14px;
-  border-top: 1px solid var(--line);
-  border-bottom: 0;
+  padding: 8px 0 14px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
 }
 #workspace[data-tool="mine"] .mine-pet-page .pet-profile-card { border-bottom: 0; }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-body,
@@ -4204,6 +4169,10 @@ main:has(#workspace[data-tool="messages"]),
   background: transparent;
   color: var(--ink);
   font-size: 12px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-level-section {
+  min-width: 0;
+  padding: 12px 0 0;
 }
 
 /* Mine child pages: remove gray surface fills in dark themes without
