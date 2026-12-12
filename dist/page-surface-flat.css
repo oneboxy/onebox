@@ -1754,11 +1754,11 @@ main:has(#workspace[data-tool="messages"]),
   height: 38px;
   flex: 0 0 38px;
   place-items: center;
+  border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--panel-2);
   color: var(--muted);
 }
-#workspace[data-tool="messages"] .notification-entry:not(.agenda-conversation-entry) .notification-entry-icon { border: 1px solid var(--line); }
 #workspace[data-tool="messages"] .notification-entry-icon svg,
 #workspace[data-tool="messages"] .private-message-avatar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #workspace[data-tool="messages"] .private-message-row .swipe-content { display: flex; width: 100%; align-items: center; gap: 11px; }
