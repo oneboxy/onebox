@@ -21732,7 +21732,7 @@ html[data-theme-mode="dark-gray"] {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) {
-    --theme-page-bg: #121416;
+    --theme-page-bg: #000000;
     --theme-header-bg: #15181a;
     --theme-surface: #191c1f;
     --theme-surface-raised: #22262a;
