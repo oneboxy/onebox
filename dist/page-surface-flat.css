@@ -4062,27 +4062,36 @@ main:has(#workspace[data-tool="messages"]),
 #navigationDialog .navigation-folder-input-wrap .navigation-folder-save-button[hidden] { display: none !important; }
 
 
-/* Keep Mine child-page return rails visible while the page content scrolls. */
+/* Keep Mine child-page return rails fixed within the active scroll mode. */
 #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
 #workspace[data-tool="mine"] .ticket-wallet-page-head,
 #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
   position: sticky !important;
+  top: 0 !important;
   z-index: 40;
   background: var(--bg) !important;
+  box-shadow: none !important;
 }
 
-@media (min-width: 761px) {
-  #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
-  #workspace[data-tool="mine"] .ticket-wallet-page-head,
-  #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
-    top: var(--app-header-height) !important;
-  }
+/* iOS Safari and installed PWAs scroll the document, so offset the sticky
+   rail below the app chrome. Other browsers scroll inside main, which already
+   starts below that chrome and therefore uses top: 0. */
+html.ios-safari-browser #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
+html.ios-safari-browser #workspace[data-tool="mine"] .ticket-wallet-page-head,
+html.ios-safari-browser #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card,
+html.standalone-pwa #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
+html.standalone-pwa #workspace[data-tool="mine"] .ticket-wallet-page-head,
+html.standalone-pwa #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
+  top: var(--app-header-height) !important;
 }
 
 @media (max-width: 760px) {
-  #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
-  #workspace[data-tool="mine"] .ticket-wallet-page-head,
-  #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
+  html.ios-safari-browser #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
+  html.ios-safari-browser #workspace[data-tool="mine"] .ticket-wallet-page-head,
+  html.ios-safari-browser #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card,
+  html.standalone-pwa #workspace[data-tool="mine"] .mine-settings-page:not(.journey-track-subpage) > .settings-page-card > .settings-page-head,
+  html.standalone-pwa #workspace[data-tool="mine"] .ticket-wallet-page-head,
+  html.standalone-pwa #workspace[data-tool="mine"] .journey-track-subpage > .journey-track-head-card {
     top: calc(var(--app-header-height) + 42px) !important;
   }
 }
