@@ -847,3 +847,54 @@ body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-v
     box-shadow: none !important;
   }
 }
+
+
+/* JSON formatting controls share the plain editor canvas. */
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-editor-action-dock,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-adjustments {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-json-empty {
+  display: block !important;
+  box-sizing: border-box;
+  height: auto !important;
+  min-height: 100%;
+  max-height: none;
+  padding: 16px 14px 58px !important;
+  text-align: left;
+}
+
+/* Theme tokens control the developer mode buttons in every state. */
+body.dev-tools-fullscreen .dev-mode-floating-nav {
+  --dev-floating-button-surface: var(--bg);
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:hover,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:focus,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option:focus-visible {
+  background: var(--dev-floating-button-surface) !important;
+  background-color: var(--dev-floating-button-surface) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:hover,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-visible {
+  background: var(--dev-floating-button-surface) !important;
+  background-color: var(--dev-floating-button-surface) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}

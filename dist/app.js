@@ -323,13 +323,24 @@ function getDevToolFloatingBounds(size, safeInsets = {}) {
     && pageRect.bottom > viewportTop && pageRect.top < viewportBottom;
   const leftEdge = pageIsVisible ? Math.max(viewportLeft, pageRect.left) : viewportLeft;
   const rightEdge = pageIsVisible ? Math.min(viewportRight, pageRect.right) : viewportRight;
-  const topEdge = pageIsVisible ? Math.max(viewportTop, pageRect.top) : viewportTop;
   const bottomEdge = pageIsVisible ? Math.min(viewportBottom, pageRect.bottom) : viewportBottom;
+  const safeTop = viewportTop + (Number(safeInsets.top) || 0);
+  const headerRect = document.querySelector('.app-header')?.getBoundingClientRect();
+  const headerBottom = headerRect && headerRect.bottom > viewportTop && headerRect.top < viewportBottom
+    ? Math.min(viewportBottom, headerRect.bottom)
+    : safeTop;
+  const toolNav = document.querySelector('#toolNav');
+  const toolNavRect = toolNav && !toolNav.hidden ? toolNav.getBoundingClientRect() : null;
+  const toolNavVisible = toolNavRect && toolNavRect.width > 0 && toolNavRect.height > 0
+    && toolNavRect.bottom > viewportTop && toolNavRect.top < viewportBottom;
+  const toolNavBottom = toolNavVisible ? Math.min(viewportBottom, toolNavRect.bottom) : headerBottom;
+  const pageTop = pageIsVisible ? Math.max(viewportTop, pageRect.top) : viewportTop;
+  const topEdge = Math.max(pageTop, safeTop, headerBottom, toolNavBottom);
   const mobile = Boolean(window.matchMedia?.('(max-width: 760px)').matches);
   const horizontalGap = mobile ? 14 : 18;
   const minLeft = leftEdge + (Number(safeInsets.left) || 0) + horizontalGap;
   const maxLeft = Math.max(minLeft, rightEdge - (Number(safeInsets.right) || 0) - horizontalGap - size.width);
-  const minTop = topEdge + (Number(safeInsets.top) || 0) + 12;
+  const minTop = topEdge + 12;
   const maxTop = Math.max(minTop, bottomEdge - (Number(safeInsets.bottom) || 0) - 24 - size.height);
   return { minLeft, maxLeft, minTop, maxTop };
 }
@@ -10334,7 +10345,7 @@ function devJsonTreeNode(value, path = '$', label = '', depth = 0, trailingComma
   return '<div class="dev-json-node">' + openLine + '<div class="dev-json-children">' + children + '</div><div class="dev-json-line dev-json-close"' + indentStyle + '><span class="dev-json-line-number" aria-hidden="true">' + closeLineNumber + '</span><span class="dev-json-line-content"><span class="dev-json-toggle-placeholder"></span><span class="dev-json-bracket">' + close + comma + '</span></span></div></div>';
 }
 function renderDeveloperJsonTree() {
-  if (!state.devTools.formatOutput) return '<div class="dev-json-empty">' + (state.language === 'en' ? 'Formatted JSON will appear here' : '格式化结果会显示在这里') + '</div>';
+  if (!state.devTools.formatOutput) return '<div class="dev-json-empty">' + (state.language === 'en' ? 'Formatted JSON' : '格式化结果') + '</div>';
   try {
     const lineCounter = { value: 0 };
     const content = devJsonTreeNode(JSON.parse(state.devTools.formatOutput), '$', '', 0, false, lineCounter);
