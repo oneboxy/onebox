@@ -4286,27 +4286,37 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   min-height: 42px;
   padding: 8px 2px;
   border: 0;
-  border-bottom: 1px solid var(--line);
   border-radius: 0;
   outline: 0;
-  background: transparent;
+  background: linear-gradient(var(--line), var(--line)) left calc(100% - 10px) / 100% 1px no-repeat;
   color: var(--ink);
   font: inherit;
   font-size: 13px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field input:focus {
-  border-bottom-color: var(--ink);
+  background-image: linear-gradient(var(--ink), var(--ink));
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field input::placeholder {
   color: var(--muted);
+  font-size: 12px;
   opacity: .8;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control {
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
   gap: 0;
-  border-bottom: 1px solid var(--line);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control::after {
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+  content: '';
+  pointer-events: none;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control input {
   flex: 1 1 auto;
@@ -4342,7 +4352,7 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-field input {
   border-color: var(--line);
-  background: transparent;
+  background: linear-gradient(var(--line), var(--line)) left calc(100% - 10px) / 100% 1px no-repeat;
   color: var(--muted);
   opacity: .72;
   cursor: not-allowed;
@@ -4350,8 +4360,8 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 #workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-field > span:first-child {
   color: var(--muted);
 }
-#workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-code-control {
-  border-bottom-color: var(--line);
+#workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-code-control::after {
+  background: var(--line);
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-agreement {
   flex: 0 1 auto;
