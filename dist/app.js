@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1213';
+const APP_VERSION = '2.18.1214';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6964,11 +6964,11 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
     '<div class="account-login-fields">' +
       '<label class="account-login-field"><span>' + escapeHtml(t('accountEmail')) + '</span><input id="accountEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" value="' + escapeHtml(state.accountEmail || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '></label>' +
       '<label class="account-login-field"><span>' + escapeHtml(t('accountVerificationCode')) + '</span><span class="account-login-code-control"><input id="accountVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="' + escapeHtml(state.language === 'en' ? 'Enter code' : '请输入验证码') + '" value="' + escapeHtml(state.accountVerificationCode || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '><button type="button" data-account-send-code ' + (loginMode === 'github' ? 'disabled' : '') + '>' + escapeHtml(t('accountSendCode')) + '</button></span></label>' +
-    '</div>' + agreement +
+    '</div><div class="account-login-choice-row">' + agreement +
     '<div class="account-login-provider-switch" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in method' : '登录方式') + '">' +
       '<button type="button" class="account-login-provider' + (loginMode === 'email' ? ' is-active' : '') + '" data-account-mode="email" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '" aria-pressed="' + String(loginMode === 'email') + '">' + accountProviderIcon('email') + '</button>' +
       '<button type="button" class="account-login-provider' + (loginMode === 'github' ? ' is-active' : '') + '" data-account-mode="github" aria-label="GitHub" title="GitHub" aria-pressed="' + String(loginMode === 'github') + '">' + accountProviderIcon('github') + '</button>' +
-    '</div>' +
+    '</div></div>' +
     (waiting ? '<button type="button" class="account-login-submit" data-github-cancel>' + escapeHtml(t('githubCancel')) + '</button>' : '<button type="button" class="account-login-submit" data-account-submit ' + (agreementChecked ? '' : 'disabled') + '>' + escapeHtml(t('accountLoginAction')) + '</button>') +
     '</div>';
   const deviceCode = github.userCode

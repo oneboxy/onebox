@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 49610)
-Total output lines: 5423
-
 /* Tool workspaces use the page canvas; their own content panels provide
    structure, while the inset keeps the layout from feeling edge-clipped. */
 #workspace {
@@ -4240,7 +4237,7 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field {
   display: grid;
-  grid-template-columns: minmax(58px, 74px) minmax(0, 1fr);
+  grid-template-columns: minmax(58px, max-content) minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -4256,17 +4253,18 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   width: 100%;
   min-width: 0;
   min-height: 42px;
-  padding: 8px 11px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
   outline: 0;
-  background: var(--panel);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 13px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field input:focus {
-  border-color: var(--primary);
+  border-bottom-color: var(--ink);
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field input::placeholder {
   color: var(--muted);
@@ -4304,21 +4302,33 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   cursor: not-allowed;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-agreement {
-  width: fit-content;
+  flex: 1 1 auto;
+  width: auto;
   max-width: 100%;
+  min-width: 0;
   min-height: 26px;
   margin: 0;
   align-items: center;
   gap: 8px;
   line-height: 1.4;
+  white-space: nowrap;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > span {
   min-width: 0;
+  white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-choice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider-switch {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 4px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider {
   display: grid;
@@ -4333,7 +4343,8 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   cursor: pointer;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider.is-active {
-  border-color: var(--primary);
+  border-color: var(--line);
+  background: transparent;
   color: var(--ink);
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon,
@@ -4368,10 +4379,7 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   cursor: not-allowed;
 }
 @media (max-width: 420px) {
-  #workspace[data-tool="mine"] .mine-pet-page .account-login-field {
-    grid-template-columns: 54px minmax(0, 1fr);
-    gap: 8px;
-  }
+  #workspace[data-tool="mine"] .mine-pet-page .account-login-choice-row { gap: 6px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control { gap: 6px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button { padding-inline: 8px; }
 }
