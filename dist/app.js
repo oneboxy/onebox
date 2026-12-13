@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1223';
+const APP_VERSION = '2.18.1224';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -984,25 +984,30 @@ function normalizeDevTools(value) {
 }
 const initialDevTools = normalizeDevTools(storedDevTools);
 const PET_LEVELS = [
-  { level: 1, minPoints: 0, name: { zh: '黄铜', en: 'Brass' } },
-  { level: 2, minPoints: 30, name: { zh: '白银', en: 'Silver' } },
-  { level: 3, minPoints: 100, name: { zh: '黄金', en: 'Gold' } },
-  { level: 4, minPoints: 240, name: { zh: '白金', en: 'Platinum' } },
-  { level: 5, minPoints: 500, name: { zh: '黑金', en: 'Black gold' } },
+  { level: 0, minPoints: 0 },
+  { level: 1, minPoints: 1000 },
+  { level: 2, minPoints: 2000 },
+  { level: 3, minPoints: 3000 },
+  { level: 4, minPoints: 4000 },
+  { level: 5, minPoints: 5000 },
+  { level: 6, minPoints: 6000 },
+  { level: 7, minPoints: 7000 },
+  { level: 8, minPoints: 8000 },
+  { level: 9, minPoints: 9000 },
 ];
 const PET_OUTFITS = [
-  { id: 'original', level: 1, glyph: '🧡', name: { zh: '暖橙围巾', en: 'Warm scarf' } },
-  { id: 'blue', level: 2, glyph: '💙', name: { zh: '晴空领结', en: 'Sky bow' } },
-  { id: 'green', level: 3, glyph: '🍃', name: { zh: '森野披肩', en: 'Forest cape' } },
-  { id: 'purple', level: 4, glyph: '✨', name: { zh: '星光披风', en: 'Starlight cape' } },
-  { id: 'crown', level: 5, glyph: '👑', name: { zh: '闪耀王冠', en: 'Shining crown' } },
+  { id: 'original', glyph: '🧡', name: { zh: '暖橙围巾', en: 'Warm scarf' } },
+  { id: 'blue', glyph: '💙', name: { zh: '晴空领结', en: 'Sky bow' } },
+  { id: 'green', glyph: '🍃', name: { zh: '森野披肩', en: 'Forest cape' } },
+  { id: 'purple', glyph: '✨', name: { zh: '星光披风', en: 'Starlight cape' } },
+  { id: 'crown', glyph: '👑', name: { zh: '闪耀王冠', en: 'Shining crown' } },
 ];
 const PET_INTERACTIONS = [
-  { id: 'pat', level: 1, name: { zh: '摸摸头', en: 'Pat me' } },
-  { id: 'ball', level: 1, name: { zh: '玩玩球', en: 'Play ball' } },
-  { id: 'snack', level: 2, name: { zh: '喂零食', en: 'Treat' } },
-  { id: 'highfive', level: 3, name: { zh: '击个掌', en: 'High five' } },
-  { id: 'nap', level: 4, name: { zh: '打个盹', en: 'Nap' } },
+  { id: 'pat', name: { zh: '摸摸头', en: 'Pat me' } },
+  { id: 'ball', name: { zh: '玩玩球', en: 'Play ball' } },
+  { id: 'snack', name: { zh: '喂零食', en: 'Treat' } },
+  { id: 'highfive', name: { zh: '击个掌', en: 'High five' } },
+  { id: 'nap', name: { zh: '打个盹', en: 'Nap' } },
 ];
 function petLevelForPoints(points = 0) {
   return [...PET_LEVELS].reverse().find((item) => Number(points) >= item.minPoints) || PET_LEVELS[0];
@@ -1878,7 +1883,9 @@ function petLevelDisplayState(level, current = petCurrentLevel(), profile = stat
   const remaining = target === null ? 0 : Math.max(0, target - points);
   const english = state.language === 'en';
   const stateName = isCurrent ? 'current' : isUnlocked ? 'unlocked' : 'locked';
-  const status = isCurrent ? (english ? 'Current level' : '当前等级') : isUnlocked ? (english ? 'Unlocked' : '已解锁') : (english ? 'Locked' : '未解锁');
+  const status = isCurrent
+    ? current.level === 0 ? (english ? 'Below V1' : '未达 V1') : (english ? 'Current level' : '当前等级')
+    : isUnlocked ? (english ? 'Unlocked' : '已解锁') : (english ? 'Locked' : '未解锁');
   const hint = isCurrent
     ? next ? petText('petNextLevel', { points: remaining }) : petText('petMaxLevel')
     : isUnlocked
@@ -1889,16 +1896,13 @@ function petLevelDisplayState(level, current = petCurrentLevel(), profile = stat
 }
 function petLevelDetailMarkup(level, pointsRules) {
   const view = petLevelDisplayState(level);
-  const levelName = view.item.name[state.language] || view.item.name.zh;
+  const levelName = 'V' + view.item.level;
   return '<section class="pet-level-detail" data-pet-level-detail data-level-state="' + view.stateName + '"><div class="pet-level-detail-copy"><span class="pet-level-detail-status" data-pet-level-status>' + escapeHtml(view.status) + '</span><h3 class="pet-level-detail-name" data-pet-level-name>' + escapeHtml(levelName) + '</h3><div class="pet-level-detail-points"><span class="pet-points-action"><button type="button" class="pet-points-button" data-pet-points-info aria-expanded="false">' + escapeHtml(petText('petPoints', { points: view.points })) + '</button>' + pointsRules + '</span><span class="pet-level-point-target" data-pet-level-point-target>' + escapeHtml(view.pointsTarget) + '</span></div><div class="pet-level-detail-track" role="progressbar" aria-label="' + escapeHtml(state.language === 'en' ? 'Level progress' : '等级进度') + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(view.progress) + '"><i data-pet-level-progress style="width:' + view.progress.toFixed(1) + '%"></i></div></div></section>';
 }
 
 function petOutfitById(id) { return PET_OUTFITS.find((item) => item.id === id) || PET_OUTFITS[0]; }
-function petOutfitUnlocked(outfit) { return petCurrentLevel().level >= Number(outfit?.level || 1); }
-function petInteractionUnlocked(action) {
-  const item = PET_INTERACTIONS.find((entry) => entry.id === action);
-  return !item || petCurrentLevel().level >= Number(item.level || 1);
-}
+function petOutfitUnlocked() { return true; }
+function petInteractionUnlocked() { return true; }
 function syncPetLevelCarousel(carousel) {
   const slides = Array.from(carousel?.querySelectorAll('[data-pet-level-slide]') || []);
   if (!slides.length) return;
@@ -1934,7 +1938,7 @@ function syncPetLevelCarousel(carousel) {
     const track = detail.querySelector('.pet-level-detail-track');
     const progress = detail.querySelector('[data-pet-level-progress]');
     if (status) status.textContent = view.status;
-    if (name) name.textContent = view.item.name[state.language] || view.item.name.zh;
+    if (name) name.textContent = 'V' + view.item.level;
     if (points) points.textContent = petText('petPoints', { points: view.points });
     if (target) target.textContent = view.pointsTarget;
     if (hint) hint.textContent = view.hint;
@@ -3765,10 +3769,7 @@ function mascotWeatherMarkup() {
   return '<div class="onebox-mascot-weather-inline"><div class="onebox-mascot-weather-now"><span class="onebox-mascot-weather-symbol" aria-hidden="true">' + weatherIconMarkup(current.weather_code) + '</span><span><strong>' + escapeHtml(place) + ' ' + escapeHtml(temp) + '</strong><span class="onebox-mascot-weather-condition"><span class="onebox-mascot-weather-meta">' + escapeHtml(meta) + '</span></span></span></div><p class="onebox-mascot-weather-insight">' + escapeHtml(mascotFutureSixHours(weather)) + '</p></div>';
 }
 function mascotActionButton(action, label, icon) {
-  const interaction = PET_INTERACTIONS.find((item) => item.id === action);
-  const unlocked = petInteractionUnlocked(action);
-  const displayLabel = !unlocked && interaction ? label + ' · Lv.' + interaction.level : label;
-  return '<button type="button" data-mascot-action="' + action + '" aria-label="' + escapeHtml(displayLabel) + '" ' + (unlocked ? '' : 'disabled') + '><span class="onebox-mascot-action-icon" aria-hidden="true">' + icon + '</span><span class="onebox-mascot-action-label">' + escapeHtml(displayLabel) + '</span></button>';
+  return '<button type="button" data-mascot-action="' + action + '" aria-label="' + escapeHtml(label) + '"><span class="onebox-mascot-action-icon" aria-hidden="true">' + icon + '</span><span class="onebox-mascot-action-label">' + escapeHtml(label) + '</span></button>';
 }
 function mascotBriefingMarkup() {
   const todayLabel = mascotDateLabel();
@@ -4074,7 +4075,6 @@ function mountMascot() {
     if (event.target.closest('[data-close-mascot]')) { closeMascotBriefing(); return; }
     const action = event.target.closest('[data-mascot-action]')?.dataset.mascotAction;
     if (action && !petInteractionUnlocked(action)) return;
-    if (['pat', 'ball', 'snack', 'highfive', 'nap'].includes(action)) awardPetPoints(1, 'interaction', 'interaction:' + action + ':' + dateKey(new Date()) + ':' + Math.floor(Date.now() / 60000));
     if (action === 'pat') {
       closeMascotBriefing();
       mascotPlayReaction('heart');
@@ -6960,10 +6960,14 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const loginMode = state.accountLoginMode === 'github' ? 'github' : 'email';
   const accountEmailValid = isValidAccountEmail(state.accountEmail);
   const currentLevel = petCurrentLevel();
-  const currentLevelName = currentLevel.name[state.language] || currentLevel.name.zh;
   const currentLevelPoints = Math.max(0, Number(state.petProfile?.points) || 0);
+  const nextLevel = PET_LEVELS.find((item) => item.level > currentLevel.level);
+  const currentLevelTarget = nextLevel ? nextLevel.minPoints : currentLevel.minPoints;
   const accountProviderIcons = '<span class="account-cloud-providers" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in providers' : '登录方式') + '"><span class="account-cloud-provider is-active" role="img" aria-label="GitHub" title="GitHub">' + accountProviderIcon('github') + '</span><span class="account-cloud-provider is-inactive" role="img" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '">' + accountProviderIcon('email') + '</span></span>';
-  const currentLevelSummary = '<span class="account-cloud-current-level">V' + currentLevel.level + ' ' + escapeHtml(currentLevelName) + '</span><span class="account-cloud-current-points">' + escapeHtml(petText('petPoints', { points: currentLevelPoints })) + '</span>';
+  const currentLevelLabel = currentLevel.level === 0
+    ? (state.language === 'en' ? 'V0 · Below V1' : 'V0 · 未达 V1')
+    : 'V' + currentLevel.level;
+  const currentLevelSummary = '<span class="account-cloud-current-level">（' + escapeHtml(currentLevelLabel) + '</span><span class="account-cloud-current-points">' + currentLevelPoints + '/' + currentLevelTarget + '）</span>';
   const uploadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
   const downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload aria-label="' + escapeHtml(t('githubBackup')) + '" title="' + escapeHtml(t('githubBackup')) + '" ' + (sync.active ? 'disabled' : '') + '>' + uploadIcon + '</button><button type="button" data-github-download aria-label="' + escapeHtml(t('githubRestore')) + '" title="' + escapeHtml(t('githubRestore')) + '" ' + (sync.active ? 'disabled' : '') + '>' + downloadIcon + '</button></div>';
@@ -7003,7 +7007,8 @@ function renderPetDialog(asPageContent = false) {
     const isCurrent = item.level === current.level;
     const isUnlocked = item.level <= current.level;
     const stateLabel = isCurrent ? (state.language === 'en' ? 'Current level' : '当前等级') : isUnlocked ? (state.language === 'en' ? 'Unlocked' : '已解锁') : (state.language === 'en' ? 'Locked' : '未解锁');
-    return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current is-viewed' : '') + (isUnlocked ? ' is-unlocked' : ' is-locked') + '" data-pet-level-slide="' + item.level + '" data-pet-level-min-points="' + item.minPoints + '" ' + (isCurrent ? 'aria-current="true" aria-pressed="true"' : 'aria-pressed="false"') + ' aria-label="Lv.' + item.level + ' ' + escapeHtml(item.name[state.language] || item.name.zh) + ' · ' + escapeHtml(stateLabel) + '"><small>V' + item.level + '</small><strong>' + escapeHtml(item.name[state.language] || item.name.zh) + '</strong></button>';
+    const displayStatus = item.level === 0 && isCurrent ? (state.language === 'en' ? 'Below V1' : '未达 V1') : stateLabel;
+    return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current is-viewed' : '') + (isUnlocked ? ' is-unlocked' : ' is-locked') + '" data-pet-level-slide="' + item.level + '" data-pet-level-min-points="' + item.minPoints + '" ' + (isCurrent ? 'aria-current="true" aria-pressed="true"' : 'aria-pressed="false"') + ' aria-label="V' + item.level + ' · ' + escapeHtml(displayStatus) + '"><small>V' + item.level + '</small></button>';
   }).join('');
   const avatarMarkup = '<button type="button" class="pet-profile-avatar level-' + current.level + (state.mascotVisible ? '' : ' is-pet-hidden') + '" data-pet-visibility-toggle aria-label="' + escapeHtml(state.mascotVisible ? t('hideMascot') : t('showMascot')) + '" aria-pressed="' + String(state.mascotVisible) + '"><img src="' + petImage + '" alt="" aria-hidden="true"></button>';
   const githubConnected = Boolean(state.github?.token && state.github?.user);
