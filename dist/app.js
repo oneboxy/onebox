@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1220';
+const APP_VERSION = '2.18.1221';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7006,13 +7006,11 @@ function renderPetDialog(asPageContent = false) {
   }).join('');
   const avatarMarkup = '<button type="button" class="pet-profile-avatar level-' + current.level + (state.mascotVisible ? '' : ' is-pet-hidden') + '" data-pet-visibility-toggle aria-label="' + escapeHtml(state.mascotVisible ? t('hideMascot') : t('showMascot')) + '" aria-pressed="' + String(state.mascotVisible) + '"><img src="' + petImage + '" alt="" aria-hidden="true"></button>';
   const githubConnected = Boolean(state.github?.token && state.github?.user);
-  const profileMarkup = githubConnected ? '<section class="pet-profile-card"><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels, swipe to inspect unlocked and locked levels' : '账号等级，可左右滑动查看已解锁和未解锁等级') + '">' + levelSlides + '</div>' + (asPageContent ? '' : petLevelDetailMarkup(current.level, pointsRules)) + '</div></section>' : '';
+  const profileMarkup = githubConnected && !asPageContent ? '<section class="pet-profile-card"><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels, swipe to inspect unlocked and locked levels' : '账号等级，可左右滑动查看已解锁和未解锁等级') + '">' + levelSlides + '</div>' + petLevelDetailMarkup(current.level, pointsRules) + '</div></section>' : '';
   if (asPageContent) {
     dialog.hidden = true; dialog.innerHTML = ''; state.petDialogOpen = false;
-    const levelHeading = state.language === 'en' ? 'Account level' : '账号等级';
-    const accountLevelMarkup = githubConnected ? '<section class="account-level-section" aria-label="' + escapeHtml(levelHeading) + '">' + profileMarkup + '</section>' : '';
     const accountLogoutMarkup = githubConnected ? '<button type="button" class="account-cloud-logout" data-github-logout ' + (state.githubSync?.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button>' : '';
-    return mineSubpageFrame(t('petAccount'), renderAccountCloudSection(avatarMarkup) + accountLevelMarkup + accountLogoutMarkup, 'mine-pet-page');
+    return mineSubpageFrame(t('petAccount'), renderAccountCloudSection(avatarMarkup) + accountLogoutMarkup, 'mine-pet-page');
   }
   dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body">' + profileMarkup + renderAccountCloudSection(avatarMarkup) + '</div></div>';
   dialog.hidden = false;
