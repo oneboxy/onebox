@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1221';
+const APP_VERSION = '2.18.1222';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6962,12 +6962,13 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const currentLevel = petCurrentLevel();
   const currentLevelName = currentLevel.name[state.language] || currentLevel.name.zh;
   const currentLevelPoints = Math.max(0, Number(state.petProfile?.points) || 0);
-  const currentLevelSummary = '<span class="account-cloud-current-level"><strong>V' + currentLevel.level + ' ' + escapeHtml(currentLevelName) + '</strong><small>' + escapeHtml(petText('petPoints', { points: currentLevelPoints })) + '</small></span>';
+  const accountProviderIcons = '<span class="account-cloud-providers" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in providers' : '登录方式') + '"><span class="account-cloud-provider is-active" role="img" aria-label="GitHub" title="GitHub">' + accountProviderIcon('github') + '</span><span class="account-cloud-provider is-inactive" role="img" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '">' + accountProviderIcon('email') + '</span></span>';
+  const currentLevelSummary = '<span class="account-cloud-current-level">V' + currentLevel.level + ' ' + escapeHtml(currentLevelName) + '</span><span class="account-cloud-current-points">' + escapeHtml(petText('petPoints', { points: currentLevelPoints })) + '</span>';
   const uploadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
   const downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload aria-label="' + escapeHtml(t('githubBackup')) + '" title="' + escapeHtml(t('githubBackup')) + '" ' + (sync.active ? 'disabled' : '') + '>' + uploadIcon + '</button><button type="button" data-github-download aria-label="' + escapeHtml(t('githubRestore')) + '" title="' + escapeHtml(t('githubRestore')) + '" ' + (sync.active ? 'disabled' : '') + '>' + downloadIcon + '</button></div>';
   const connectedStatus = connected
-    ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(githubUser.login || 'GitHub') + '</small></span>' + currentLevelSummary + syncActions + '</div></div>'
+    ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity">' + accountProviderIcons + '<strong class="account-cloud-username">' + escapeHtml(githubUser.login || 'GitHub') + '</strong>' + currentLevelSummary + '</span>' + syncActions + '</div></div>'
     : '';
   const agreement = '<label class="account-cloud-agreement account-email-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>';
   const loginForm = '<div class="account-email-login" data-account-login-form data-login-mode="' + loginMode + '">' +
