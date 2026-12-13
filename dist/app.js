@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1226';
+const APP_VERSION = '2.18.1227';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6963,7 +6963,7 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const currentLevelTarget = nextLevel ? nextLevel.minPoints : currentLevel.minPoints;
   const accountProviderIcons = '<span class="account-cloud-providers" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in providers' : '登录方式') + '"><span class="account-cloud-provider is-active" role="img" aria-label="GitHub" title="GitHub">' + accountProviderIcon('github') + '</span><span class="account-cloud-provider is-inactive" role="img" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '">' + accountProviderIcon('email') + '</span></span>';
   const currentLevelSummary = '<span class="account-cloud-current-level">（V' + currentLevel.level + '</span><span class="account-cloud-current-points">' + currentLevelPoints + '/' + currentLevelTarget + '）</span>';
-  const accountLevelBadge = currentLevel.level > 0 ? '<span class="account-cloud-rank-badge" aria-hidden="true">V' + currentLevel.level + '</span>' : '';
+  const accountLevelBadge = currentLevel.level >= 0 ? '<span class="account-cloud-rank-badge" aria-hidden="true">V' + currentLevel.level + '</span>' : '';
   const uploadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
   const downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload aria-label="' + escapeHtml(t('githubBackup')) + '" title="' + escapeHtml(t('githubBackup')) + '" ' + (sync.active ? 'disabled' : '') + '>' + uploadIcon + '</button><button type="button" data-github-download aria-label="' + escapeHtml(t('githubRestore')) + '" title="' + escapeHtml(t('githubRestore')) + '" ' + (sync.active ? 'disabled' : '') + '>' + downloadIcon + '</button></div>';
