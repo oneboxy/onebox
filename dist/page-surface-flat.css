@@ -4234,12 +4234,13 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   display: grid;
   gap: 10px;
   min-width: 0;
+  padding-inline: 8px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field {
   display: grid;
   grid-template-columns: minmax(58px, max-content) minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 2em;
   min-width: 0;
   color: var(--ink);
   font-size: 13px;
@@ -4302,20 +4303,64 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   cursor: not-allowed;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-agreement {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   width: auto;
   max-width: 100%;
   min-width: 0;
   min-height: 26px;
   margin: 0;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
   line-height: 1.4;
   white-space: nowrap;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > span {
+  flex: 0 1 auto;
+  display: inline;
   min-width: 0;
   white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > input {
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: grid;
+  flex: 0 0 16px;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > input::after {
+  width: 7px;
+  height: 4px;
+  border-bottom: 2px solid var(--bg);
+  border-left: 2px solid var(--bg);
+  content: '';
+  opacity: 0;
+  transform: rotate(-45deg) scale(.7);
+  transition: opacity .14s ease, transform .14s ease;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > input:checked::after {
+  opacity: 1;
+  transform: rotate(-45deg) scale(1);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > input:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  outline-offset: 2px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-choice-row {
   display: flex;
@@ -4323,6 +4368,7 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
+  margin-inline: 8px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider-switch {
   display: inline-flex;
