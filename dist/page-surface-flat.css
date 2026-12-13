@@ -4299,7 +4299,15 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field input::placeholder {
   color: var(--muted);
+  font-size: 12px;
   opacity: .8;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control {
   display: flex;
@@ -4474,6 +4482,13 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   font-size: 15px;
   font-weight: 650;
   cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-submit-inline {
+  width: auto;
+  min-width: 64px;
+  min-height: 42px;
+  padding: 8px 12px;
+  white-space: nowrap;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-submit:disabled {
   opacity: .55;
