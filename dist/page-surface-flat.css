@@ -4455,3 +4455,72 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   #workspace[data-tool="mine"] .mine-pet-page .account-login-choice-row { gap: 6px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control { gap: 0; }
 }
+
+
+/* Logged-in account actions: keep cloud actions on the profile row and logout at the end. */
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-connected-view {
+  display: block;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-status {
+  display: flex;
+  width: 100%;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity {
+  flex: 1 1 auto;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 0;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions button {
+  display: grid;
+  width: 38px;
+  min-height: 38px;
+  place-items: center;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions button:hover:not(:disabled) {
+  color: var(--ink);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-actions button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-logout {
+  display: block;
+  width: 100%;
+  margin: 26px 0 12px;
+  padding: 12px 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-logout:hover:not(:disabled) {
+  color: var(--ink);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-logout:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}

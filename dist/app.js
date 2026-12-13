@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1218';
+const APP_VERSION = '2.18.1219';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6959,9 +6959,11 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const agreementChecked = state.githubAgreementAccepted === true;
   const loginMode = state.accountLoginMode === 'github' ? 'github' : 'email';
   const accountEmailValid = isValidAccountEmail(state.accountEmail);
-  const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubBackup')) + '</button><button type="button" data-github-download ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubRestore')) + '</button></div>';
+  const uploadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
+  const downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
+  const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload aria-label="' + escapeHtml(t('githubBackup')) + '" title="' + escapeHtml(t('githubBackup')) + '" ' + (sync.active ? 'disabled' : '') + '>' + uploadIcon + '</button><button type="button" data-github-download aria-label="' + escapeHtml(t('githubRestore')) + '" title="' + escapeHtml(t('githubRestore')) + '" ' + (sync.active ? 'disabled' : '') + '>' + downloadIcon + '</button></div>';
   const connectedStatus = connected
-    ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(githubUser.login || 'GitHub') + '</small></span><span class="account-cloud-connected" aria-label="' + escapeHtml(t('githubConnected')) + '">✓</span><details class="account-cloud-more"><summary aria-label="' + escapeHtml(state.language === 'en' ? 'More account actions' : '更多账号操作') + '">···</summary><button type="button" data-github-logout ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button></details></div>' + syncActions + '</div>'
+    ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(githubUser.login || 'GitHub') + '</small></span>' + syncActions + '</div></div>'
     : '';
   const agreement = '<label class="account-cloud-agreement account-email-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>';
   const loginForm = '<div class="account-email-login" data-account-login-form data-login-mode="' + loginMode + '">' +
@@ -7005,7 +7007,8 @@ function renderPetDialog(asPageContent = false) {
     dialog.hidden = true; dialog.innerHTML = ''; state.petDialogOpen = false;
     const levelHeading = state.language === 'en' ? 'Account level' : '账号等级';
     const accountLevelMarkup = githubConnected ? '<section class="account-level-section" aria-label="' + escapeHtml(levelHeading) + '">' + profileMarkup + '</section>' : '';
-    return mineSubpageFrame(t('petAccount'), renderAccountCloudSection(avatarMarkup) + accountLevelMarkup, 'mine-pet-page');
+    const accountLogoutMarkup = githubConnected ? '<button type="button" class="account-cloud-logout" data-github-logout ' + (state.githubSync?.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button>' : '';
+    return mineSubpageFrame(t('petAccount'), renderAccountCloudSection(avatarMarkup) + accountLevelMarkup + accountLogoutMarkup, 'mine-pet-page');
   }
   dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body">' + profileMarkup + renderAccountCloudSection(avatarMarkup) + '</div></div>';
   dialog.hidden = false;
