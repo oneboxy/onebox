@@ -4238,15 +4238,15 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field {
   display: grid;
-  grid-template-columns: minmax(58px, max-content) minmax(0, 1fr);
+  grid-template-columns: minmax(3em, max-content) minmax(0, 1fr);
   align-items: center;
-  gap: 2em;
+  gap: .6em;
   min-width: 0;
   color: var(--ink);
   font-size: 13px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field > span:first-child {
-  min-width: 0;
+  min-width: 3em;
   white-space: nowrap;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field input {
@@ -4314,10 +4314,17 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   cursor: not-allowed;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-field input {
-  border-color: color-mix(in srgb, var(--line) 75%, var(--muted));
-  background: color-mix(in srgb, var(--panel) 86%, var(--muted));
+  border-color: var(--line);
+  background: transparent;
   color: var(--muted);
+  opacity: .72;
   cursor: not-allowed;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-field > span:first-child {
+  color: var(--muted);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-code-control {
+  border-bottom-color: var(--line);
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-email-agreement {
   flex: 0 1 auto;
@@ -4403,12 +4410,16 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   border-radius: 0;
   background: transparent;
   color: var(--muted);
+  filter: grayscale(1);
+  opacity: .68;
   cursor: pointer;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider.is-active {
   border: 0;
   background: transparent;
-  color: var(--primary);
+  color: var(--ink);
+  filter: none;
+  opacity: 1;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon,
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon-github {
