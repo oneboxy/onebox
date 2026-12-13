@@ -228,8 +228,8 @@
   #workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-json-live-output {
     box-sizing: border-box;
     width: 100% !important;
-    height: min(32dvh, 320px) !important;
-    min-height: 170px !important;
+    height: var(--dev-json-output-height, 460px) !important;
+    min-height: 240px !important;
     max-height: none !important;
     overflow: auto !important;
     -webkit-overflow-scrolling: touch;
@@ -897,4 +897,48 @@ body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-v
   color: var(--primary) !important;
   outline: none !important;
   box-shadow: none !important;
+}
+
+
+/* Keep the JSON result frame, empty state, and action dock on the same viewport. */
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-editor-action-dock,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-adjustments {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output {
+  position: relative !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-json-empty {
+  display: block !important;
+  box-sizing: border-box !important;
+  flex: 1 1 0% !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 16px 14px 58px !important;
+  text-align: left !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-editor-action-dock {
+  position: absolute !important;
+  z-index: 10;
+  right: 4px !important;
+  bottom: 4px !important;
+  max-width: calc(100% - 8px);
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* The active mode stays neutral in both themes; only its border/text gain contrast. */
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:hover,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:active,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus,
+body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-visible {
+  border-color: var(--ink) !important;
+  color: var(--ink) !important;
+  outline: none !important;
 }

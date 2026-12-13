@@ -325,6 +325,7 @@ function getDevToolFloatingBounds(size, safeInsets = {}) {
   const rightEdge = pageIsVisible ? Math.min(viewportRight, pageRect.right) : viewportRight;
   const bottomEdge = pageIsVisible ? Math.min(viewportBottom, pageRect.bottom) : viewportBottom;
   const safeTop = viewportTop + (Number(safeInsets.top) || 0);
+  const safeBottom = Number(safeInsets.bottom) || 0;
   const headerRect = document.querySelector('.app-header')?.getBoundingClientRect();
   const headerBottom = headerRect && headerRect.bottom > viewportTop && headerRect.top < viewportBottom
     ? Math.min(viewportBottom, headerRect.bottom)
@@ -338,10 +339,11 @@ function getDevToolFloatingBounds(size, safeInsets = {}) {
   const topEdge = Math.max(pageTop, safeTop, headerBottom, toolNavBottom);
   const mobile = Boolean(window.matchMedia?.('(max-width: 760px)').matches);
   const horizontalGap = mobile ? 14 : 18;
+  const bottomGap = mobile ? 86 : 24;
   const minLeft = leftEdge + (Number(safeInsets.left) || 0) + horizontalGap;
   const maxLeft = Math.max(minLeft, rightEdge - (Number(safeInsets.right) || 0) - horizontalGap - size.width);
   const minTop = topEdge + 12;
-  const maxTop = Math.max(minTop, bottomEdge - (Number(safeInsets.bottom) || 0) - 24 - size.height);
+  const maxTop = Math.max(minTop, bottomEdge - safeBottom - bottomGap - size.height);
   return { minLeft, maxLeft, minTop, maxTop };
 }
 function clampDevToolFloatingPosition(left, top, bounds) {
