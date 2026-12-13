@@ -4503,23 +4503,41 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   cursor: not-allowed;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-logout {
-  display: inline-flex;
-  width: fit-content;
-  min-height: 34px;
-  align-items: center;
-  justify-content: center;
-  margin: 26px auto 12px;
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--ink);
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 26px 0 12px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
   font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
   cursor: pointer;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-logout:disabled {
-  opacity: .48;
+  opacity: .55;
   cursor: not-allowed;
+}
+
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-level {
+  display: grid;
+  flex: 0 0 auto;
+  min-width: 0;
+  gap: 2px;
+  white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-level strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-level small {
+  color: var(--primary);
+  font-size: 11px;
+  line-height: 1.25;
 }

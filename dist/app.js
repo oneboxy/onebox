@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1219';
+const APP_VERSION = '2.18.1220';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6959,11 +6959,15 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const agreementChecked = state.githubAgreementAccepted === true;
   const loginMode = state.accountLoginMode === 'github' ? 'github' : 'email';
   const accountEmailValid = isValidAccountEmail(state.accountEmail);
+  const currentLevel = petCurrentLevel();
+  const currentLevelName = currentLevel.name[state.language] || currentLevel.name.zh;
+  const currentLevelPoints = Math.max(0, Number(state.petProfile?.points) || 0);
+  const currentLevelSummary = '<span class="account-cloud-current-level"><strong>V' + currentLevel.level + ' ' + escapeHtml(currentLevelName) + '</strong><small>' + escapeHtml(petText('petPoints', { points: currentLevelPoints })) + '</small></span>';
   const uploadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
   const downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload aria-label="' + escapeHtml(t('githubBackup')) + '" title="' + escapeHtml(t('githubBackup')) + '" ' + (sync.active ? 'disabled' : '') + '>' + uploadIcon + '</button><button type="button" data-github-download aria-label="' + escapeHtml(t('githubRestore')) + '" title="' + escapeHtml(t('githubRestore')) + '" ' + (sync.active ? 'disabled' : '') + '>' + downloadIcon + '</button></div>';
   const connectedStatus = connected
-    ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(githubUser.login || 'GitHub') + '</small></span>' + syncActions + '</div></div>'
+    ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(githubUser.login || 'GitHub') + '</small></span>' + currentLevelSummary + syncActions + '</div></div>'
     : '';
   const agreement = '<label class="account-cloud-agreement account-email-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>';
   const loginForm = '<div class="account-email-login" data-account-login-form data-login-mode="' + loginMode + '">' +
@@ -7002,7 +7006,7 @@ function renderPetDialog(asPageContent = false) {
   }).join('');
   const avatarMarkup = '<button type="button" class="pet-profile-avatar level-' + current.level + (state.mascotVisible ? '' : ' is-pet-hidden') + '" data-pet-visibility-toggle aria-label="' + escapeHtml(state.mascotVisible ? t('hideMascot') : t('showMascot')) + '" aria-pressed="' + String(state.mascotVisible) + '"><img src="' + petImage + '" alt="" aria-hidden="true"></button>';
   const githubConnected = Boolean(state.github?.token && state.github?.user);
-  const profileMarkup = githubConnected ? '<section class="pet-profile-card"><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels, swipe to inspect unlocked and locked levels' : '账号等级，可左右滑动查看已解锁和未解锁等级') + '">' + levelSlides + '</div>' + petLevelDetailMarkup(current.level, pointsRules) + '</div></section>' : '';
+  const profileMarkup = githubConnected ? '<section class="pet-profile-card"><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels, swipe to inspect unlocked and locked levels' : '账号等级，可左右滑动查看已解锁和未解锁等级') + '">' + levelSlides + '</div>' + (asPageContent ? '' : petLevelDetailMarkup(current.level, pointsRules)) + '</div></section>' : '';
   if (asPageContent) {
     dialog.hidden = true; dialog.innerHTML = ''; state.petDialogOpen = false;
     const levelHeading = state.language === 'en' ? 'Account level' : '账号等级';
