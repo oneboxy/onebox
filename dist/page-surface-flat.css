@@ -4283,8 +4283,8 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 42px;
-  padding: 8px 2px;
+  min-height: 36px;
+  padding: 4px 2px;
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
