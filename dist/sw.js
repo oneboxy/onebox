@@ -1,15 +1,15 @@
 // Keep the startup placeholder visible while offering retry after a stall.
-const CACHE = 'onebox-v1525';
+const CACHE = 'onebox-v1526';
 const APP_SHELL = [
   './',
   'index.html',
   'ticket-wallet-layout.js?v=2.18.768',
   'dev-json-editor.js?v=2.18.761',
   'style.css?v=2.18.963',
-  'app.js?v=2.18.1224',
+  'app.js?v=2.18.1225',
   'track-module.js?v=1.0.23',
   'track-module.css?v=1.0.20',
-  'page-surface-flat.css?v=1.0.265',
+  'page-surface-flat.css?v=1.0.266',
   'calendar-dialog-repair.css?v=1.0.12',
   'weather-surface-clean.css?v=1.0.1',
   'dev-mobile-layout.css?v=1.0.27',

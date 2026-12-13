@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1224';
+const APP_VERSION = '2.18.1225';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -1883,9 +1883,7 @@ function petLevelDisplayState(level, current = petCurrentLevel(), profile = stat
   const remaining = target === null ? 0 : Math.max(0, target - points);
   const english = state.language === 'en';
   const stateName = isCurrent ? 'current' : isUnlocked ? 'unlocked' : 'locked';
-  const status = isCurrent
-    ? current.level === 0 ? (english ? 'Below V1' : '未达 V1') : (english ? 'Current level' : '当前等级')
-    : isUnlocked ? (english ? 'Unlocked' : '已解锁') : (english ? 'Locked' : '未解锁');
+  const status = isCurrent ? (english ? 'Current level' : '当前等级') : isUnlocked ? (english ? 'Unlocked' : '已解锁') : (english ? 'Locked' : '未解锁');
   const hint = isCurrent
     ? next ? petText('petNextLevel', { points: remaining }) : petText('petMaxLevel')
     : isUnlocked
@@ -6964,10 +6962,7 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const nextLevel = PET_LEVELS.find((item) => item.level > currentLevel.level);
   const currentLevelTarget = nextLevel ? nextLevel.minPoints : currentLevel.minPoints;
   const accountProviderIcons = '<span class="account-cloud-providers" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in providers' : '登录方式') + '"><span class="account-cloud-provider is-active" role="img" aria-label="GitHub" title="GitHub">' + accountProviderIcon('github') + '</span><span class="account-cloud-provider is-inactive" role="img" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '">' + accountProviderIcon('email') + '</span></span>';
-  const currentLevelLabel = currentLevel.level === 0
-    ? (state.language === 'en' ? 'V0 · Below V1' : 'V0 · 未达 V1')
-    : 'V' + currentLevel.level;
-  const currentLevelSummary = '<span class="account-cloud-current-level">（' + escapeHtml(currentLevelLabel) + '</span><span class="account-cloud-current-points">' + currentLevelPoints + '/' + currentLevelTarget + '）</span>';
+  const currentLevelSummary = '<span class="account-cloud-current-level">（V' + currentLevel.level + '</span><span class="account-cloud-current-points">' + currentLevelPoints + '/' + currentLevelTarget + '）</span>';
   const uploadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
   const downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload aria-label="' + escapeHtml(t('githubBackup')) + '" title="' + escapeHtml(t('githubBackup')) + '" ' + (sync.active ? 'disabled' : '') + '>' + uploadIcon + '</button><button type="button" data-github-download aria-label="' + escapeHtml(t('githubRestore')) + '" title="' + escapeHtml(t('githubRestore')) + '" ' + (sync.active ? 'disabled' : '') + '>' + downloadIcon + '</button></div>';
@@ -7007,7 +7002,7 @@ function renderPetDialog(asPageContent = false) {
     const isCurrent = item.level === current.level;
     const isUnlocked = item.level <= current.level;
     const stateLabel = isCurrent ? (state.language === 'en' ? 'Current level' : '当前等级') : isUnlocked ? (state.language === 'en' ? 'Unlocked' : '已解锁') : (state.language === 'en' ? 'Locked' : '未解锁');
-    const displayStatus = item.level === 0 && isCurrent ? (state.language === 'en' ? 'Below V1' : '未达 V1') : stateLabel;
+    const displayStatus = stateLabel;
     return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current is-viewed' : '') + (isUnlocked ? ' is-unlocked' : ' is-locked') + '" data-pet-level-slide="' + item.level + '" data-pet-level-min-points="' + item.minPoints + '" ' + (isCurrent ? 'aria-current="true" aria-pressed="true"' : 'aria-pressed="false"') + ' aria-label="V' + item.level + ' · ' + escapeHtml(displayStatus) + '"><small>V' + item.level + '</small></button>';
   }).join('');
   const avatarMarkup = '<button type="button" class="pet-profile-avatar level-' + current.level + (state.mascotVisible ? '' : ' is-pet-hidden') + '" data-pet-visibility-toggle aria-label="' + escapeHtml(state.mascotVisible ? t('hideMascot') : t('showMascot')) + '" aria-pressed="' + String(state.mascotVisible) + '"><img src="' + petImage + '" alt="" aria-hidden="true"></button>';

@@ -4567,7 +4567,7 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-provider {
   display: grid;
@@ -4626,7 +4626,7 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-points {
   flex: 0 0 auto;
-  color: var(--primary);
+  color: var(--ink);
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
@@ -4634,7 +4634,7 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 @media (max-width: 420px) {
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-status { gap: 7px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity-details { gap: 3px; }
-  #workspace[data-tool="mine"] .mine-pet-page .account-cloud-providers { gap: 3px; }
+  #workspace[data-tool="mine"] .mine-pet-page .account-cloud-providers { gap: 8px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity .account-cloud-username { font-size: 14px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-level,
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-points { font-size: 11px; }
