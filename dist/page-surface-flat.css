@@ -4092,6 +4092,31 @@ main:has(#workspace[data-tool="messages"]),
   border-radius: 12px;
   background: var(--panel-2);
 }
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-avatar-wrap {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  overflow: visible;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-rank-badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  z-index: 1;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-status > .pet-profile-avatar {
   position: relative;
   display: grid;
