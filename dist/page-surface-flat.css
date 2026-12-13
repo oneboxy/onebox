@@ -4273,24 +4273,41 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control {
   display: flex;
+  align-items: center;
   min-width: 0;
-  gap: 8px;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control:focus-within {
+  border-bottom-color: var(--ink);
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control input {
   flex: 1 1 auto;
+  border: 0;
+  background: transparent;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control input:focus {
+  border: 0;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button {
+  display: grid;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
-  min-height: 42px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--panel);
+  place-items: center;
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   color: var(--ink);
-  font: inherit;
-  font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button svg {
+  display: block;
+  width: 19px;
+  height: 19px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button:disabled {
   color: var(--muted);
@@ -4382,30 +4399,30 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   height: 40px;
   place-items: center;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 9px;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider.is-active {
-  border-color: var(--line);
+  border: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--primary);
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon,
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon-github {
   display: grid;
-  width: 23px;
-  height: 23px;
+  width: 20px;
+  height: 20px;
   place-items: center;
   border-radius: 0;
   background: transparent;
   color: currentColor;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon svg {
-  width: 23px;
-  height: 23px;
+  width: 20px;
+  height: 20px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-submit {
   width: 100%;
@@ -4426,6 +4443,5 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 @media (max-width: 420px) {
   #workspace[data-tool="mine"] .mine-pet-page .account-login-choice-row { gap: 6px; }
-  #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control { gap: 6px; }
-  #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button { padding-inline: 8px; }
+  #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control { gap: 0; }
 }
