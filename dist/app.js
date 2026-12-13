@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1217';
+const APP_VERSION = '2.18.1218';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6947,6 +6947,9 @@ function renderTicketWallet() {
   return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletTopAdd + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
 }
 
+function isValidAccountEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? '').trim());
+}
 function renderAccountCloudSection(profileAvatarMarkup = '') {
   const github = state.github || {};
   const githubUser = github.user || null;
@@ -6955,6 +6958,7 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const waiting = Boolean(github.deviceCode);
   const agreementChecked = state.githubAgreementAccepted === true;
   const loginMode = state.accountLoginMode === 'github' ? 'github' : 'email';
+  const accountEmailValid = isValidAccountEmail(state.accountEmail);
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubBackup')) + '</button><button type="button" data-github-download ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubRestore')) + '</button></div>';
   const connectedStatus = connected
     ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(githubUser.login || 'GitHub') + '</small></span><span class="account-cloud-connected" aria-label="' + escapeHtml(t('githubConnected')) + '">✓</span><details class="account-cloud-more"><summary aria-label="' + escapeHtml(state.language === 'en' ? 'More account actions' : '更多账号操作') + '">···</summary><button type="button" data-github-logout ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button></details></div>' + syncActions + '</div>'
@@ -6963,7 +6967,7 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const loginForm = '<div class="account-email-login" data-account-login-form data-login-mode="' + loginMode + '">' +
     '<div class="account-login-fields">' +
       '<label class="account-login-field"><span>' + escapeHtml(state.language === 'en' ? t('accountEmail') : '邮　箱') + '</span><input id="accountEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" value="' + escapeHtml(state.accountEmail || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '></label>' +
-      '<label class="account-login-field"><span>' + escapeHtml(t('accountVerificationCode')) + '</span><span class="account-login-code-control"><input id="accountVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="' + escapeHtml(state.language === 'en' ? 'Enter code' : '请输入验证码') + '" value="' + escapeHtml(state.accountVerificationCode || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '><button type="button" class="account-login-send-code" data-account-send-code aria-label="' + escapeHtml(t('accountSendCode')) + '" title="' + escapeHtml(t('accountSendCode')) + '" ' + (loginMode === 'github' ? 'disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="m22 2-7 20-4-9-9-4Z"></path></svg></button></span></label>' +
+      '<label class="account-login-field"><span>' + escapeHtml(t('accountVerificationCode')) + '</span><span class="account-login-code-control"><input id="accountVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="' + escapeHtml(state.language === 'en' ? 'Enter code' : '请输入验证码') + '" value="' + escapeHtml(state.accountVerificationCode || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '><button type="button" class="account-login-send-code" data-account-send-code aria-label="' + escapeHtml(t('accountSendCode')) + '" title="' + escapeHtml(t('accountSendCode')) + '" ' + (loginMode === 'github' || !accountEmailValid ? 'disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21.317 14.035a.5.5 0 0 1 .649.647l-2.75 7a.5.5 0 0 1-.928.01l-1.012-2.428a1 1 0 0 0-.54-.54l-2.427-1.008a.5.5 0 0 1 .008-.927z"></path><path d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6.93"></path><path d="m22 7-8.97 5.7a2 2 0 0 1-2.06 0L2 7"></path></svg></button></span></label>' +
     '</div><div class="account-login-choice-row">' + agreement +
     '<div class="account-login-provider-switch" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in method' : '登录方式') + '">' +
       '<button type="button" class="account-login-provider' + (loginMode === 'email' ? ' is-active' : '') + '" data-account-mode="email" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '" aria-pressed="' + String(loginMode === 'email') + '">' + accountProviderIcon('email') + '</button>' +
@@ -14372,7 +14376,8 @@ function setAccountLoginMode(mode, root = $('#workspace')) {
     input.disabled = selected === 'github';
     input.setAttribute('aria-disabled', String(input.disabled));
   });
-  form.querySelectorAll('[data-account-send-code]').forEach((button) => { button.disabled = selected === 'github'; });
+  const emailValid = isValidAccountEmail(form.querySelector('#accountEmail')?.value || state.accountEmail);
+  form.querySelectorAll('[data-account-send-code]').forEach((button) => { button.disabled = selected === 'github' || !emailValid; });
   form.querySelectorAll('[data-account-mode]').forEach((button) => {
     const active = button.dataset.accountMode === selected;
     button.classList.toggle('is-active', active);
@@ -16671,7 +16676,7 @@ workspace.addEventListener('click', async (event) => {
     if (accountModeButton) { event.preventDefault(); return setAccountLoginMode(accountModeButton.dataset.accountMode); }
     if (event.target.closest('[data-account-send-code]')) {
       const email = String($('#accountEmail')?.value || '').trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast(t('accountEmailRequired'), 'error');
+      if (!isValidAccountEmail(email)) return toast(t('accountEmailRequired'), 'error');
       return toast(t('accountEmailUnavailable'), 'error');
     }
     if (event.target.closest('[data-account-submit]')) {
@@ -16679,7 +16684,7 @@ workspace.addEventListener('click', async (event) => {
       if (state.accountLoginMode === 'github') return startAccountLogin('github');
       const email = String($('#accountEmail')?.value || '').trim();
       const code = String($('#accountVerificationCode')?.value || '').trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast(t('accountEmailRequired'), 'error');
+      if (!isValidAccountEmail(email)) return toast(t('accountEmailRequired'), 'error');
       if (!code) return toast(t('accountCodeRequired'), 'error');
       return toast(t('accountEmailUnavailable'), 'error');
     }
@@ -18027,7 +18032,11 @@ function handleSettingsChange(event) {
 }
 $('#settingsDialog').addEventListener('change', handleSettingsChange);
 $('#workspace').addEventListener('input', (event) => {
-  if (event.target.id === 'accountEmail') state.accountEmail = event.target.value;
+  if (event.target.id === 'accountEmail') {
+    state.accountEmail = event.target.value;
+    const sendCodeButton = $('#workspace').querySelector('[data-account-send-code]');
+    if (sendCodeButton) sendCodeButton.disabled = state.accountLoginMode === 'github' || !isValidAccountEmail(event.target.value);
+  }
   if (event.target.id === 'accountVerificationCode') state.accountVerificationCode = event.target.value;
 });
 $('#workspace').addEventListener('change', (event) => {

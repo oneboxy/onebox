@@ -4247,6 +4247,8 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field > span:first-child {
   min-width: 3em;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-field input {
@@ -4277,9 +4279,6 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   min-width: 0;
   gap: 0;
   border-bottom: 1px solid var(--line);
-}
-#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control:focus-within {
-  border-bottom-color: var(--ink);
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control input {
   flex: 1 1 auto;
