@@ -4542,13 +4542,26 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   line-height: 1.25;
 }
 
-/* Account provider icons and identity share one compact row. */
+/* Keep provider icons on one line and identity details on a second line within avatar height. */
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity {
+  box-sizing: border-box;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: 16px 18px;
+  row-gap: 2px;
+  align-content: center;
+  height: 40px;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 40px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-provider-row {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 7px;
-  white-space: nowrap;
+  height: 16px;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-providers {
   display: inline-flex;
@@ -4582,8 +4595,19 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   padding: 0;
   color: currentColor;
 }
+#workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity-details {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  overflow: hidden;
+  line-height: 16px;
+  white-space: nowrap;
+}
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity .account-cloud-username {
   min-width: 0;
+  flex: 0 1 auto;
   overflow: hidden;
   color: var(--ink);
   font-size: 13px;
@@ -4597,17 +4621,19 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   color: var(--ink);
   font-size: 12px;
   font-weight: 600;
+  line-height: 16px;
   white-space: nowrap;
 }
 #workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-points {
   flex: 0 0 auto;
   color: var(--primary);
   font-size: 12px;
+  line-height: 16px;
   white-space: nowrap;
 }
 @media (max-width: 420px) {
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-status { gap: 7px; }
-  #workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity { gap: 4px; }
+  #workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity-details { gap: 3px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-providers { gap: 3px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-identity .account-cloud-username { font-size: 12px; }
   #workspace[data-tool="mine"] .mine-pet-page .account-cloud-current-level,
