@@ -17788,7 +17788,38 @@ document.addEventListener('selectstart', () => {
   scheduleReaderNativeSelectionMenuSync();
 }, { passive: true });
 
+const layoutNavSwipe = { pointerId: null, startX: 0, startY: 0, suppressClickUntil: 0 };
+const layoutNavElement = $('#layoutNav');
+layoutNavElement.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch' || !event.target.closest?.('[data-section]')) return;
+  layoutNavSwipe.pointerId = event.pointerId;
+  layoutNavSwipe.startX = event.clientX;
+  layoutNavSwipe.startY = event.clientY;
+}, { passive: true });
+document.addEventListener('pointerup', (event) => {
+  if (event.pointerId !== layoutNavSwipe.pointerId) return;
+  const startX = layoutNavSwipe.startX;
+  const startY = layoutNavSwipe.startY;
+  layoutNavSwipe.pointerId = null;
+  if (!layoutNavElement.contains(event.target)) return;
+  const deltaX = event.clientX - startX;
+  const deltaY = event.clientY - startY;
+  if (Math.abs(deltaX) < 36 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
+  layoutNavSwipe.suppressClickUntil = Date.now() + 500;
+  const entries = mainSectionEntries();
+  const activeSection = layoutNavElement.querySelector('[data-section].active')?.dataset.section;
+  const currentIndex = entries.findIndex((item) => item.key === activeSection);
+  if (currentIndex < 0) return;
+  const direction = deltaX < 0 ? 1 : -1;
+  const nextIndex = Math.max(0, Math.min(entries.length - 1, currentIndex + direction));
+  if (nextIndex !== currentIndex) selectSection(entries[nextIndex].key);
+}, { passive: true });
+document.addEventListener('pointercancel', (event) => {
+  if (event.pointerId === layoutNavSwipe.pointerId) layoutNavSwipe.pointerId = null;
+}, { passive: true });
+
 $('#layoutNav').addEventListener('click', (event) => {
+  if (Date.now() < layoutNavSwipe.suppressClickUntil) { event.preventDefault(); return; }
   const tab = event.target.closest('[data-section]');
   if (!tab) return;
   if (tab.dataset.section === 'home' && event.detail >= 2) {
