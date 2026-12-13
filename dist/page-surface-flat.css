@@ -4225,3 +4225,153 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Account sign-in form: compact rows that use the active project theme. */
+#workspace[data-tool="mine"] .mine-pet-page .account-email-login {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 8px 0 12px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-field {
+  display: grid;
+  grid-template-columns: minmax(58px, 74px) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-field > span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  outline: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-field input:focus {
+  border-color: var(--primary);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-field input::placeholder {
+  color: var(--muted);
+  opacity: .8;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control input {
+  flex: 1 1 auto;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-login[data-login-mode="github"] .account-login-field input {
+  border-color: color-mix(in srgb, var(--line) 75%, var(--muted));
+  background: color-mix(in srgb, var(--panel) 86%, var(--muted));
+  color: var(--muted);
+  cursor: not-allowed;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-agreement {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 26px;
+  margin: 0;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.4;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-email-agreement > span {
+  min-width: 0;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-provider-switch {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-provider {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-provider.is-active {
+  border-color: var(--primary);
+  color: var(--ink);
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon,
+#workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon-github {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border-radius: 0;
+  background: transparent;
+  color: currentColor;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-provider .account-provider-icon svg {
+  width: 23px;
+  height: 23px;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-submit {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+#workspace[data-tool="mine"] .mine-pet-page .account-login-submit:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+@media (max-width: 420px) {
+  #workspace[data-tool="mine"] .mine-pet-page .account-login-field {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 8px;
+  }
+  #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control { gap: 6px; }
+  #workspace[data-tool="mine"] .mine-pet-page .account-login-code-control button { padding-inline: 8px; }
+}

@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1212';
+const APP_VERSION = '2.18.1213';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -876,6 +876,22 @@ DICT.en.readerBackupLimit = 'Restore would exceed the 80-book limit. Remove book
 DICT.en.readerBackupFailed = 'Backup processing failed. Check available device storage and try again.';
 DICT.zh.accountLogin = '登录账号';
 DICT.en.accountLogin = 'Sign in';
+DICT.zh.accountEmail = '邮箱';
+DICT.en.accountEmail = 'Email';
+DICT.zh.accountVerificationCode = '验证码';
+DICT.en.accountVerificationCode = 'Verification code';
+DICT.zh.accountSendCode = '获取验证码';
+DICT.en.accountSendCode = 'Send code';
+DICT.zh.accountLoginAction = '登录';
+DICT.en.accountLoginAction = 'Sign in';
+DICT.zh.accountEmailRequired = '请填写有效的邮箱地址。';
+DICT.en.accountEmailRequired = 'Enter a valid email address.';
+DICT.zh.accountCodeRequired = '请填写验证码。';
+DICT.en.accountCodeRequired = 'Enter the verification code.';
+DICT.zh.accountEmailUnavailable = '邮箱验证码登录接口尚未接入，请先使用 GitHub 登录。';
+DICT.en.accountEmailUnavailable = 'Email verification sign-in is not connected yet. Please use GitHub for now.';
+DICT.zh.accountAgreementRequired = '请先阅读并同意用户协议后再登录。';
+DICT.en.accountAgreementRequired = 'Please read and agree to the User Agreement before signing in.';
 DICT.zh.oneboxAccountTitle = 'OneBox 账户';
 DICT.en.oneboxAccountTitle = 'OneBox account';
 DICT.zh.githubLoginTitle = '选择登录方式';
@@ -1827,7 +1843,7 @@ const state = {
   ticketWallet: storedTicketWallet, ticketWalletMemories: storedTicketMemories,
   homeFeedRead: storedHomeFeedRead && typeof storedHomeFeedRead === 'object' ? storedHomeFeedRead : {},
   homeFeedActivity: storedHomeFeedActivity && typeof storedHomeFeedActivity === 'object' ? storedHomeFeedActivity : {},
-  notifications: parseStored(STORAGE.notifications, []), messageView: 'main', dismissedMessages: new Set(parseStored(STORAGE.dismissedMessages, []).filter((id) => typeof id === 'string')), notificationOpen: false, settingsOpen: false, settingsPageOpen: false, minePage: initialTicketWalletOpen ? 'journey' : '', minePageReturn: '', githubDialogOpen: false, recentReadingOpen: false,
+  notifications: parseStored(STORAGE.notifications, []), messageView: 'main', dismissedMessages: new Set(parseStored(STORAGE.dismissedMessages, []).filter((id) => typeof id === 'string')), notificationOpen: false, settingsOpen: false, settingsPageOpen: false, minePage: initialTicketWalletOpen ? 'journey' : '', minePageReturn: '', githubDialogOpen: false, recentReadingOpen: false, accountLoginMode: 'email', accountEmail: '', accountVerificationCode: '',
   notificationPreference: storedNotificationPreference === 'deny' ? 'deny' : 'allow',
   footprint: storedFootprint,
   homeSourceDialogOpen: false,
@@ -4954,6 +4970,7 @@ function mineSubpageFrame(title, content, pageClass = '') {
 function openMineSubpage(page) {
   state.minePageReturn = page === 'agreement' && state.minePage === 'pet' ? 'pet' : '';
   if (page === 'track' || page === 'wallet') { const requested = page; page = 'journey'; state.ticketWalletView = requested === 'track' ? 'track' : 'tickets'; }
+  if (page === 'pet') state.accountLoginMode = 'email';
   state.section = 'mine';
   state.minePage = page;
   state.settingsPageOpen = page === 'settings';
@@ -6937,22 +6954,31 @@ function renderAccountCloudSection(profileAvatarMarkup = '') {
   const sync = state.githubSync || { active: false, mode: '', progress: 0, message: '', error: '' };
   const waiting = Boolean(github.deviceCode);
   const agreementChecked = state.githubAgreementAccepted === true;
+  const loginMode = state.accountLoginMode === 'github' ? 'github' : 'email';
   const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubBackup')) + '</button><button type="button" data-github-download ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubRestore')) + '</button></div>';
   const connectedStatus = connected
     ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span><span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(githubUser.login || 'GitHub') + '</small></span><span class="account-cloud-connected" aria-label="' + escapeHtml(t('githubConnected')) + '">✓</span><details class="account-cloud-more"><summary aria-label="' + escapeHtml(state.language === 'en' ? 'More account actions' : '更多账号操作') + '">···</summary><button type="button" data-github-logout ' + (sync.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button></details></div>' + syncActions + '</div>'
     : '';
-  const loginAction = waiting
-    ? '<button type="button" class="account-cloud-login" data-github-cancel>' + escapeHtml(t('githubCancel')) + '</button>'
-    : '<button type="button" class="account-cloud-login" data-auth-provider="github" ' + (agreementChecked ? '' : 'disabled') + '>' + escapeHtml(t('githubLogin')) + '</button>';
-  const agreement = '<label class="account-cloud-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>';
+  const agreement = '<label class="account-cloud-agreement account-email-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>';
+  const loginForm = '<div class="account-email-login" data-account-login-form data-login-mode="' + loginMode + '">' +
+    '<div class="account-login-fields">' +
+      '<label class="account-login-field"><span>' + escapeHtml(t('accountEmail')) + '</span><input id="accountEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" value="' + escapeHtml(state.accountEmail || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '></label>' +
+      '<label class="account-login-field"><span>' + escapeHtml(t('accountVerificationCode')) + '</span><span class="account-login-code-control"><input id="accountVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="' + escapeHtml(state.language === 'en' ? 'Enter code' : '请输入验证码') + '" value="' + escapeHtml(state.accountVerificationCode || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '><button type="button" data-account-send-code ' + (loginMode === 'github' ? 'disabled' : '') + '>' + escapeHtml(t('accountSendCode')) + '</button></span></label>' +
+    '</div>' + agreement +
+    '<div class="account-login-provider-switch" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in method' : '登录方式') + '">' +
+      '<button type="button" class="account-login-provider' + (loginMode === 'email' ? ' is-active' : '') + '" data-account-mode="email" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '" aria-pressed="' + String(loginMode === 'email') + '">' + accountProviderIcon('email') + '</button>' +
+      '<button type="button" class="account-login-provider' + (loginMode === 'github' ? ' is-active' : '') + '" data-account-mode="github" aria-label="GitHub" title="GitHub" aria-pressed="' + String(loginMode === 'github') + '">' + accountProviderIcon('github') + '</button>' +
+    '</div>' +
+    (waiting ? '<button type="button" class="account-login-submit" data-github-cancel>' + escapeHtml(t('githubCancel')) + '</button>' : '<button type="button" class="account-login-submit" data-account-submit ' + (agreementChecked ? '' : 'disabled') + '>' + escapeHtml(t('accountLoginAction')) + '</button>') +
+    '</div>';
   const deviceCode = github.userCode
     ? '<div class="device-code"><strong>' + escapeHtml(github.userCode) + '</strong><a class="github-device-link" href="' + escapeHtml(github.verificationUriComplete || github.verificationUri || 'https://github.com/login/device') + '" target="_blank" rel="noreferrer">' + escapeHtml(t('openDevice')) + '</a></div>'
     : '';
   const manualToken = github.manualTokenOpen
     ? '<div class="github-manual-token"><label for="githubAccessToken">' + escapeHtml(t('githubAccessToken')) + '</label><input id="githubAccessToken" type="password" placeholder="github_pat_…" autocomplete="off"><button type="button" class="github-secondary-button" data-github-token>' + escapeHtml(t('githubUseToken')) + '</button></div>'
     : '';
-  const disconnectedStatus = '<div class="account-cloud-disconnected"><div class="account-cloud-status">' + profileAvatarMarkup + '<span class="account-cloud-identity"><strong>GitHub</strong><small>' + escapeHtml(waiting ? t('githubWaiting') : (state.language === 'en' ? 'Not connected' : '未连接')) + '</small></span>' + loginAction + '</div>' + agreement + deviceCode + manualToken + '</div>';
-  return '<section class="account-cloud-section" aria-label="GitHub"><div class="account-cloud-body">' + (connected ? connectedStatus : disconnectedStatus) + (sync.active ? githubSyncProgressMarkup(sync) : '') + '</div></section>';
+  const disconnectedStatus = '<div class="account-cloud-disconnected">' + loginForm + deviceCode + manualToken + '</div>';
+  return '<section class="account-cloud-section" aria-label="' + escapeHtml(state.language === 'en' ? 'Account sign-in' : '账号登录') + '"><div class="account-cloud-body">' + (connected ? connectedStatus : disconnectedStatus) + (sync.active ? githubSyncProgressMarkup(sync) : '') + '</div></section>';
 }
 function renderPetDialog(asPageContent = false) {
   if (!asPageContent && state.section === 'mine' && state.minePage === 'pet') return render();
@@ -14329,11 +14355,29 @@ function startAccountLogin(providerId) {
 }
 function accountProviderIcon(providerId) {
   const icons = {
+    email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>',
     github: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.1c-3.1.67-3.75-1.32-3.75-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.48-.28-5.09-1.24-5.09-5.53 0-1.22.44-2.22 1.16-3-.12-.29-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.54.23 2.67.12 2.96.72.78 1.15 1.78 1.15 3.01 0 4.3-2.61 5.24-5.1 5.52.4.34.76 1.02.76 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>',
     wechat: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M10.2 3.2c-4.45 0-8.05 2.9-8.05 6.48 0 2.02 1.17 3.83 3 5.02l-.65 2.1 2.63-1.3c.94.32 1.97.5 3.07.5.18 0 .35 0 .52-.02a5.75 5.75 0 0 1-.27-1.72c0-3.22 3.15-5.83 7.03-5.83.35 0 .69.02 1.02.07-.48-3.02-3.97-5.3-8.3-5.3Z"/><path fill="currentColor" d="M21.85 14.27c0-2.76-2.76-5-6.16-5s-6.16 2.24-6.16 5 2.76 5 6.16 5c.84 0 1.64-.13 2.36-.38l2.01 1-.5-1.6c1.4-.91 2.29-2.37 2.29-4.02Z"/><circle cx="7.2" cy="9.2" r=".8" fill="#fff"/><circle cx="12.5" cy="9.2" r=".8" fill="#fff"/><circle cx="13.45" cy="14.1" r=".68" fill="#fff"/><circle cx="17.95" cy="14.1" r=".68" fill="#fff"/></svg>',
     apple: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.35 12.7c.02 2.56 2.25 3.41 2.28 3.42-.02.06-.36 1.22-1.17 2.42-.7 1.03-1.43 2.05-2.57 2.07-1.12.03-1.48-.67-2.76-.67-1.28 0-1.68.65-2.74.7-1.1.04-1.94-1.1-2.64-2.12-1.44-2.08-2.53-5.87-1.05-8.43a4.1 4.1 0 0 1 3.45-2.1c1.08-.02 2.1.73 2.76.73.65 0 1.88-.9 3.17-.77.54.02 2.06.22 3.04 1.66-.08.05-1.82 1.06-1.8 3.09ZM14.3 5.9c.58-.7.97-1.67.87-2.64-.84.03-1.86.56-2.46 1.25-.54.62-1.01 1.6-.88 2.54.94.07 1.9-.48 2.47-1.15Z"/></svg>',
   };
   return '<span class="account-provider-icon account-provider-icon-' + escapeHtml(providerId) + '" aria-hidden="true">' + (icons[providerId] || '') + '</span>';
+}
+function setAccountLoginMode(mode, root = $('#workspace')) {
+  const selected = mode === 'github' ? 'github' : 'email';
+  state.accountLoginMode = selected;
+  const form = root?.querySelector('[data-account-login-form]');
+  if (!form) return;
+  form.dataset.loginMode = selected;
+  form.querySelectorAll('[data-account-mode-input]').forEach((input) => {
+    input.disabled = selected === 'github';
+    input.setAttribute('aria-disabled', String(input.disabled));
+  });
+  form.querySelectorAll('[data-account-send-code]').forEach((button) => { button.disabled = selected === 'github'; });
+  form.querySelectorAll('[data-account-mode]').forEach((button) => {
+    const active = button.dataset.accountMode === selected;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
 }
 function githubPageIsVisible() { return (state.section === 'mine' && ['account', 'pet'].includes(state.minePage)) || (state.githubDialogOpen && !$('#githubDialog')?.hidden); }
 function renderGithubDialog(asPageContent = false) {
@@ -16623,6 +16667,22 @@ workspace.addEventListener('click', async (event) => {
   }
   if (state.minePage === 'pet' || state.minePage === 'account') {
     if (event.target.closest('[data-open-agreement]')) { event.preventDefault(); event.stopPropagation(); return openMineSubpage('agreement'); }
+    const accountModeButton = event.target.closest('[data-account-mode]');
+    if (accountModeButton) { event.preventDefault(); return setAccountLoginMode(accountModeButton.dataset.accountMode); }
+    if (event.target.closest('[data-account-send-code]')) {
+      const email = String($('#accountEmail')?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast(t('accountEmailRequired'), 'error');
+      return toast(t('accountEmailUnavailable'), 'error');
+    }
+    if (event.target.closest('[data-account-submit]')) {
+      if (!state.githubAgreementAccepted) return toast(t('accountAgreementRequired'), 'error');
+      if (state.accountLoginMode === 'github') return startAccountLogin('github');
+      const email = String($('#accountEmail')?.value || '').trim();
+      const code = String($('#accountVerificationCode')?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast(t('accountEmailRequired'), 'error');
+      if (!code) return toast(t('accountCodeRequired'), 'error');
+      return toast(t('accountEmailUnavailable'), 'error');
+    }
     const providerButton = event.target.closest('[data-auth-provider]');
     if (providerButton) return startAccountLogin(providerButton.dataset.authProvider);
     if (event.target.closest('[data-github-login]')) return githubLogin();
@@ -17966,6 +18026,10 @@ function handleSettingsChange(event) {
   if (event.target.id === 'settingsOpenMode') { state.openMode = event.target.value === 'new-tab' ? 'new-tab' : 'current'; saveStored(STORAGE.openMode, state.openMode); }
 }
 $('#settingsDialog').addEventListener('change', handleSettingsChange);
+$('#workspace').addEventListener('input', (event) => {
+  if (event.target.id === 'accountEmail') state.accountEmail = event.target.value;
+  if (event.target.id === 'accountVerificationCode') state.accountVerificationCode = event.target.value;
+});
 $('#workspace').addEventListener('change', (event) => {
   if (state.settingsPageOpen) { handleSettingsChange(event); return; }
   if (state.minePage === 'pet') {
