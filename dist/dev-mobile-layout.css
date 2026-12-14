@@ -71,7 +71,7 @@
   body.dev-tools-fullscreen .dev-mode-floating-nav.is-expanded {
     width: max-content !important;
     max-width: none !important;
-    height: auto !important;
+    height: fit-content !important;
     min-height: 0 !important;
     max-height: none !important;
     flex: 0 0 auto !important;
