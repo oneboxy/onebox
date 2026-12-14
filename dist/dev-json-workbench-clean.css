@@ -322,10 +322,20 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   border: 1px solid var(--line) !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-toggle-track {
-  background: var(--line) !important;
+  box-sizing: border-box;
+  border: 1px solid var(--line) !important;
+  background: transparent !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-toggle-track::after {
   background: var(--dev-neutral-surface) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-inline-toggle input:checked + .dev-toggle-track {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-inline-toggle input:checked + .dev-toggle-track::after {
+  background: var(--primary-contrast, #fff) !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-stat-card strong {
   color: var(--ink) !important;
