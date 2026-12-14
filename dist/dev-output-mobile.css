@@ -15,7 +15,7 @@
   overflow: visible !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: transparent !important;
+  background: var(--bg) !important;
   box-shadow: none !important;
 }
 #workspace[data-tool="dev"] .dev-json-output-pane.is-floating {
@@ -34,8 +34,38 @@
   overflow: hidden !important;
   border: 0 !important;
   border-radius: 0;
-  background: var(--panel);
+  background: var(--bg) !important;
   box-shadow: none;
+}
+
+/* The formatter's fullscreen output is rendered without its source workbench,
+   so keep its canvas and empty state themed independently of :has() rules. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open .dev-json-output-pane.is-floating,
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open .dev-json-output-pane.is-floating > .dev-json-live-output,
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open .dev-json-output-pane.is-floating .dev-json-tree,
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open .dev-json-output-pane.is-floating .dev-json-empty,
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open .dev-json-output-pane.is-floating .dev-result-pre {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open .dev-json-output-pane.is-floating .dev-json-empty {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  padding: 16px 14px 58px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--muted) !important;
+  text-align: left !important;
 }
 #workspace[data-tool="dev"] .dev-json-output-pane.is-floating > .dev-json-live-output {
   display: flex !important;

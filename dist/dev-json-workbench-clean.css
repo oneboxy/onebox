@@ -322,20 +322,43 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   border: 1px solid var(--line) !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-toggle-track {
+  width: 28px !important;
+  height: 16px !important;
+  flex-basis: 28px !important;
   box-sizing: border-box;
   border: 1px solid var(--line) !important;
-  background: transparent !important;
+  border-radius: 999px !important;
+  background: var(--line) !important;
+  transition: background .16s ease, border-color .16s ease !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-toggle-track::after {
-  background: var(--dev-neutral-surface) !important;
+  top: 2px !important;
+  left: 2px !important;
+  width: 10px !important;
+  height: 10px !important;
+  background: var(--ink) !important;
   box-shadow: none !important;
+  transition: transform .16s ease, background .16s ease !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-inline-toggle input:checked + .dev-toggle-track {
-  border-color: var(--primary) !important;
-  background: var(--primary) !important;
+  border-color: var(--ink) !important;
+  background: var(--ink) !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-inline-toggle input:checked + .dev-toggle-track::after {
-  background: var(--primary-contrast, #fff) !important;
+  background: var(--bg) !important;
+  transform: translateX(12px) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-inline-toggle:hover,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-inline-toggle:has(input:checked) {
+  border-color: var(--line) !important;
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-inline-toggle:has(input:focus-visible) {
+  border-color: var(--ink) !important;
+  outline: 2px solid color-mix(in srgb, var(--ink) 32%, transparent) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench:is(.dev-json-format, .dev-json-compare, .dev-text-stats)) .dev-stat-card strong {
   color: var(--ink) !important;

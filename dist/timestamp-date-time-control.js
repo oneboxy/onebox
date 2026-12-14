@@ -100,9 +100,13 @@
     trigger.className = 'dev-timestamp-unit-trigger';
     trigger.setAttribute('aria-haspopup', 'listbox');
     trigger.setAttribute('aria-expanded', 'false');
+    const unitLabel = document.createElement('span');
+    unitLabel.className = 'dev-timestamp-unit-label';
     const updateLabel = () => {
-      const value = select.selectedOptions[0]?.textContent || '';
       const english = /^en(?:-|$)/i.test(document.documentElement.lang || '');
+      const selectedOption = select.selectedOptions[0];
+      const value = selectedOption?.textContent || '';
+      unitLabel.textContent = selectedOption?.value === 'ms' ? (english ? 'ms' : '毫秒') : (english ? 's' : '秒');
       trigger.setAttribute('aria-label', (english ? 'Timestamp unit: ' : '时间戳单位：') + value);
       trigger.title = (english ? 'Timestamp unit: ' : '时间戳单位：') + value;
       trigger.dataset.unitLabel = value;
@@ -112,7 +116,7 @@
     unitIcon.setAttribute('viewBox', '0 0 24 24');
     unitIcon.setAttribute('aria-hidden', 'true');
     unitIcon.innerHTML = '<path d="m7 10 5 5 5-5"/>';
-    trigger.appendChild(unitIcon);
+    trigger.append(unitLabel, unitIcon);
     const menu = document.createElement('div');
     menu.className = 'dev-timestamp-unit-menu';
     menu.setAttribute('role', 'listbox');
