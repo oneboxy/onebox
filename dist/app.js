@@ -10778,9 +10778,12 @@ function renderDeveloperCompare() {
   lastDeveloperCompareResult = comparison;
   dev.compareOutput = comparison.output;
   dev.compareStatus = comparison.status;
+  if (dev.compareFullscreen) {
+    return '<div class="dev-workbench dev-json-compare is-floating is-output-only"><section class="dev-compare-output-pane" aria-label="' + escapeHtml(t('devOutput')) + '"><div class="dev-compare-output-content dev-live-output" data-dev-live-output>' + renderDeveloperCompareResult(comparison) + '</div><div class="dev-compare-output-actions">' + devJsonCompareFullscreenButton(true) + '</div></section></div>';
+  }
   const leftActions = devHistoryToggle('json-compare') + devJsonCompareFontControls('jsonCompareLeftFontSize', dev.jsonCompareLeftFontSize, t('devJsonA')) + devActionButton('json-a-clear', t('devClear'));
-  const rightActions = developerCompareInlineStatusMarkup(comparison) + devJsonCompareFontControls('jsonCompareRightFontSize', dev.jsonCompareRightFontSize, t('devJsonB')) + devActionButton('json-b-clear', t('devClear')) + devJsonCompareFullscreenButton(dev.compareFullscreen);
-  return '<div class="dev-workbench dev-json-compare' + (dev.compareFullscreen ? ' is-floating' : '') + '"><div class="dev-compare-grid" data-dev-pane-grid ' + devPaneSplitStyle('compare') + '>' +
+  const rightActions = developerCompareInlineStatusMarkup(comparison) + devJsonCompareFontControls('jsonCompareRightFontSize', dev.jsonCompareRightFontSize, t('devJsonB')) + devActionButton('json-b-clear', t('devClear')) + devJsonCompareFullscreenButton(false);
+  return '<div class="dev-workbench dev-json-compare"><div class="dev-compare-grid" data-dev-pane-grid ' + devPaneSplitStyle('compare') + '>' +
     '<svg class="dev-compare-line-map" data-dev-compare-line-map aria-hidden="true"></svg>' +
     '<section class="dev-pane dev-editor-pane" aria-label="' + escapeHtml(t('devJsonA')) + '">' + developerJsonEditorWithActions('compareLeft', dev.compareLeft, '{ "version": 1 }', leftActions, comparison) + '</section>' + devPaneSplitter('compare') +
     '<section class="dev-pane dev-editor-pane" aria-label="' + escapeHtml(t('devJsonB')) + '">' + developerJsonEditorWithActions('compareRight', dev.compareRight, '{ "version": 2 }', rightActions, comparison) + '</section>' +
@@ -11591,11 +11594,10 @@ function developerTool() {
   if (state.devTools.active !== mode) { state.devTools.active = mode; saveDevTools(); }
   const modes = visibleModes.map((id) => '<button type="button" class="dev-mode-option' + (mode === id ? ' active' : '') + '" role="tab" aria-selected="' + String(mode === id) + '" aria-label="' + escapeHtml(devModeLabel(id)) + '" title="' + escapeHtml(devModeLabel(id)) + '" data-dev-mode="' + id + '"><span class="dev-mode-option-icon">' + devModeIcon(id) + '</span></button>').join('');
   const content = mode === 'json-format' ? renderDeveloperJsonFormat() : mode === 'json-compare' ? renderDeveloperCompare() : mode === 'text-stats' ? renderDeveloperStats() : mode === 'timestamp' ? renderDeveloperTimestamp() : convert();
-  const modalOverlay = mode === 'json-compare' && state.devTools.compareFullscreen ? '<button type="button" class="dev-json-compare-backdrop" data-dev-action="json-compare-fullscreen" aria-label="' + (state.language === 'en' ? 'Close comparison overlay' : '关闭对比浮窗') + '"></button>' : '';
-  const outputOverlay = mode === 'json-format' && state.devTools.formatOutputFullscreen ? '<button type="button" class="dev-json-output-backdrop" data-dev-action="json-output-fullscreen" aria-label="' + (state.language === 'en' ? 'Close output overlay' : '关闭输出浮窗') + '"></button>' + developerJsonOutputPaneMarkup(true) : '';
+  const outputOverlay = mode === 'json-format' && state.devTools.formatOutputFullscreen ? developerJsonOutputPaneMarkup(true) : '';
   const modeSwitch = '<div class="dev-mode-floating-nav" role="group" aria-label="' + escapeHtml(t('development')) + '"><div class="dev-mode-floating-options" role="tablist" aria-label="' + escapeHtml(t('development')) + '">' + modes + '</div></div>';
   const toolClass = 'dev-current-tool' + (devModeTransitionPending ? ' dev-mode-enter' : '');
-  return '<section class="dev-tools-page dev-is-fullscreen' + (mode === 'json-format' && state.devTools.formatOutputFullscreen ? ' dev-output-modal-open' : mode === 'json-compare' && state.devTools.compareFullscreen ? ' dev-compare-modal-open' : '') + '">' + modalOverlay + modeSwitch + '<div class="dev-tools-body"><div class="' + toolClass + '">' + content + '</div></div>' + outputOverlay + '</section>';
+  return '<section class="dev-tools-page dev-is-fullscreen' + (mode === 'json-format' && state.devTools.formatOutputFullscreen ? ' dev-output-modal-open' : mode === 'json-compare' && state.devTools.compareFullscreen ? ' dev-compare-modal-open' : '') + '">' + modeSwitch + '<div class="dev-tools-body"><div class="' + toolClass + '">' + content + '</div></div>' + outputOverlay + '</section>';
 }
 function syncDeveloperFullscreenFrame() {
   if (!document.body.classList.contains('dev-tools-fullscreen')) {

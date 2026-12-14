@@ -978,7 +978,151 @@ body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:hover,
 body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:active,
 body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus,
 body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-visible {
-  border-color: var(--ink) !important;
-  color: var(--ink) !important;
+  border-color: color-mix(in srgb, var(--muted) 45%, var(--line)) !important;
+  color: var(--muted) !important;
   outline: none !important;
+}
+
+/* Keep editor gutters in the first grid column on narrow screens. */
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-code-editor.dev-editor-with-lines,
+  #workspace[data-tool="dev"] .dev-code-editor.dev-compare-editor {
+    display: grid !important;
+    grid-template-columns: var(--dev-line-number-width, calc(1ch + 5px)) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+  }
+  #workspace[data-tool="dev"] .dev-code-editor.dev-editor-with-lines > .dev-line-numbers {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  #workspace[data-tool="dev"] .dev-code-editor.dev-editor-with-lines > .dev-code-input,
+  #workspace[data-tool="dev"] .dev-code-editor.dev-compare-editor > .dev-code-input-wrap {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+  }
+}
+
+/* Compare fullscreen is a read-only result canvas, with no dimmer behind it. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-is-fullscreen.dev-compare-modal-open {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--bg) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"] .dev-tools-page.dev-compare-modal-open .dev-tools-body,
+#workspace[data-tool="dev"] .dev-tools-page.dev-compare-modal-open .dev-current-tool {
+  transform: none !important;
+  overflow: visible !important;
+}
+#workspace[data-tool="dev"] .dev-workbench.dev-json-compare.is-output-only {
+  position: fixed !important;
+  z-index: 1001 !important;
+  inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+  display: flex !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  flex-direction: column !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--dev-neutral-surface, var(--bg)) !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="dev"] .dev-compare-output-pane {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--dev-neutral-surface, var(--bg));
+  color: var(--ink);
+}
+#workspace[data-tool="dev"] .dev-compare-output-content {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 2px 0 58px;
+  overflow: auto;
+  background: transparent;
+  color: var(--ink);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#workspace[data-tool="dev"] .dev-compare-output-actions {
+  position: absolute;
+  z-index: 2;
+  right: 4px;
+  bottom: 4px;
+}
+#workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-diff-list {
+  max-height: none;
+  overflow: visible;
+}
+#workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-message {
+  min-height: 0;
+  padding: 10px 2px;
+}
+
+/* Keep the floating mode controls above either output-only canvas. */
+#workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open .dev-mode-floating-nav,
+#workspace[data-tool="dev"] .dev-tools-page.dev-compare-modal-open .dev-mode-floating-nav {
+  z-index: 1002 !important;
+}
+
+@media (max-width: 760px) {
+  #workspace[data-tool="dev"] .dev-workbench.dev-json-compare.is-output-only {
+    inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+  }
+  #workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-diff-row {
+    grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+    padding: 9px 2px !important;
+    white-space: normal !important;
+  }
+  #workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-diff-path {
+    grid-column: 1 / -1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-diff-side {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  #workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-diff-side small { display: block; }
+  #workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-diff-side code {
+    max-width: 100%;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  #workspace[data-tool="dev"] .dev-compare-output-content .dev-compare-diff-arrow { align-self: center; }
 }

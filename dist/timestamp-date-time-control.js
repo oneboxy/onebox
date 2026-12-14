@@ -111,7 +111,7 @@
     const unitIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     unitIcon.setAttribute('viewBox', '0 0 24 24');
     unitIcon.setAttribute('aria-hidden', 'true');
-    unitIcon.innerHTML = '<circle cx="12" cy="12" r="8.25"/><path d="M12 7.25v4.9l3.35 1.95"/>';
+    unitIcon.innerHTML = '<path d="m7 10 5 5 5-5"/>';
     trigger.appendChild(unitIcon);
     const menu = document.createElement('div');
     menu.className = 'dev-timestamp-unit-menu';

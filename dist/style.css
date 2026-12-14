@@ -18648,19 +18648,6 @@ body:has(.ticket-wallet-page[data-ticket-wallet-layout="tile"]) .ticket-wallet-s
   overflow:visible!important;
   background:transparent!important;
 }
-.dev-json-output-backdrop {
-  position:fixed;
-  z-index:1000;
-  inset:0;
-  width:100%;
-  height:100%;
-  padding:0;
-  border:0;
-  background:color-mix(in srgb,var(--ink) 42%,transparent);
-  -webkit-backdrop-filter:blur(5px);
-  backdrop-filter:blur(5px);
-  cursor:default;
-}
 .dev-json-output-pane.is-floating {
   position:fixed!important;
   z-index:1001!important;
@@ -19100,19 +19087,6 @@ body.dev-pane-resizing * {
   overflow: visible !important;
   background: transparent !important;
 }
-.dev-json-compare-backdrop {
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: color-mix(in srgb, var(--ink) 42%, transparent);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
-  cursor: default;
-}
 .dev-tools-page.dev-is-fullscreen .dev-workbench.dev-json-compare.is-floating {
   position: fixed !important;
   z-index: 1001 !important;
@@ -19187,15 +19161,6 @@ body.dev-pane-resizing * {
   .dev-json-compare.is-floating .dev-code-editor {
     min-height: 120px;
   }
-}
-
-
-/* 2.18.712: keep the compare dimmer behind the floating comparison window. */
-.dev-json-compare-backdrop {
-  z-index: 1000;
-}
-.dev-tools-page.dev-is-fullscreen.dev-compare-modal-open > .dev-json-compare-backdrop {
-  z-index: 1000;
 }
 
 

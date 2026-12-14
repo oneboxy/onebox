@@ -59,13 +59,6 @@
   border: 0 !important;
   border-radius: 0;
 }
-#workspace[data-tool="dev"] .dev-json-output-backdrop {
-  position: fixed !important;
-  z-index: 1000 !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-}
 @media (max-width: 760px) {
   #workspace[data-tool="dev"] .dev-tools-page.dev-output-modal-open {
     position: fixed !important;
@@ -102,9 +95,5 @@
   }
   #workspace[data-tool="dev"] .dev-json-output-pane.is-floating .dev-json-live-output > .dev-editor-action-dock > * {
     flex: 0 0 auto;
-  }
-  #workspace[data-tool="dev"] .dev-json-output-backdrop {
-    height: 100vh !important;
-    height: 100dvh !important;
   }
 }

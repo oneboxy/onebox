@@ -12,10 +12,12 @@
       scope + ' .dev-timestamp-title-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}' +
       scope + ' .dev-timestamp-title-row>.dev-timestamp-bidirectional-title{font-weight:700!important;display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;flex:0 1 auto!important;width:max-content!important;max-width:calc(100% - 30px)!important;box-sizing:border-box!important;margin:0!important}' +
       scope + ' .dev-timestamp-now-control{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:4px!important;margin-left:auto!important;white-space:nowrap!important;color:var(--muted)!important;font-size:13px!important;line-height:1.2!important}' +
-      scope + ' .dev-timestamp-now-icon{appearance:none!important;display:grid!important;place-items:center!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;height:22px!important;min-height:22px!important;margin:0!important;padding:2px!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;cursor:pointer!important}' +
-      scope + ' .dev-timestamp-now-icon:hover{background:transparent!important;color:var(--muted)!important;box-shadow:none!important}' +
-      scope + ' .dev-timestamp-now-icon.is-selected{border-radius:50%!important;background:var(--panel)!important;color:var(--ink)!important;box-shadow:none!important}' +
-      scope + ' .dev-timestamp-now-icon svg{display:block!important;width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}' +
+      scope + ' .dev-timestamp-now-control{cursor:pointer!important}' +
+      scope + ' .dev-timestamp-now-control input{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;opacity:0!important;pointer-events:none!important}' +
+      scope + ' .dev-timestamp-now-check{display:grid!important;place-items:center!important;box-sizing:border-box!important;flex:0 0 17px!important;width:17px!important;height:17px!important;margin:0!important;padding:2px!important;border:1px solid var(--line)!important;border-radius:4px!important;background:var(--bg)!important;color:transparent!important;box-shadow:none!important}' +
+      scope + ' .dev-timestamp-now-control input:checked+.dev-timestamp-now-check{border-color:var(--primary)!important;color:var(--primary)!important;background:var(--bg)!important}' +
+      scope + ' .dev-timestamp-now-control input:focus-visible+.dev-timestamp-now-check{outline:2px solid color-mix(in srgb,var(--primary) 35%,transparent)!important;outline-offset:2px!important}' +
+      scope + ' .dev-timestamp-now-check svg{display:block!important;width:13px!important;height:13px!important;fill:none!important;stroke:currentColor!important;stroke-width:2.2!important;stroke-linecap:round!important;stroke-linejoin:round!important}' +
       scope + ' .dev-timestamp-title-row>.dev-timestamp-bidirectional-title>.is-datetime-title, .dev-timestamp-title-row>.dev-timestamp-bidirectional-title>.is-timestamp-title{font-weight:700!important}' +
       scope + ' .dev-timestamp-bidirectional-title>.is-datetime-title{order:1!important}' +
       scope + ' .dev-timestamp-bidirectional-title>.dev-timestamp-bidirectional-swap{order:2!important}' +
@@ -283,7 +285,7 @@
 
     const inputHead = input.querySelector('.dev-timestamp-input-head');
     let nowButton = null;
-    let nowLabelNode = null;
+    let nowControl = null;
     if (inputHead) {
       const buttons = Array.from(inputHead.querySelectorAll('button'));
       nowButton = buttons.find((button) => /当前时间|现在|now|current/i.test((button.textContent || '').trim()));
@@ -305,78 +307,24 @@
         shell.appendChild(clearButton);
       }
       if (nowButton) {
-        nowButton.type = 'button';
-        nowButton.classList.remove('dev-timestamp-live-button');
-        nowButton.classList.add('dev-timestamp-now-icon');
-        nowButton.dataset.timestampFieldAction = 'now';
         const nowLabel = /^en(?:-|$)/i.test(document.documentElement.lang || '') ? 'Current time' : '当前时间';
-        nowButton.setAttribute('aria-label', nowLabel);
-        nowButton.title = nowLabel;
-        nowButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>';
-        nowLabelNode = document.createElement('span');
+        nowControl = document.createElement('label');
+        nowControl.className = 'dev-timestamp-now-control';
+        const nowLabelNode = document.createElement('span');
         nowLabelNode.className = 'dev-timestamp-now-label';
         nowLabelNode.textContent = nowLabel;
-      }
-
-      let timer = 0;
-      let writingNow = false;
-      const unitSelect = timestampRow.querySelector('select');
-      const unitHint = () => ((unitSelect?.value || '') + ' ' + (unitSelect?.selectedOptions?.[0]?.textContent || '')).toLowerCase();
-      const writeNow = () => {
-        if (!timestampInput.isConnected) {
-          if (timer) window.clearInterval(timer);
-          timer = 0;
-          return;
-        }
-        const now = Date.now();
-        const milliseconds = /毫秒|milli|(^|[^a-z])ms([^a-z]|$)/.test(unitHint());
-        writingNow = true;
-        timestampInput.value = String(milliseconds ? now : Math.floor(now / 1000));
-        dateInput.value = localDateTime(new Date(now));
-        timestampInput.dispatchEvent(new Event('input', { bubbles: true }));
-        timestampInput.dispatchEvent(new Event('change', { bubbles: true }));
-        dateInput.dispatchEvent(new Event('input', { bubbles: true }));
-        dateInput.dispatchEvent(new Event('change', { bubbles: true }));
-        updateCityClocks(new Date(now));
-        writingNow = false;
-      };
-      const selectNow = (selected) => {
-        nowButton?.setAttribute('aria-pressed', String(selected));
-        nowButton?.classList.toggle('is-selected', selected);
-        if (selected) {
-          if (!timer) {
-            writeNow();
-            timer = window.setInterval(writeNow, 1000);
-          }
-        } else if (timer) {
-          window.clearInterval(timer);
-          timer = 0;
-        }
-      };
-      if (nowButton && nowButton.dataset.toggleReady !== 'true') {
-        nowButton.dataset.toggleReady = 'true';
-        nowButton.setAttribute('aria-pressed', 'false');
-        nowButton.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          selectNow(nowButton.getAttribute('aria-pressed') !== 'true');
-        }, true);
-        timestampInput.addEventListener('input', () => { if (!writingNow) selectNow(false); });
-        timestampInput.addEventListener('change', () => { if (!writingNow) selectNow(false); });
-        unitSelect?.addEventListener('change', () => {
-          if (nowButton.getAttribute('aria-pressed') === 'true') writeNow();
-        });
-      }
-      if (clearButton && clearButton.dataset.clearToggleReady !== 'true') {
-        clearButton.dataset.clearToggleReady = 'true';
-        clearButton.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          timestampInput.value = '';
-          timestampInput.dispatchEvent(new Event('input', { bubbles: true }));
-          timestampInput.dispatchEvent(new Event('change', { bubbles: true }));
-          selectNow(false);
-        }, true);
+        const nowCheckbox = document.createElement('input');
+        nowCheckbox.type = 'checkbox';
+        nowCheckbox.checked = nowButton.getAttribute('aria-pressed') === 'true';
+        nowCheckbox.dataset.devAction = 'timestamp-now';
+        nowCheckbox.setAttribute('aria-label', nowLabel);
+        const checkmark = document.createElement('span');
+        checkmark.className = 'dev-timestamp-now-check';
+        checkmark.setAttribute('aria-hidden', 'true');
+        checkmark.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>';
+        nowControl.append(nowLabelNode, nowCheckbox, checkmark);
+        nowButton.replaceWith(nowControl);
+        nowButton = null;
       }
       inputHead.remove();
     }
@@ -406,13 +354,7 @@
     const titleRow = document.createElement('div');
     titleRow.className = 'dev-timestamp-title-row';
     titleRow.appendChild(title);
-    if (nowButton) {
-      const nowControl = document.createElement('div');
-      nowControl.className = 'dev-timestamp-now-control';
-      if (nowLabelNode) nowControl.appendChild(nowLabelNode);
-      nowControl.appendChild(nowButton);
-      titleRow.appendChild(nowControl);
-    }
+    if (nowControl) titleRow.appendChild(nowControl);
     module.appendChild(titleRow);
 
     const fields = document.createElement('div');
