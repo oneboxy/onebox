@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1230';
+const APP_VERSION = '2.18.1231';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -339,7 +339,7 @@ function getDevToolFloatingBounds(size, safeInsets = {}) {
   const topEdge = Math.max(pageTop, safeTop, headerBottom, toolNavBottom);
   const mobile = Boolean(window.matchMedia?.('(max-width: 760px)').matches);
   const horizontalGap = mobile ? 14 : 18;
-  const bottomGap = mobile ? 86 : 24;
+  const bottomGap = 24;
   const minLeft = leftEdge + (Number(safeInsets.left) || 0) + horizontalGap;
   const maxLeft = Math.max(minLeft, rightEdge - (Number(safeInsets.right) || 0) - horizontalGap - size.width);
   const minTop = topEdge + 12;

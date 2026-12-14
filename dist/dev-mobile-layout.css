@@ -228,8 +228,8 @@
   #workspace[data-tool="dev"] .dev-workbench.dev-json-format .dev-json-live-output {
     box-sizing: border-box;
     width: 100% !important;
-    height: var(--dev-json-output-height, 460px) !important;
-    min-height: 240px !important;
+    height: min(34dvh, 340px) !important;
+    min-height: 180px !important;
     max-height: none !important;
     overflow: auto !important;
     -webkit-overflow-scrolling: touch;
