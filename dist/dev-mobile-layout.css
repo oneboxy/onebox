@@ -71,7 +71,7 @@
   body.dev-tools-fullscreen .dev-mode-floating-nav.is-expanded {
     width: max-content !important;
     max-width: none !important;
-    height: fit-content !important;
+    height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
     flex: 0 0 auto !important;
@@ -908,7 +908,31 @@ body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-v
   box-shadow: none !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output {
+  display: flex !important;
   position: relative !important;
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-json-tree,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-json-empty,
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-result-pre {
+  box-sizing: border-box !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: auto !important;
+  padding-bottom: 58px !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-json-empty {
+  display: block !important;
+  width: 100%;
+  padding: 16px 14px 58px !important;
+  text-align: left !important;
 }
 #workspace[data-tool="dev"]:has(.dev-workbench.dev-json-format) .dev-json-live-output > .dev-json-empty {
   display: block !important;
@@ -930,6 +954,22 @@ body.dev-tools-fullscreen .dev-mode-floating-nav .dev-mode-option.active:focus-v
   background: transparent !important;
   background-color: transparent !important;
   box-shadow: none !important;
+}
+
+/* The mode list is always visible, so its drag boundary must include all options. */
+@media (max-width: 760px) {
+  body.dev-tools-fullscreen .dev-mode-floating-nav:not(.is-expanded) {
+    width: max-content !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
 }
 
 /* The active mode stays neutral in both themes; only its border/text gain contrast. */
