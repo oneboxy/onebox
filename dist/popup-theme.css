@@ -138,7 +138,7 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
   .dev-timestamp-date-popover,
   .dev-timestamp-datetime-popover,
   .onebox-announcement-overlay
-) button:not(.primary):not(.danger):not([class*="primary"]):not([class*="danger"]):not([class*="destructive"]):not([class*="apply"]):not([class*="confirm"]):not([class*="save"]):not([class*="submit"]):not([class*="delete"]):not([class*="remove"]):not([class*="close"]):not([class*="icon"]):not([class*="nav"]):not([class*="day"]):not([class*="date"]):not([class*="item"]):not([class*="toggle"]):not([class*="active"]):not([class*="selected"]):not([type="submit"]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-label*="关闭"]):not([aria-label*="close" i]) {
+) button:not(.primary):not(.danger):not([class*="primary"]):not([class*="danger"]):not([class*="destructive"]):not([class*="apply"]):not([class*="confirm"]):not([class*="save"]):not([class*="submit"]):not([class*="delete"]):not([class*="remove"]):not([class*="close"]):not([class*="icon"]):not([class*="nav"]):not([class*="day"]):not([class*="date"]):not([class*="item"]):not([class*="toggle"]):not([class*="active"]):not([class*="selected"]):not([type="submit"]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-label*="关闭"]):not([aria-label*="close" i]):not(.reader-inline-action) {
   background-color: #22262a !important;
   border-color: #34383d !important;
   color: #e1e3e6 !important;
@@ -155,7 +155,7 @@ html[data-theme="light"] :is(
   .dev-timestamp-date-popover,
   .dev-timestamp-datetime-popover,
   .onebox-announcement-overlay
-) button:not(.primary):not(.danger):not([class*="primary"]):not([class*="danger"]):not([class*="destructive"]):not([class*="apply"]):not([class*="confirm"]):not([class*="save"]):not([class*="submit"]):not([class*="delete"]):not([class*="remove"]):not([class*="close"]):not([class*="icon"]):not([class*="nav"]):not([class*="day"]):not([class*="date"]):not([class*="item"]):not([class*="toggle"]):not([class*="active"]):not([class*="selected"]):not([type="submit"]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-label*="关闭"]):not([aria-label*="close" i]) {
+) button:not(.primary):not(.danger):not([class*="primary"]):not([class*="danger"]):not([class*="destructive"]):not([class*="apply"]):not([class*="confirm"]):not([class*="save"]):not([class*="submit"]):not([class*="delete"]):not([class*="remove"]):not([class*="close"]):not([class*="icon"]):not([class*="nav"]):not([class*="day"]):not([class*="date"]):not([class*="item"]):not([class*="toggle"]):not([class*="active"]):not([class*="selected"]):not([type="submit"]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-label*="关闭"]):not([aria-label*="close" i]):not(.reader-inline-action) {
   background-color: var(--popup-content-fill) !important;
   border-color: #e2e5e7 !important;
   color: #292c31 !important;

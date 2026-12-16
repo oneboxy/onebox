@@ -28,3 +28,5 @@ test('shelf moves supported formats to add card and removes sync status copy',()
 test('mobile shelf action buttons use compact icon and status styling',()=>{const css=fs.readFileSync(path.join(root,'dist/reader-enhancements.css'),'utf8');assert.match(css,/\.reader-library-actions \.reader-extra-action[^]*font-size:\s*11px/);assert.match(css,/\.reader-sync-state-dot/);assert.match(css,/reader-add-card \.reader-add-supported-formats/);});
 
 test('add document button shows a concise supported format hint',()=>{const ui=fs.readFileSync(path.join(root,'dist/reader-enhancements.js'),'utf8');assert.match(ui,/支持 MD、TXT、PDF、EPUB、FB2、MOBI、AZW3/);assert.match(ui,/reader-add-supported-formats/);});
+
+test('generic popup button theme rules exclude reader toolbar actions in both themes',()=>{const popup=fs.readFileSync(path.join(root,'dist/popup-theme.css'),'utf8');const buttonRules=[...popup.matchAll(/button:not\(\.primary\)[^{]+/g)].map(([selector])=>selector);const themed=buttonRules.filter(selector=>selector.includes(':not([aria-label*="close" i])'));assert.equal(themed.length,2);assert.ok(themed.every(selector=>selector.includes(':not(.reader-inline-action)')));});
