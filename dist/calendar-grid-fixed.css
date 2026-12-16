@@ -28,3 +28,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+#workspace[data-tool="calendar"] .calendar-grid > .day.has-reading > span:first-child::after {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--primary);
+  vertical-align: middle;
+  content: "";
+}

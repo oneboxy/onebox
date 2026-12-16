@@ -9551,6 +9551,11 @@ function calendar() {
     return right.localeCompare(left) || Number(b.createdAt || 0) - Number(a.createdAt || 0);
   }); } catch (error) { console.error('Selected calendar events failed:', error); }
   const lunarDetail = calendarLunarDetailMarkup(state.selectedDate);
+  let readingDays = {};
+  try {
+    const readerStats = JSON.parse(localStorage.getItem('onebox.reader-stats') || '{}');
+    readingDays = window.OneBoxReaderEnhancementCore?.aggregateStats?.(readerStats)?.days || {};
+  } catch { /* keep calendar usable if local reading statistics are unavailable */ }
   let cells = '';
   for (let index = 0; index < cellCount; index += 1) {
     const number = index - start + 1;
@@ -9569,9 +9574,11 @@ function calendar() {
     const lunarCell = !hasPriorityLabel && meta.lunar ? (meta.lunar.day === 1 ? meta.lunar.monthText + meta.lunar.dayText : meta.lunar.dayText) : '';
     const cellLabel = label || lunarCell;
     const isHighlightedLabel = Boolean(meta.term || meta.holiday || (!meta.festival && commonChineseFestivals.has(meta.lunar?.festival)));
+    const hasReading = Number(readingDays[key]) > 0;
     let dateLabel = key;
     try { dateLabel = formatDate(key); } catch { /* retain the ISO date */ }
-    cells += '<button class="day ' + (outside ? 'muted ' : '') + (key === dateKey(today) ? 'today ' : '') + (key === state.selectedDate ? 'selected ' : '') + (eventCount ? 'has-events ' : '') + holidayClass + ' ' + termClass + ' ' + festivalClass + '" data-date="' + key + '" data-outside="' + outside + '" aria-label="' + escapeHtml(dateLabel + (cellLabel ? '，' + cellLabel : '') + (eventCount ? '，' + eventCount + ' 个日程' : '')) + '"><span>' + date.getDate() + '</span><small class="day-meta ' + (isHighlightedLabel ? 'priority' : '') + '">' + escapeHtml(cellLabel) + '</small></button>';
+    const readingLabel = hasReading ? (state.language === 'en' ? ', reading activity' : '，有阅读记录') : '';
+    cells += '<button class="day ' + (outside ? 'muted ' : '') + (key === dateKey(today) ? 'today ' : '') + (key === state.selectedDate ? 'selected ' : '') + (eventCount ? 'has-events ' : '') + (hasReading ? 'has-reading ' : '') + holidayClass + ' ' + termClass + ' ' + festivalClass + '" data-date="' + key + '" data-outside="' + outside + '" aria-label="' + escapeHtml(dateLabel + (cellLabel ? '，' + cellLabel : '') + (eventCount ? '，' + eventCount + ' 个日程' : '') + readingLabel) + '"><span>' + date.getDate() + '</span><small class="day-meta ' + (isHighlightedLabel ? 'priority' : '') + '">' + escapeHtml(cellLabel) + '</small></button>';
   }
   const eventList = selectedEvents.length
     ? selectedEvents.map((item) => '<div class="swipe-row event-swipe-row calendar-event-swipe-row" data-swipe-row data-calendar-event-row data-event-id="' + escapeHtml(item.id) + '"><div class="event-item swipe-content"><div class="event-copy"><strong>' + escapeHtml(item.title) + '</strong><small class="event-time">' + (item.time ? escapeHtml(item.time) : (state.language === 'en' ? 'All day' : '全天')) + '</small></div></div><div class="event-swipe-actions"><button type="button" class="event-swipe-action event-action-edit" data-edit-event="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Edit event' : '编辑日程') + '" title="' + (state.language === 'en' ? 'Edit' : '编辑') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 16.5-.7 3.2 3.2-.7L18.8 7.7a2.2 2.2 0 0 0-3.1-3.1L5 16.5Z"/><path d="m14.5 6.5 3 3"/></svg></button><button type="button" class="event-swipe-action event-action-delete" data-delete-event="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete event' : '删除日程') + '" title="' + (state.language === 'en' ? 'Delete' : '删除') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div></div>').join('')
