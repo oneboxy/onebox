@@ -964,7 +964,7 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
   align-items: flex-end;
   gap: 8px;
   box-sizing: border-box;
-  width: 46px !important;
+  width: 40px !important;
   margin: 0 !important;
   padding: 0 !important;
   overflow: visible;
@@ -977,15 +977,15 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
 .reader-inline-stats.is-floating.is-edge-hidden[data-edge="left"] { transform: translateX(calc(-100% + 8px)) !important; transition: transform .2s ease; }
 .reader-inline-stats.is-floating.is-edge-hidden[data-edge="right"] { transform: translateX(calc(100% - 8px)) !important; transition: transform .2s ease; }
 .reader-inline-stats.is-floating.is-expanded {
-  width: 46px !important;
+  width: 40px !important;
 }
 .reader-inline-stats.is-floating .reader-stats-float-toggle {
   display: inline-flex;
-  flex: 0 0 46px;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  min-height: 46px;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
   border: 1px solid var(--line, #dce2ee);
   border-radius: 50%;
   background: var(--panel, #fff);
@@ -996,7 +996,7 @@ html[data-theme-mode="dark-gray"] .reader-opds-dialog .reader-opds-pagination bu
   -webkit-user-select: none;
   cursor: grab;
 }
-.reader-inline-stats.is-floating .reader-stats-float-toggle svg { width: 19px; height: 19px; }
+.reader-inline-stats.is-floating .reader-stats-float-toggle svg { width: 17px; height: 17px; }
 .reader-inline-stats.is-floating.is-dragging .reader-stats-float-toggle { cursor: grabbing; }
 .reader-inline-stats.is-floating .reader-inline-stats-panel[hidden] { display: none !important; }
 #workspace[data-tool="reader"] .reader-inline-stats:not(.is-floating) { display: none !important; }
