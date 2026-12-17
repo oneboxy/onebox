@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1234';
+const APP_VERSION = '2.18.1235';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -4967,70 +4967,11 @@ function renderMine() {
   const row = (action, glyph, title) => '<button class="mine-row" ' + action + '><span class="mine-row-icon">' + icon(glyph) + '</span><span class="mine-row-copy"><strong>' + escapeHtml(title) + '</strong></span><span aria-hidden="true">›</span></button>';
   const updateAction = state.updateAvailable ? 'data-apply-update' : 'data-check-update';
   const updateBusy = state.updateChecking || state.updateApplying;
-  const updateStatus = state.updateApplying ? t('updateApplying') : t('updating');
-  const updateProgress = updateBusy ? '<span class="update-progress" role="status" aria-label="' + escapeHtml(updateStatus) + '"><span class="update-progress-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>' : '';
   const versionLabel = (state.updateAvailable ? t('applyUpdate') : t('checkUpdate')) + ' v' + APP_VERSION;
-  const aboutVersionRow = '<div class="mine-row mine-about-version-row"><span class="mine-row-icon">' + icon('about') + '</span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('about')) + '</strong><button type="button" class="mine-about-version-action" ' + updateAction + ' aria-label="' + escapeHtml(versionLabel) + '" ' + (updateBusy ? 'disabled aria-busy="true"' : '') + '>v' + APP_VERSION + '</button>' + (updateProgress ? ' ' + updateProgress : '') + '<button type="button" class="mine-about-update-icon" ' + updateAction + ' aria-label="' + escapeHtml(versionLabel) + '" title="' + escapeHtml(versionLabel) + '" ' + (updateBusy ? 'disabled aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 2v6h-6"/><path d="M21 13a9 9 0 1 1-2.64-6.36L21 8"/></svg></button></span><button type="button" class="mine-row-action mine-about-version-arrow" data-open-agreement-page aria-label="' + escapeHtml(t('about')) + '">›</button></div>';
+  const aboutVersionRow = '<div class="mine-row mine-about-version-row"><span class="mine-row-icon">' + icon('about') + '</span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('about')) + '</strong><button type="button" class="mine-about-version-action" ' + updateAction + ' aria-label="' + escapeHtml(versionLabel) + '" ' + (updateBusy ? 'disabled aria-busy="true"' : '') + '>v' + APP_VERSION + '</button><button type="button" class="mine-about-update-icon' + (updateBusy ? ' is-spinning' : '') + '" ' + updateAction + ' aria-label="' + escapeHtml(versionLabel) + '" title="' + escapeHtml(versionLabel) + '" ' + (updateBusy ? 'disabled aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 2v6h-6"/><path d="M21 13a9 9 0 1 1-2.64-6.36L21 8"/></svg></button></span><button type="button" class="mine-row-action mine-about-version-arrow" data-open-agreement-page aria-label="' + escapeHtml(t('about')) + '">›</button></div>';
   return '<div class="section-page mine-page"><div class="mine-list">' + row('data-open-pet-page', 'account', t('petAccount')) + row('data-open-ticket-wallet', 'journey', t('journey')) + row('data-open-settings-page', 'settings', t('settings')) + aboutVersionRow + '</div></div>';
 }
-
-function mineSubpageFrame(title, content, pageClass = '') {
-  const back = '<button type="button" class="settings-page-back" data-mine-page-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>';
-  return '<section class="mine-settings-page mine-subpage ' + pageClass + '"><div class="settings-page-card"><header class="settings-page-head">' + back + '<h1>' + escapeHtml(title) + '</h1></header>' + content + '</div></section>';
-}
-function openMineSubpage(page) {
-  state.minePageReturn = page === 'agreement' && state.minePage === 'pet' ? 'pet' : '';
-  if (page === 'track' || page === 'wallet') { const requested = page; page = 'journey'; state.ticketWalletView = requested === 'track' ? 'track' : 'tickets'; }
-  if (page === 'pet') state.accountLoginMode = 'email';
-  state.section = 'mine';
-  state.minePage = page;
-  state.settingsPageOpen = page === 'settings';
-  state.ticketWalletOpen = page === 'journey' && state.ticketWalletView !== 'track';
-  state.petDialogOpen = false;
-  state.githubDialogOpen = false;
-  state.settingsOpen = false;
-  ['petDialog', 'githubDialog', 'agreementDialog', 'settingsDialog'].forEach((id) => { const dialog = $('#' + id); if (dialog) dialog.hidden = true; });
-  if (page === 'journey') {
-    if (!['tickets', 'journeys', 'track'].includes(state.ticketWalletView)) state.ticketWalletView = 'tickets';
-    state.ticketWalletTypeFilter = normalizeTicketWalletFilter(state.ticketWalletTypeFilter);
-    state.ticketWalletSelectedId = '';
-    state.ticketWalletEditorOpen = false;
-    state.ticketWalletMemoryDraft = null;
-  }
-  history.replaceState(null, '', page === 'journey' ? '#journey' : '#mine');
-  renderNav(); renderTopNav(); render();
-  if (page === 'journey' && state.ticketWalletOpen) { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
-  window.scrollTo(0, 0);
-}
-function closeMineSubpage() {
-  const returnPage = state.minePageReturn;
-  state.minePageReturn = '';
-  state.minePage = returnPage || '';
-  state.settingsPageOpen = false;
-  state.settingsOpen = false;
-  state.ticketWalletOpen = false;
-  state.ticketWalletSelectedId = '';
-  state.ticketWalletEditorOpen = false;
-  state.ticketWalletMemoryDraft = null;
-  state.petDialogOpen = false;
-  state.githubDialogOpen = false;
-  history.replaceState(null, '', '#mine');
-  renderNav(); renderTopNav(); render();
-  window.scrollTo(0, 0);
-}
-window.OneBoxMinePages = {
-  open: openMineSubpage,
-  back: closeMineSubpage,
-  isTrackPage: () => state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'track',
-};
-
-function openTicketWallet() {
-  state.ticketWalletView = 'tickets';
-  openMineSubpage('journey');
-}
-function closeTicketWallet() {
-  ticketWalletMapReturnContext = null;
-  state.minePage = ''; state.ticketWalletOpen = false; state.ticketWalletSelectedId = ''; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null;
+icketWalletOpen = false; state.ticketWalletSelectedId = ''; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null;
   ticketWalletMapFocusId = '';
   closeTicketWalletOriginal();
   history.replaceState(null, '', '#mine'); renderNav(); renderTopNav(); render();
