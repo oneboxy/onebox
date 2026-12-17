@@ -195,7 +195,6 @@
   align-items: center;
   gap: 7px;
 }
-#workspace[data-tool="mine"] .mine-about-version-row .update-progress { min-width: 0; }
 #workspace[data-tool="mine"] .mine-about-update-icon {
   display: grid;
   align-self: center;
@@ -221,6 +220,14 @@
   stroke-linejoin: round;
 }
 #workspace[data-tool="mine"] .mine-about-update-icon:hover { color: var(--ink); }
+#workspace[data-tool="mine"] .mine-about-update-icon.is-spinning svg {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: mine-about-update-spin .8s linear infinite;
+}
+@keyframes mine-about-update-spin {
+  to { transform: rotate(360deg); }
+}
 #workspace[data-tool="mine"] .mine-about-update-icon:disabled { cursor: default; opacity: .55; }
 #workspace[data-tool="mine"] .mine-about-version-arrow {
   margin-left: auto;
