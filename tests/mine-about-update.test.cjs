@@ -1,0 +1,28 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = (name) => fs.readFileSync(path.join(root, 'dist', name), 'utf8');
+
+test('Mine About row exposes a theme-aware update button without changing its navigation action', () => {
+  const app = read('app.js');
+  const css = read('page-surface-flat.css');
+  const start = app.indexOf('const aboutVersionRow =');
+  const end = app.indexOf('\n  return \'<div class="section-page mine-page"', start);
+  assert.ok(start >= 0 && end > start, 'About row markup must exist');
+  const row = app.slice(start, end);
+
+  assert.match(row, /class="mine-about-version-action"[^]*\+ updateAction/);
+  assert.match(row, /class="mine-about-update-icon"[^]*\+ updateAction/);
+  assert.equal((row.match(/\+ updateAction/g) || []).length, 2, 'version text and icon must share the update action');
+  assert.match(row, /M20 7v5h-5M4 17v-5h5/, 'update control uses the refresh icon');
+  const navigation = row.slice(row.indexOf('mine-about-version-arrow'));
+  assert.match(navigation, /data-open-agreement-page/);
+  assert.doesNotMatch(navigation, /data-check-update|data-apply-update/);
+
+  assert.match(css, /\.mine-about-update-icon\s*\{[^}]*border:\s*1px solid var\(--line\)[^}]*background:\s*transparent/s);
+  assert.match(css, /\.mine-about-update-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
+  assert.match(css, /\.mine-about-update-icon:focus-visible/);
+});
