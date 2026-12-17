@@ -18,6 +18,10 @@ test('Mine About row exposes a theme-aware update button without changing its na
   assert.match(row, /class="mine-about-update-icon"[^]*\+ updateAction/);
   assert.equal((row.match(/\+ updateAction/g) || []).length, 2, 'version text and icon must share the update action');
   assert.match(row, /M21 2v6h-6/, 'update control uses the single-arrow rotate icon');
+  const versionButtonEnd = row.indexOf('</button>', row.indexOf('class="mine-about-version-action"'));
+  const progress = row.indexOf('updateProgress');
+  const updateIcon = row.indexOf('class="mine-about-update-icon"');
+  assert.ok(versionButtonEnd < progress && progress < updateIcon, 'progress dots must sit after the version and before the icon');
   const navigation = row.slice(row.indexOf('mine-about-version-arrow'));
   assert.match(navigation, /data-open-agreement-page/);
   assert.doesNotMatch(navigation, /data-check-update|data-apply-update/);
@@ -26,4 +30,8 @@ test('Mine About row exposes a theme-aware update button without changing its na
   assert.doesNotMatch(css, /\.mine-about-update-icon\s*\{[^}]*border:\s*1px solid/);
   assert.doesNotMatch(css, /\.mine-about-update-icon\s*\{[^}]*transition:|\.mine-about-update-icon:active/);
   assert.match(css, /\.mine-about-update-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
+  assert.match(css, /\.mine-about-version-row \.mine-update-copy\s*\{[^}]*align-items:\s*center/);
+  assert.match(css, /\.mine-about-update-icon\s*\{[^}]*width:\s*18px/);
+  assert.match(css, /\.mine-about-update-icon svg\s*\{[^}]*width:\s*12px/);
+  assert.match(css, /\.mine-about-version-row \.update-progress\s*\{\s*min-width:\s*0/);
 });
