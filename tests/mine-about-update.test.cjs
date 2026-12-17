@@ -17,12 +17,13 @@ test('Mine About row exposes a theme-aware update button without changing its na
   assert.match(row, /class="mine-about-version-action"[^]*\+ updateAction/);
   assert.match(row, /class="mine-about-update-icon"[^]*\+ updateAction/);
   assert.equal((row.match(/\+ updateAction/g) || []).length, 2, 'version text and icon must share the update action');
-  assert.match(row, /M20 7v5h-5M4 17v-5h5/, 'update control uses the refresh icon');
+  assert.match(row, /M21 2v6h-6/, 'update control uses the single-arrow rotate icon');
   const navigation = row.slice(row.indexOf('mine-about-version-arrow'));
   assert.match(navigation, /data-open-agreement-page/);
   assert.doesNotMatch(navigation, /data-check-update|data-apply-update/);
 
-  assert.match(css, /\.mine-about-update-icon\s*\{[^}]*border:\s*1px solid var\(--line\)[^}]*background:\s*transparent/s);
+  assert.match(css, /\.mine-about-update-icon\s*\{[^}]*border:\s*0[^}]*background:\s*transparent/s);
+  assert.doesNotMatch(css, /\.mine-about-update-icon\s*\{[^}]*border:\s*1px solid/);
+  assert.doesNotMatch(css, /\.mine-about-update-icon\s*\{[^}]*transition:|\.mine-about-update-icon:active/);
   assert.match(css, /\.mine-about-update-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
-  assert.match(css, /\.mine-about-update-icon:focus-visible/);
 });
