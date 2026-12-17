@@ -191,6 +191,35 @@
   font-size: 11px;
   line-height: inherit;
 }
+#workspace[data-tool="mine"] .mine-about-update-icon {
+  display: grid;
+  align-self: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, transform .15s ease;
+}
+#workspace[data-tool="mine"] .mine-about-update-icon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#workspace[data-tool="mine"] .mine-about-update-icon:hover { color: var(--ink); border-color: var(--muted); }
+#workspace[data-tool="mine"] .mine-about-update-icon:active { transform: scale(.94); }
+#workspace[data-tool="mine"] .mine-about-update-icon:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent); outline-offset: 2px; }
+#workspace[data-tool="mine"] .mine-about-update-icon:disabled { cursor: default; opacity: .55; }
 #workspace[data-tool="mine"] .mine-about-version-arrow {
   margin-left: auto;
   margin-right: -4px;
