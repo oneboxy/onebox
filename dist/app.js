@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1236';
+const APP_VERSION = '2.18.1238';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -143,6 +143,10 @@ const HOME_FEED_PENDING_LIMIT = 30;
 const HOME_FEED_REQUEST_TIMEOUT_MS = 12000;
 const HOME_FEED_SOURCE_DEADLINE_MS = 13000;
 const HOME_FEED_CONCURRENCY = 6;
+const HOME_FEED_FOREGROUND_TIMEOUT_MS = 4500;
+const HOME_FEED_CACHE_SCHEMA_VERSION = 1;
+const HOME_FEED_PREFETCH_DELAY_MS = 700;
+const HOME_FEED_PREFETCH_CONCURRENCY = 1;
 const HOME_FEED_RENDER_LIMIT = 80;
 const RSS_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const RSS_MAX_ITEMS_PER_SOURCE = 120;
@@ -1073,7 +1077,8 @@ const initialToolOrder = normalizeToolOrder(parseStored(STORAGE.toolOrder, DEFAU
 const initialHomeFeedOrder = normalizeHomeFeedOrder(storedHomeFeedOrder);
 const initialHomeFeedVisible = normalizeHomeFeedVisibility(storedHomeFeedVisibility);
 const initialHomeFeedIds = [...(storedFootprint ? ['footprint'] : []), ...initialHomeFeedOrder.filter((id) => initialHomeFeedVisible.includes(id))];
-const initialHomeFeedActive = initialHomeFeedIds.includes(storedHomeFeedActive) ? storedHomeFeedActive : initialHomeFeedIds[0] || DEFAULT_HOME_FEED_ORDER[0];
+const initialHomeFeedDefaultSource = initialHomeFeedOrder.find((id) => initialHomeFeedVisible.includes(id)) || DEFAULT_HOME_FEED_ORDER[0];
+const initialHomeFeedActive = initialHomeFeedIds.includes(storedHomeFeedActive) ? storedHomeFeedActive : initialHomeFeedDefaultSource;
 function navigationSafeUrl(value) {
   try {
     const url = new URL(String(value || '').trim());
@@ -1855,7 +1860,7 @@ const state = {
   library: normalizeReaderLibrary(storedLibrary),
   readerBookId: null, readerUrl: '', readerAssetUrls: [], readerContent: '', readerHint: '', readerToc: [], readerDialog: '', readerChromeHidden: false, readerImmersive: false, readerMode: 'library', readerReadingMode: 'scroll', readerPage: 0, readerSelectedText: '', readerSelection: null, readerAnnotationDraft: null, readerSelectionInput: 'mouse', readerLayout: storedReaderLayout === 'list' ? 'list' : 'grid', annotationBookId: null,
   readerPreferences: { theme: ['paper', 'sepia', 'green', 'dark'].includes(storedReaderPreferences.theme) ? storedReaderPreferences.theme : 'paper', fontSize: Number.isFinite(Number(storedReaderPreferences.fontSize)) ? Math.min(26, Math.max(15, Number(storedReaderPreferences.fontSize))) : 18, fontFamily: ['system', 'serif', 'mono'].includes(storedReaderPreferences.fontFamily) ? storedReaderPreferences.fontFamily : 'system', lineHeight: Number.isFinite(Number(storedReaderPreferences.lineHeight)) ? Math.min(2.2, Math.max(1.35, Number(storedReaderPreferences.lineHeight))) : 1.8, paragraphSpacing: Number.isFinite(Number(storedReaderPreferences.paragraphSpacing)) ? Math.min(28, Math.max(6, Number(storedReaderPreferences.paragraphSpacing))) : 14, letterSpacing: Number.isFinite(Number(storedReaderPreferences.letterSpacing)) ? Math.min(2, Math.max(0, Number(storedReaderPreferences.letterSpacing))) : 0, pageAnimation: ['slide', 'none'].includes(storedReaderPreferences.pageAnimation) ? storedReaderPreferences.pageAnimation : 'slide', readingMode: storedReaderPreferences.readingMode === 'pages' ? 'pages' : 'scroll', fullscreenOnOpen: storedReaderPreferences.fullscreenOnOpen === true },
-  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', activityFiltersVisible: storedHomeFeedActivityFiltersVisible, categoryTagsVisible: storedHomeFeedCategoryTagsVisible && typeof storedHomeFeedCategoryTagsVisible === 'object' && !Array.isArray(storedHomeFeedCategoryTagsVisible) ? storedHomeFeedCategoryTagsVisible : {}, categoryFilters: {}, hasNew: false, loading: false, errors: {}, stale: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
+  homeFeed: { active: initialHomeFeedActive, order: initialHomeFeedOrder, visible: initialHomeFeedVisible, activityFilter: 'read', activityFiltersVisible: storedHomeFeedActivityFiltersVisible, categoryTagsVisible: storedHomeFeedCategoryTagsVisible && typeof storedHomeFeedCategoryTagsVisible === 'object' && !Array.isArray(storedHomeFeedCategoryTagsVisible) ? storedHomeFeedCategoryTagsVisible : {}, categoryFilters: {}, hasNew: false, loading: false, errors: {}, stale: {}, slow: {}, updatedAt: Number(storedHomeFeeds.updatedAt || 0), cacheVersion: storedHomeFeeds.cacheVersion || '', newItems: boundedHomeFeedIdMap(storedHomeFeeds.newItems, RSS_MAX_ITEMS_PER_SOURCE), newItemsPending: boundedHomeFeedIdMap(storedHomeFeeds.newItemsPending && typeof storedHomeFeeds.newItemsPending === 'object' ? storedHomeFeeds.newItemsPending : storedHomeFeeds.newItems), sources: storedHomeFeeds.sources && typeof storedHomeFeeds.sources === 'object' ? storedHomeFeeds.sources : {} },
   navigation: normalizeNavigation(storedNavigation), navigationLocation: storedNavigationLocation, navigationShowNames: storedNavigationShowNames, navigationDialog: null, navigationFolderDraft: null,
   ticketWalletOpen: initialTicketWalletOpen, ticketWalletView: 'tickets', ticketWalletCardLayout: storedTicketWalletCardLayout, ticketWalletTypeFilter: normalizeTicketWalletFilter(storedTicketWalletTypeFilter), ticketWalletSelectedId: '', ticketWalletDisplayOrder: Array.isArray(storedTicketWalletDisplayOrder) ? storedTicketWalletDisplayOrder.filter((id) => typeof id === 'string') : [], ticketWalletEditorOpen: false, ticketWalletEditorStage: 'choose', ticketWalletEditingId: '', ticketWalletDraft: null, ticketWalletMemoryDraft: null, ticketWalletRecognition: { status: 'idle', progress: 0, message: '' },
   ticketWallet: storedTicketWallet, ticketWalletMemories: storedTicketMemories,
@@ -1877,6 +1882,14 @@ const state = {
   githubSync: { active: false, mode: '', progress: 0, message: '', error: '' },
 };
 const homeFeedRequests = new Map();
+const homeFeedRequestPromises = new Map();
+const homeFeedForegroundRequests = new Set();
+const homeFeedBackgroundRequests = new Set();
+const homeFeedForegroundTimers = new Map();
+let homeFeedPersistenceTimer = null;
+let homeFeedPrefetchTimer = null;
+let homeFeedPrefetchPromise = null;
+let ithomeCategoryPrefetchPromise = null;
 const homeFeedExpanded = new Set();
 function petText(key, values = {}) {
   return Object.entries(values).reduce((text, [name, value]) => text.replaceAll('{' + name + '}', String(value)), t(key));
@@ -2014,13 +2027,44 @@ function setPetOutfit(id) {
   return true;
 }
 function homeFeedSourceRequesting(sourceId = state.homeFeed.active) {
-  return sourceId !== 'footprint' && homeFeedRequests.has(sourceId);
+  return sourceId !== 'footprint' && homeFeedForegroundRequests.has(sourceId);
 }
 function homeFeedHasRequests() { return homeFeedRequests.size > 0; }
+function clearHomeFeedForegroundTimer(sourceId) {
+  const timer = homeFeedForegroundTimers.get(sourceId);
+  if (timer) clearTimeout(timer);
+  homeFeedForegroundTimers.delete(sourceId);
+}
+function markHomeFeedForeground(sourceId) {
+  if (!sourceId || sourceId === 'footprint' || !homeFeedRequests.has(sourceId)) return;
+  homeFeedBackgroundRequests.delete(sourceId);
+  homeFeedForegroundRequests.add(sourceId);
+  state.homeFeed.slow[sourceId] = false;
+  clearHomeFeedForegroundTimer(sourceId);
+  const timer = setTimeout(() => {
+    homeFeedForegroundTimers.delete(sourceId);
+    if (!homeFeedRequests.has(sourceId) || !homeFeedForegroundRequests.has(sourceId)) return;
+    homeFeedForegroundRequests.delete(sourceId);
+    state.homeFeed.slow[sourceId] = true;
+    syncHomeFeedLoading();
+    if (state.section === 'home' && state.homeFeed.active === sourceId) render();
+  }, HOME_FEED_FOREGROUND_TIMEOUT_MS);
+  homeFeedForegroundTimers.set(sourceId, timer);
+  syncHomeFeedLoading();
+}
+function persistHomeFeedCache() {
+  saveStored(STORAGE.homeFeeds, { cacheVersion: HOME_FEED_CACHE_SCHEMA_VERSION, updatedAt: state.homeFeed.updatedAt, newItems: state.homeFeed.newItems, newItemsPending: state.homeFeed.newItemsPending, sources: state.homeFeed.sources });
+}
+function queueHomeFeedCachePersistence() {
+  clearTimeout(homeFeedPersistenceTimer);
+  homeFeedPersistenceTimer = setTimeout(() => {
+    homeFeedPersistenceTimer = null;
+    persistHomeFeedCache();
+  }, 450);
+}
 function syncHomeFeedLoading() {
-  // Keep the indicator visible for the complete lifetime of the active
-  // request. Hiding it after a grace period made a later tab tap look inert
-  // while the original request was still running.
+  // Stop the blocking indicator after the foreground budget. Requests can
+  // continue in the background while cached articles remain visible.
   state.homeFeed.loading = homeFeedSourceRequesting();
 }
 if (storedHomeFeedVisibilityMigration < HOME_FEED_VISIBILITY_MIGRATION) {
@@ -2331,7 +2375,7 @@ function revealHomeFeedNew(sourceId = state.homeFeed.active) {
   const pending = homeFeedPendingIds(sourceId);
   if (!pending.size) return false;
   state.homeFeed.newItemsPending[sourceId] = [];
-  saveStored(STORAGE.homeFeeds, { cacheVersion: state.homeFeed.cacheVersion, updatedAt: state.homeFeed.updatedAt, newItems: state.homeFeed.newItems, newItemsPending: state.homeFeed.newItemsPending, sources: state.homeFeed.sources });
+  persistHomeFeedCache();
   if (state.section !== 'home') return true;
   render();
   requestAnimationFrame(() => scrollAppTo(0, 'smooth'));
@@ -2349,33 +2393,15 @@ function selectHomeFeedSource(sourceId) {
   if (!homeTabIds().includes(sourceId)) return;
   state.homeFeed.active = sourceId;
   saveActiveHomeFeedPreference();
-  if (sourceId === 'footprint') {
-    syncHomeFeedLoading();
-    if (state.section === 'home') {
-      render();
-      requestAnimationFrame(() => focusActiveHomeFeedTab(true));
-    }
-    return undefined;
-  }
-  if (sourceId === 'ithome' && state.section === 'home') {
-    if (homeFeedRequests.has(sourceId)) { syncHomeFeedLoading(); render(); }
-    else loadHomeFeeds(true, sourceId);
+  if (state.section === 'home') {
+    if (homeFeedRequests.has(sourceId)) markHomeFeedForeground(sourceId);
+    render();
+    if (sourceId !== 'footprint') void loadHomeFeeds(false, sourceId, { foreground: true, retry: true });
     requestAnimationFrame(() => focusActiveHomeFeedTab(true));
-    return undefined;
+  } else {
+    renderTopNav();
+    if (sourceId !== 'footprint') void loadHomeFeeds(false, sourceId, { foreground: true, retry: true });
   }
-  // A request may already be running from the initial load or background
-  // polling. Reuse it, but render immediately so a tap always acknowledges
-  // the refresh instead of appearing to do nothing and then updating later.
-  if (homeFeedRequests.has(sourceId)) {
-    syncHomeFeedLoading();
-    if (state.section === 'home') {
-      render();
-      requestAnimationFrame(() => focusActiveHomeFeedTab(true));
-    } else renderTopNav();
-    return undefined;
-  }
-  loadHomeFeeds(sourceId !== 'ithome', sourceId);
-  if (state.section === 'home') requestAnimationFrame(() => focusActiveHomeFeedTab(true));
   return undefined;
 }
 function setHomeTabVisibility(tabId, visible) {
@@ -2396,7 +2422,7 @@ function setHomeTabVisibility(tabId, visible) {
   render();
   renderHomeSourceDialog();
   requestAnimationFrame(() => focusActiveHomeFeedTab(false));
-  if (visible && tabId !== 'footprint') loadHomeFeeds(true, tabId);
+  if (visible && tabId !== 'footprint') void loadHomeFeeds(false, tabId, { foreground: true, retry: true });
 }
 
 function focusActiveHomeFeedTab(smooth = false) {
@@ -2993,14 +3019,12 @@ function mergeITHomeCategoryItems(categoryItems = state.homeFeed.sources.ithome?
 function homeFeedSourceNeedsRefresh(source, now, force = false) {
   if (force) return true;
   if (source.id === 'ithome') {
-    const categories = ithomeCategoriesForView();
-    return categories.some((category) => {
-      const cache = state.homeFeed.sources.ithome?.categoryItems?.[category.id];
-      return !cache?.items?.length || now - Number(cache.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
-    });
+    const initialCategory = ithomeCategoriesForView().find((category) => category.id === 'latest') || ithomeCategoriesForView()[0];
+    const cache = state.homeFeed.sources.ithome?.categoryItems?.[initialCategory?.id];
+    return !cache?.items?.length || now - Number(cache.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
   }
   const cached = state.homeFeed.sources[source.id];
-  return !cached?.items?.length || state.homeFeed.cacheVersion !== APP_VERSION || now - Number(cached.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
+  return !cached?.items?.length || now - Number(cached.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
 }
 async function fetchITHomeCategory(category) {
   const url = 'https://m.ithome.com/api/news/newslistpageget?Tag=' + encodeURIComponent(category.tag) + '&page=1&hitCountAuthority=false';
@@ -3060,7 +3084,7 @@ async function fetchITHomeCategoryPage(category, source) {
     });
   }).filter(Boolean);
 }
-async function fetchITHomeCategories(categories) {
+async function fetchITHomeCategories(categories, onCategoryFetched = null, concurrency = ITHOME_CATEGORY_FETCH_CONCURRENCY) {
   const cached = state.homeFeed.sources.ithome || {};
   const categoryItems = { ...(cached.categoryItems || {}) };
   const results = new Array(categories.length);
@@ -3068,16 +3092,20 @@ async function fetchITHomeCategories(categories) {
   const fetchWorker = async () => {
     while (nextCategoryIndex < categories.length) {
       const index = nextCategoryIndex++;
-      try { results[index] = { status: 'fulfilled', value: await fetchITHomeCategory(categories[index]) }; }
+      try {
+        const value = await fetchITHomeCategory(categories[index]);
+        results[index] = { status: 'fulfilled', value };
+        categoryItems[value.categoryId] = { items: value.items, updatedAt: value.updatedAt, feedUrl: value.feedUrl };
+        if (onCategoryFetched) onCategoryFetched({ items: mergeITHomeCategoryItems(categoryItems), categoryItems: { ...categoryItems }, updatedAt: value.updatedAt, feedUrl: value.feedUrl });
+      }
       catch (reason) { results[index] = { status: 'rejected', reason }; }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(ITHOME_CATEGORY_FETCH_CONCURRENCY, categories.length) }, fetchWorker));
+  await Promise.all(Array.from({ length: Math.min(concurrency, categories.length) }, fetchWorker));
   let successfulCount = 0;
   results.forEach((result) => {
     if (result.status !== 'fulfilled') return;
     successfulCount += 1;
-    categoryItems[result.value.categoryId] = { items: result.value.items, updatedAt: result.value.updatedAt, feedUrl: result.value.feedUrl };
   });
   if (!successfulCount) throw Error('Feed unavailable');
   const items = mergeITHomeCategoryItems(categoryItems);
@@ -3128,16 +3156,119 @@ async function fetchFeedSource(source) {
     .slice(0, RSS_MAX_ITEMS_PER_SOURCE);
   return { items, updatedAt: Date.now(), feedUrl: successful.feedUrl };
 }
+function captureHomeFeedSourceSnapshot(sourceId) {
+  const cached = state.homeFeed.sources[sourceId] || {};
+  const categoryItems = cached.categoryItems || {};
+  const existingCategoryIds = new Set(Object.entries(categoryItems).filter(([, value]) => value?.items?.length).map(([id]) => id));
+  const previousIds = sourceId === 'ithome'
+    ? new Set(mergeITHomeCategoryItems(categoryItems).map((item) => item.id))
+    : new Set((cached.items || []).map((item) => item.id));
+  return { existingCategoryIds, previousIds };
+}
+function commitHomeFeedSourceResult(source, result, snapshot = captureHomeFeedSourceSnapshot(source.id)) {
+  const discoveredIds = snapshot.previousIds.size
+    ? result.items.filter((item) => !snapshot.previousIds.has(item.id) && (source.id !== 'ithome' || snapshot.existingCategoryIds.has(item.category))).map((item) => item.id)
+    : [];
+  const pendingBefore = homeFeedPendingIds(source.id);
+  const mergedItems = mergeFeedItems(source, result.items);
+  const availableIds = new Set(mergedItems.map((item) => item.id));
+  const pendingIds = [...new Set([...pendingBefore, ...discoveredIds])]
+    .filter((id) => availableIds.has(id))
+    .slice(-HOME_FEED_PENDING_LIMIT);
+  const currentNewIds = [...new Set([...pendingBefore, ...discoveredIds])]
+    .filter((id) => availableIds.has(id));
+  state.homeFeed.newItems[source.id] = currentNewIds;
+  state.homeFeed.newItemsPending[source.id] = pendingIds;
+  state.homeFeed.sources[source.id] = { ...result, items: mergedItems };
+  state.homeFeed.updatedAt = Date.now();
+  state.homeFeed.cacheVersion = HOME_FEED_CACHE_SCHEMA_VERSION;
+  delete state.homeFeed.errors[source.id];
+  if (source.id === 'ithome' && result.partialFailure) state.homeFeed.stale[source.id] = true;
+  else delete state.homeFeed.stale[source.id];
+  return discoveredIds.length > 0;
+}
+function updateHomeFeedProgress(source, result, requestToken = null) {
+  if (requestToken && homeFeedRequests.get(source.id) !== requestToken) return;
+  const isActive = state.section === 'home' && state.homeFeed.active === source.id;
+  const preservedPosition = isActive ? captureHomeFeedPosition() : null;
+  const cached = state.homeFeed.sources[source.id] || {};
+  state.homeFeed.sources[source.id] = { ...cached, ...result, items: mergeFeedItems(source, result.items) };
+  state.homeFeed.updatedAt = Date.now();
+  state.homeFeed.cacheVersion = HOME_FEED_CACHE_SCHEMA_VERSION;
+  delete state.homeFeed.slow[source.id];
+  if (requestToken) {
+    homeFeedForegroundRequests.delete(source.id);
+    clearHomeFeedForegroundTimer(source.id);
+  }
+  syncHomeFeedLoading();
+  queueHomeFeedCachePersistence();
+  if (isActive) {
+    render();
+    restoreHomeFeedPosition(preservedPosition);
+  } else if (state.section !== 'home') renderTopNav();
+}
+async function prefetchITHomeCategories() {
+  if (ithomeCategoryPrefetchPromise) return ithomeCategoryPrefetchPromise;
+  if (homeFeedRequests.has('ithome') || state.homeFeed.stale.ithome) return null;
+  const now = Date.now();
+  const categories = ithomeCategoriesForView().filter((category) => {
+    if (category.id === 'latest') return false;
+    const cached = state.homeFeed.sources.ithome?.categoryItems?.[category.id];
+    return !cached?.items?.length || now - Number(cached.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
+  });
+  if (!categories.length) return null;
+  const source = RSS_SOURCES.find((entry) => entry.id === 'ithome');
+  const snapshot = captureHomeFeedSourceSnapshot('ithome');
+  const requestToken = Symbol('ithome-prefetch');
+  homeFeedRequests.set('ithome', requestToken);
+  homeFeedBackgroundRequests.add('ithome');
+  let requestPromise;
+  requestPromise = (async () => {
+    try {
+      const result = await fetchITHomeCategories(categories, (partial) => updateHomeFeedProgress(source, partial, requestToken), 2);
+      const isActive = state.section === 'home' && state.homeFeed.active === 'ithome';
+      const preservedPosition = isActive ? captureHomeFeedPosition() : null;
+      const discoveredNewItems = commitHomeFeedSourceResult(source, result, snapshot);
+      state.homeFeed.hasNew = state.section === 'home' ? false : state.homeFeed.hasNew || discoveredNewItems;
+      persistHomeFeedCache();
+      syncHomeFeedLoading();
+      if (isActive) { render(); restoreHomeFeedPosition(preservedPosition); }
+    } catch {
+      state.homeFeed.stale.ithome = true;
+      persistHomeFeedCache();
+    }
+  })().finally(() => {
+    if (homeFeedRequests.get('ithome') === requestToken) homeFeedRequests.delete('ithome');
+    if (homeFeedRequestPromises.get('ithome') === requestPromise) homeFeedRequestPromises.delete('ithome');
+    homeFeedForegroundRequests.delete('ithome');
+    homeFeedBackgroundRequests.delete('ithome');
+    clearHomeFeedForegroundTimer('ithome');
+    delete state.homeFeed.slow.ithome;
+    ithomeCategoryPrefetchPromise = null;
+    syncHomeFeedLoading();
+  });
+  ithomeCategoryPrefetchPromise = requestPromise;
+  homeFeedRequestPromises.set('ithome', requestPromise);
+  return ithomeCategoryPrefetchPromise;
+}
 async function refreshHomeFeedSource(source, requestToken, force = false) {
+  const snapshot = captureHomeFeedSourceSnapshot(source.id);
   let result = null;
   let error = '';
   try {
     if (source.id === 'ithome') {
-      const categories = ithomeCategoriesForView().filter((category) => {
-        const cache = state.homeFeed.sources.ithome?.categoryItems?.[category.id];
-        return force || !cache?.items?.length || Date.now() - Number(cache.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
+      const allCategories = ithomeCategoriesForView();
+      const now = Date.now();
+      const staleCategories = allCategories.filter((category) => {
+        const cached = state.homeFeed.sources.ithome?.categoryItems?.[category.id];
+        return force || !cached?.items?.length || now - Number(cached.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
       });
-      result = await fetchITHomeCategories(categories);
+      const initialCategory = staleCategories.find((category) => category.id === 'latest') || staleCategories[0] || allCategories.find((category) => category.id === 'latest') || allCategories[0];
+      const initialCategories = force ? staleCategories : (initialCategory ? [initialCategory] : []);
+      const backgroundCategories = force ? [] : staleCategories.filter((category) => category.id !== initialCategory?.id);
+      if (!initialCategories.length) throw Error('Feed unavailable');
+      result = await fetchITHomeCategories(initialCategories, (partial) => updateHomeFeedProgress(source, partial, requestToken));
+      if (backgroundCategories.length) window.setTimeout(() => { void prefetchITHomeCategories(); }, 250);
     } else result = await fetchFeedSource(source);
   }
   catch (reason) { error = reason?.message || 'RSS unavailable'; }
@@ -3146,40 +3277,19 @@ async function refreshHomeFeedSource(source, requestToken, force = false) {
   const preservedPosition = isActive ? captureHomeFeedPosition() : null;
   let discoveredNewItems = false;
   if (result) {
-    const existingItems = state.homeFeed.sources[source.id]?.items || [];
-    const existingITHomeCategoryIds = new Set(Object.entries(state.homeFeed.sources.ithome?.categoryItems || {}).filter(([, cache]) => cache?.items?.length).map(([categoryId]) => categoryId));
-    const previousIds = source.id === 'ithome'
-      ? new Set(mergeITHomeCategoryItems(state.homeFeed.sources.ithome?.categoryItems || {}).map((item) => item.id))
-      : new Set(existingItems.map((item) => item.id));
-    const discoveredIds = previousIds.size ? result.items.filter((item) => !previousIds.has(item.id) && (source.id !== 'ithome' || existingITHomeCategoryIds.has(item.category))).map((item) => item.id) : [];
-    const pendingBefore = homeFeedPendingIds(source.id);
-    const mergedItems = mergeFeedItems(source, result.items);
-    const availableIds = new Set(mergedItems.map((item) => item.id));
-    const pendingIds = [...new Set([...pendingBefore, ...discoveredIds])]
-      .filter((id) => availableIds.has(id))
-      .slice(-HOME_FEED_PENDING_LIMIT);
-    // Keep one authoritative batch for both the count and the divider. This
-    // includes items discovered by an earlier refresh that the user has not
-    // opened yet, so the label cannot say 5 while only 2 are highlighted.
-    const currentNewIds = [...new Set([...pendingBefore, ...discoveredIds])]
-      .filter((id) => availableIds.has(id));
-    state.homeFeed.newItems[source.id] = currentNewIds;
-    state.homeFeed.newItemsPending[source.id] = pendingIds;
-    state.homeFeed.sources[source.id] = { ...result, items: mergedItems };
-    state.homeFeed.updatedAt = Date.now();
-    state.homeFeed.cacheVersion = APP_VERSION;
-    discoveredNewItems = discoveredIds.length > 0;
-    delete state.homeFeed.errors[source.id];
-    if (source.id === 'ithome' && result.partialFailure) state.homeFeed.stale[source.id] = true;
-    else delete state.homeFeed.stale[source.id];
+    discoveredNewItems = commitHomeFeedSourceResult(source, result, snapshot);
   } else if (state.homeFeed.sources[source.id]?.items?.length) {
     state.homeFeed.stale[source.id] = true;
   } else {
     state.homeFeed.errors[source.id] = error;
   }
   homeFeedRequests.delete(source.id);
+  homeFeedForegroundRequests.delete(source.id);
+  homeFeedBackgroundRequests.delete(source.id);
+  clearHomeFeedForegroundTimer(source.id);
+  delete state.homeFeed.slow[source.id];
   state.homeFeed.hasNew = state.section === 'home' ? false : state.homeFeed.hasNew || discoveredNewItems;
-  saveStored(STORAGE.homeFeeds, { cacheVersion: state.homeFeed.cacheVersion, updatedAt: state.homeFeed.updatedAt, newItems: state.homeFeed.newItems, newItemsPending: state.homeFeed.newItemsPending, sources: state.homeFeed.sources });
+  persistHomeFeedCache();
   syncHomeFeedLoading();
   if (isActive) {
     render();
@@ -3187,31 +3297,63 @@ async function refreshHomeFeedSource(source, requestToken, force = false) {
     requestAnimationFrame(() => focusActiveHomeFeedTab(false));
   } else if (state.section !== 'home') renderTopNav();
 }
-function loadHomeFeeds(force = false, sourceId = '') {
+function scheduleHomeFeedPrefetch() {
+  if (state.section !== 'home' || homeFeedPrefetchTimer || homeFeedPrefetchPromise) return;
+  homeFeedPrefetchTimer = setTimeout(() => {
+    homeFeedPrefetchTimer = null;
+    const activeAtStart = state.homeFeed.active;
+    homeFeedPrefetchPromise = (async () => {
+      const activeRequest = homeFeedRequestPromises.get(activeAtStart);
+      if (activeRequest) await activeRequest.catch(() => {});
+      if (state.section !== 'home' || state.homeFeed.active !== activeAtStart) return;
+      if (activeAtStart === 'ithome') void prefetchITHomeCategories();
+      const sources = homeFeedSources();
+      let next = 0;
+      const prefetchWorker = async () => {
+        while (next < sources.length && state.section === 'home' && state.homeFeed.active === activeAtStart) {
+          const source = sources[next++];
+          if (source.id === activeAtStart || state.homeFeed.errors[source.id] || state.homeFeed.stale[source.id]) continue;
+          if (source.id === 'ithome') {
+            if (homeFeedSourceNeedsRefresh(source, Date.now())) await loadHomeFeeds(false, source.id, { background: true });
+            void prefetchITHomeCategories();
+            continue;
+          }
+          if (homeFeedSourceNeedsRefresh(source, Date.now())) await loadHomeFeeds(false, source.id, { background: true });
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(HOME_FEED_PREFETCH_CONCURRENCY, sources.length) }, prefetchWorker));
+    })().finally(() => {
+      homeFeedPrefetchPromise = null;
+      if (state.section === 'home' && state.homeFeed.active !== activeAtStart) scheduleHomeFeedPrefetch();
+    });
+  }, HOME_FEED_PREFETCH_DELAY_MS);
+}
+function loadHomeFeeds(force = false, sourceId = '', options = {}) {
   const visibleSources = homeFeedSources();
-  // Refresh every visible source on the initial load and polling pass. Keep
-  // the active Tab first, then use a small worker pool so one slow source
-  // cannot block the rest or create an unbounded mobile request burst.
   const candidates = sourceId && sourceId !== 'footprint'
     ? visibleSources.filter((source) => source.id === sourceId)
-    : [...visibleSources].sort((left, right) => Number(right.id === state.homeFeed.active) - Number(left.id === state.homeFeed.active));
+    : force
+      ? [...visibleSources].sort((left, right) => Number(right.id === state.homeFeed.active) - Number(left.id === state.homeFeed.active))
+      : visibleSources.filter((source) => source.id === state.homeFeed.active);
+  const pendingPromises = candidates.map((source) => homeFeedRequestPromises.get(source.id)).filter(Boolean);
+  if (options.foreground) candidates.forEach((source) => { if (homeFeedRequests.has(source.id)) markHomeFeedForeground(source.id); });
   const now = Date.now();
   const sourcesToLoad = candidates.filter((source) => {
     if (homeFeedRequests.has(source.id)) return false;
-    // A render after a failed request must not immediately start the same
-    // request again. Explicit Tab taps and pull-to-refresh pass force=true
-    // and are the intentional retry boundary.
-    if (!force && (state.homeFeed.errors[source.id] || state.homeFeed.stale[source.id])) return false;
+    if (!force && (state.homeFeed.errors[source.id] || state.homeFeed.stale[source.id])) return options.retry === true;
     if (force) return true;
     return homeFeedSourceNeedsRefresh(source, now, false);
   });
-  if (!sourcesToLoad.length) { syncHomeFeedLoading(); return; }
+  if (!sourcesToLoad.length) { syncHomeFeedLoading(); return Promise.allSettled(pendingPromises); }
   const preservedPosition = captureHomeFeedPosition();
   sourcesToLoad.forEach((source) => {
     const requestToken = Symbol(source.id);
     homeFeedRequests.set(source.id, requestToken);
+    if (options.background) homeFeedBackgroundRequests.add(source.id);
+    else markHomeFeedForeground(source.id);
     delete state.homeFeed.errors[source.id];
     delete state.homeFeed.stale[source.id];
+    delete state.homeFeed.slow[source.id];
   });
   syncHomeFeedLoading();
   if (state.section === 'home') { render(); restoreHomeFeedPosition(preservedPosition); }
@@ -3220,11 +3362,18 @@ function loadHomeFeeds(force = false, sourceId = '') {
   const refreshWorker = async () => {
     while (nextSource < sourcesToLoad.length) {
       const source = sourcesToLoad[nextSource++];
-      await refreshHomeFeedSource(source, homeFeedRequests.get(source.id), force);
+      const requestToken = homeFeedRequests.get(source.id);
+      const promise = refreshHomeFeedSource(source, requestToken, force).finally(() => {
+        if (homeFeedRequestPromises.get(source.id) === promise) homeFeedRequestPromises.delete(source.id);
+        homeFeedBackgroundRequests.delete(source.id);
+      });
+      homeFeedRequestPromises.set(source.id, promise);
+      await promise;
     }
   };
   const workers = Math.min(HOME_FEED_CONCURRENCY, sourcesToLoad.length);
-  Array.from({ length: workers }, () => refreshWorker()).forEach((worker) => worker.catch(() => {}));
+  const workerPromises = Array.from({ length: workers }, () => refreshWorker());
+  return Promise.allSettled([...pendingPromises, ...workerPromises]);
 }
 function feedReactionActionsMarkup(id) {
   const reaction = state.homeFeedActivity[id]?.reaction || '';
@@ -4407,7 +4556,8 @@ function renderHome() {
     return separator + renderFeedItem(item, itemClasses);
   }).join('');
   const emptyActivityKey = state.homeFeed.activityFilter === 'like' ? 'feedFootprintEmptyLike' : state.homeFeed.activityFilter === 'dislike' ? 'feedFootprintEmptyDislike' : 'feedFootprintEmptyRead';
-  const feedBody = state.homeFeed.loading && !hasItems && !isFootprint ? '<div class="feed-loading"><span></span><span></span><span></span></div>' : hasItems ? '<div class="feed-list">' + feedList + '</div>' : '<p class="empty feed-empty">' + (isFootprint ? t(emptyActivityKey) : selectedCategory ? (state.language === 'en' ? 'No articles in this category' : '暂无此分类文章') : t('feedEmpty')) + '</p>';
+  const slowLoadingMessage = state.language === 'en' ? 'This feed is taking longer than expected. It will keep loading in the background.' : '信息源响应较慢，仍会在后台继续加载。';
+  const feedBody = state.homeFeed.loading && !hasItems && !isFootprint ? '<div class="feed-loading"><span></span><span></span><span></span></div>' : hasItems ? '<div class="feed-list">' + feedList + '</div>' : state.homeFeed.slow[state.homeFeed.active] && !isFootprint ? '<p class="empty feed-empty" role="status">' + escapeHtml(slowLoadingMessage) + '</p>' : '<p class="empty feed-empty">' + (isFootprint ? t(emptyActivityKey) : selectedCategory ? (state.language === 'en' ? 'No articles in this category' : '暂无此分类文章') : t('feedEmpty')) + '</p>';
   const refreshState = state.homeFeed.loading ? '<div class="feed-refresh-state" role="status" aria-label="' + escapeHtml(t('feedLoading')) + '"><span></span></div>' : '';
   const newContentAction = !state.homeFeed.loading && !homeFeedSourceRequesting() && newCount ? '<div class="feed-new-content-action-wrap"><button class="feed-new-content-action" type="button" data-feed-only-new>' + escapeHtml(homeFeedNewActionLabel(newCount)) + '</button></div>' : '';
   const loadMoreAction = hasMoreItems ? '<div class="feed-load-more-wrap"><button class="feed-load-more" type="button" data-feed-load-more>' + escapeHtml(t('feedLoadMore')) + '</button></div>' : '';
@@ -6951,9 +7101,9 @@ function renderTicketWallet() {
   const ticketWalletFilterRow = state.ticketWalletEditorOpen ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
   const ticketWalletPageBody = state.ticketWalletView === 'journeys' ? renderTicketWalletJourneys() : state.ticketWallet.length ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>' : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p><div class="ticket-wallet-empty-actions"><button class="ticket-wallet-empty-add" data-ticket-wallet-add aria-label="' + escapeHtml(t('ticketWalletAdd')) + '" title="' + escapeHtml(t('ticketWalletAdd')) + '">＋</button></div></div>';
   const ticketWalletViewSwitcher = ticketWalletJourneyTabsMarkup();
-  const ticketWalletTopAdd = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen ? '<button class="ticket-wallet-header-add" data-ticket-wallet-add aria-label="' + escapeHtml(t('ticketWalletAdd')) + '" title="' + escapeHtml(t('ticketWalletAdd')) + '"><span aria-hidden="true">＋</span></button>' : '';
+  const ticketWalletTopAdd = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen ? '<button type="button" class="ticket-wallet-header-add" data-ticket-wallet-add aria-label="' + escapeHtml(t('ticketWalletAdd')) + '" title="' + escapeHtml(t('ticketWalletAdd')) + '"><span class="ticket-wallet-header-add-icon" aria-hidden="true">＋</span><span class="ticket-wallet-header-add-label">' + escapeHtml(t('ticketWalletAddShort')) + '</span></button>' : '';
   const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
-  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletTopAdd + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
+  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletTopAdd + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
 }
 
 function isValidAccountEmail(value) {
@@ -14773,7 +14923,10 @@ function render() {
   if (pageSwipeTrackState || pageSwipeStage.classList.contains('is-active') || workspace.classList.contains('page-swipe-direct-transition')) clearPageSwipeTrack();
   syncHomeFeedLoading();
   applyLanguage();
-  if (state.section === 'home') loadHomeFeeds();
+  if (state.section === 'home') {
+    loadHomeFeeds();
+    scheduleHomeFeedPrefetch();
+  }
   const developerFullscreen = state.section === 'tools' && state.tool === 'dev';
   nav.hidden = state.section !== 'tools' || state.tool === 'track';
   const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation, track: () => window.OneBoxTrack.render() };
@@ -17306,8 +17459,8 @@ workspace.addEventListener('click', async (event) => {
   if (event.target.closest('[data-toggle-inverse]')) { state.calcInverse = !state.calcInverse; return render(); }
   if (event.target.closest('[data-toggle-calc-history]')) { state.calcHistoryOpen = !state.calcHistoryOpen; saveCalculator(); return render(); }
   if (event.target.closest('[data-toggle-angle]')) { state.calcAngle = state.calcAngle === 'deg' ? 'rad' : 'deg'; return render(); }
-  const history = event.target.closest('[data-history-expression]');
-  if (history) { state.calcExpr = history.dataset.historyExpression || ''; state.calcJustEvaluated = false; saveCalculator(); return render(); }
+  const historyExpressionButton = event.target.closest('[data-history-expression]');
+  if (historyExpressionButton) { state.calcExpr = historyExpressionButton.dataset.historyExpression || ''; state.calcJustEvaluated = false; saveCalculator(); return render(); }
   const deleteCalcHistory = event.target.closest('[data-delete-calc-history]');
   if (deleteCalcHistory) { state.calcHistory = state.calcHistory.filter((item) => String(item.id || item.at || item.expression) !== deleteCalcHistory.dataset.deleteCalcHistory); saveCalculator(); return render(); }
   if (event.target.closest('[data-clear-calc-history]')) { state.calcHistory = []; saveCalculator(); return render(); }
@@ -18286,7 +18439,10 @@ let homeFeedPollTimer = null;
 function scheduleHomeFeedPolling() {
   if (homeFeedPollTimer) return;
   homeFeedPollTimer = setInterval(() => {
-    if (!document.hidden) loadHomeFeeds(true);
+    if (!document.hidden && state.section === 'home') {
+      void loadHomeFeeds(false);
+      scheduleHomeFeedPrefetch();
+    }
   }, RSS_REFRESH_INTERVAL);
 }
 function bootApp() {
@@ -18303,7 +18459,7 @@ function bootApp() {
   mountMascot();
   configureReaderCloudSync();
   setInterval(checkNotifications, 30000);
-  applyLanguage(); renderNav(); render(); if (state.ticketWalletOpen) scheduleTicketWalletFilterFocus(false); checkNotifications(); scheduleHomeFeedPolling(); loadHomeFeeds(); void hydrateTicketWalletImages();
+  applyLanguage(); renderNav(); render(); if (state.ticketWalletOpen) scheduleTicketWalletFilterFocus(false); checkNotifications(); scheduleHomeFeedPolling(); void hydrateTicketWalletImages();
   void hydrateGithubUser();
   setupServiceWorker();
   if (githubCallback?.token) toast(state.language === 'en' ? 'GitHub connected' : 'GitHub 已连接');

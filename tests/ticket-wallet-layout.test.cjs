@@ -63,7 +63,8 @@ test('ticket wallet app, document, styles and offline shell wire up the layout m
   assert.match(app, /TicketWalletLayout\.pageAttribute\(ticketWalletCardLayout\)/);
   assert.match(app, /TicketWalletLayout\.toggle\(state, localStorage, STORAGE\.ticketWalletCardLayout\)/);
   assert.match(app, /TicketWalletLayout\.reorderOffsets\(drag\.startIndex, drag\.currentIndex, drag\.centers, drag\.deltaY, settling\)/);
-  assert.match(app, /ticketWalletTopAdd \+ ticketWalletViewSwitcher \+ ticketWalletLayoutToggle/);
+  assert.match(app, /ticketWalletViewSwitcher \+ ticketWalletTopAdd \+ ticketWalletLayoutToggle/);
+  assert.match(app, /ticketWalletAddShort/);
 
   const helperTag = html.indexOf('ticket-wallet-layout.js');
   const appTag = html.indexOf('app.js?v=');

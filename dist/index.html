@@ -62,7 +62,7 @@
   <link rel="stylesheet" href="dev-editor-controls.css?v=2.18.904">
   <link rel="stylesheet" href="navigation-icon-refinement.css?v=2.18.3">
   <link rel="stylesheet" href="track-module.css?v=1.0.20">
-  <link rel="stylesheet" href="page-surface-flat.css?v=1.0.276">
+  <link rel="stylesheet" href="page-surface-flat.css?v=1.0.277">
   <link rel="stylesheet" href="navigation-rail-fix.css?v=1.0.1">
   <link rel="stylesheet" href="timestamp-workbench-clean.css?v=1.0.6">
   <link rel="stylesheet" href="dev-mode-picker.css?v=1.0.1">
@@ -99,14 +99,6 @@
         <div id="appBootSplash" class="app-boot-splash" role="status" aria-live="polite">
           <span class="app-boot-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m16 3 12 6.5v13L16 29 4 22.5v-13L16 3Z"/><path d="m4.5 9.7 11.5 6.4 11.5-6.4M16 16.1V28"/></svg></span>
           <strong>OneBox</strong>
-          <div class="app-boot-home" aria-hidden="true">
-            <div class="app-boot-home-tabs"><i class="is-active"></i><i></i><i></i><i></i><i></i></div>
-            <div class="app-boot-home-list">
-              <article class="app-boot-home-item"><div class="app-boot-home-copy"><i></i><i></i><i></i><span><i></i><i></i></span></div><i class="app-boot-home-image"></i></article>
-              <article class="app-boot-home-item"><div class="app-boot-home-copy"><i></i><i></i><i></i><span><i></i><i></i></span></div><i class="app-boot-home-image"></i></article>
-              <article class="app-boot-home-item"><div class="app-boot-home-copy"><i></i><i></i><i></i><span><i></i><i></i></span></div><i class="app-boot-home-image"></i></article>
-            </div>
-          </div>
           <span class="app-boot-progress" aria-hidden="true"><i></i></span>
           <span class="app-boot-status" data-boot-status>正在打开页面…</span>
           <button class="app-boot-retry" data-boot-retry type="button" hidden>重新加载</button>
@@ -117,8 +109,6 @@
       (() => {
         const splash = document.getElementById('appBootSplash');
         if (!splash) return;
-        const initialRoute = location.hash.slice(1);
-        if (!initialRoute || initialRoute === 'home') splash.classList.add('is-home-placeholder');
         window.setTimeout(() => {
           if (!splash.isConnected) return;
           splash.classList.add('is-stalled');
@@ -152,7 +142,7 @@
   <script src="reader-enhancements.js?v=2.18.825" defer></script>
   <script>window.__oneboxTrackRequested = location.hash === "#track";</script>
   <script src="track-module.js?v=1.0.23" defer></script>
-  <script src="app.js?v=2.18.1243" defer></script>
+  <script src="app.js?v=2.18.1245" defer></script>
   
   <script src="dev-pane-inline-actions.js?v=2.18.905" defer></script>
   <script src="converter-mobile-fix.js?v=2.18.810" defer></script>
