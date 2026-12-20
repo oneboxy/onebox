@@ -1519,9 +1519,6 @@ body.dev-tools-fullscreen #workspace[data-tool="dev"] {
 #workspace[data-tool="mine"] .mine-agreement-page .agreement-updated { margin-inline: 10px; }
 
 /* Mine / Journey combines ticket routes and saved GPS tracks in one view. */
-#workspace[data-tool="mine"] .ticket-wallet-source-filters { display: flex; width: fit-content; max-width: 100%; gap: 4px; margin: 2px 0 12px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
-#workspace[data-tool="mine"] .ticket-wallet-source-filters button { min-height: 30px; padding: 5px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
-#workspace[data-tool="mine"] .ticket-wallet-source-filters button.active { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent); }
 #workspace[data-tool="mine"] .ticket-wallet-journey-list { margin-top: 16px; }
 #workspace[data-tool="mine"] .ticket-wallet-journey-entry { min-width: 0; }
 #workspace[data-tool="mine"] .ticket-wallet-journey-entry-main { display: grid; width: 100%; min-width: 0; gap: 5px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
@@ -1539,10 +1536,6 @@ body.dev-tools-fullscreen #workspace[data-tool="dev"] {
 #workspace[data-tool="mine"] .track-journey-recorder { margin-top: 16px; padding: 12px 0 0; border-top: 1px solid var(--line); }
 #workspace[data-tool="mine"] .track-journey-recorder .track-stats { padding: 0; }
 #workspace[data-tool="mine"] .track-journey-recorder .track-record-controls { padding: 10px 0 0; }
-@media (max-width: 760px) {
-  #workspace[data-tool="mine"] .ticket-wallet-source-filters { width: 100%; }
-  #workspace[data-tool="mine"] .ticket-wallet-source-filters button { flex: 1 1 0; }
-}
 @media (max-width: 760px) {
   #workspace[data-tool="mine"] .ticket-wallet-page,
   #workspace[data-tool="mine"] .track-module { padding-bottom: 20px !important; }

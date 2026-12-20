@@ -71,8 +71,10 @@ test('ticket wallet app, document, styles and offline shell wire up the layout m
   assert.match(app, /homeSourceAddFloatingButton\.hidden = !inHome && !inTicketList/);
   assert.match(app, /\['tickets', t\('ticketWalletTickets'\)[\s\S]*\['journeys', t\('ticketWalletJourneys'\)/);
   assert.doesNotMatch(app, /\['track', t\('journeyTrack'\)/);
-  assert.match(app, /data-ticket-wallet-journey-source="' \+ id/);
+  assert.doesNotMatch(app, /ticketWalletJourneySourceFilter|data-ticket-wallet-journey-source|ticket-wallet-source-filters/);
   assert.match(app, /data-ticket-wallet-journey-list/);
+  assert.match(app, /function renderTicketWalletJourneys\(\)[\s\S]*ticketWalletMapJourneys\(state\.ticketWallet\)[\s\S]*ticketWalletMapPlaceEntries\(state\.ticketWallet\)/);
+  assert.match(app, /function renderTicketWalletJourneyEntries\(\)[\s\S]*ticketWalletJourneys\(state\.ticketWallet\)[\s\S]*ticketWalletJourneyTrackRecords\.forEach/);
   assert.match(app, /renderJourneyControls\?\.\(\)/);
   assert.match(app, /ticketWalletJourneyTrackFocusId/);
   assert.match(app, /ticketWalletJourneyTrackRecords = await window\.OneBoxTrack\?\.listRecords/);
@@ -92,7 +94,7 @@ test('ticket wallet app, document, styles and offline shell wire up the layout m
   assert.match(css, /ticket-wallet-page\[data-ticket-wallet-layout="tile"\].*?ticket-wallet-stack/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /--ticket-reorder-offset/);
-  assert.match(flatCss, /ticket-wallet-source-filters/);
+  assert.doesNotMatch(flatCss, /ticket-wallet-source-filters/);
   assert.match(app, /ticket-wallet-journey-track-entry/);
   assert.match(css, /ticket-wallet-reorder-dragging,[\s\S]*?z-index:1000!important/);
   assert.match(serviceWorker, /ticket-wallet-layout\.js\?v=/);

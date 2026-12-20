@@ -6228,7 +6228,7 @@ const TICKET_WALLET_LEAFLET_ASSETS = Object.freeze([
 ]);
 const TICKET_WALLET_CITY_COORDINATES = Object.freeze({ 北京: [39.9042, 116.4074], 上海: [31.2304, 121.4737], 苏州: [31.2989, 120.5853], 南京: [32.0603, 118.7969], 杭州: [30.2741, 120.1551], 广州: [23.1291, 113.2644], 深圳: [22.5431, 114.0579], 西安: [34.3416, 108.9398], 成都: [30.5728, 104.0668], 武汉: [30.5928, 114.3055], 青岛: [36.0671, 120.3826], 厦门: [24.4798, 118.0894], 天津: [39.3434, 117.3616], 重庆: [29.5630, 106.5516], 郑州: [34.7466, 113.6254], 济南: [36.6512, 117.1201], 合肥: [31.8206, 117.2272], 福州: [26.0745, 119.2965], 昆明: [25.0389, 102.7183], 长沙: [28.2282, 112.9388], 南昌: [28.6820, 115.8579], 沈阳: [41.8057, 123.4315], 大连: [38.9140, 121.6147], 哈尔滨: [45.8038, 126.5349], 石家庄: [38.0428, 114.5149], 太原: [37.8706, 112.5489], 兰州: [36.0611, 103.8343], 乌鲁木齐: [43.8256, 87.6168], 贵阳: [26.6470, 106.6302], 桂林: [25.2742, 110.2900], 宁波: [29.8683, 121.5440], 无锡: [31.4912, 120.3119], 常州: [31.8107, 119.9737], 嘉兴: [30.7461, 120.7555], 温州: [27.9949, 120.6994], 金华: [29.0895, 119.6495], 徐州: [34.2044, 117.2858], 洛阳: [34.6197, 112.4540], 珠海: [22.2710, 113.5767], 惠州: [23.1115, 114.4152], 海口: [20.0442, 110.1999], 三亚: [18.2528, 109.5119], 拉萨: [29.6500, 91.1000], 呼和浩特: [40.8426, 111.7492], 银川: [38.4872, 106.2309], 西宁: [36.6171, 101.7782] });
 let ticketWalletLeafletPromise = null; let ticketWalletLeafletMap = null; let ticketWalletLeafletMapElement = null; let ticketWalletLeafletPendingElement = null; let ticketWalletLeafletRenderToken = 0; let ticketWalletGeocodeNextAt = 0; let ticketWalletMapViewportContext = null; let ticketWalletMapFocusId = ''; let ticketWalletMapTypeFilter = '';
-let ticketWalletJourneySourceFilter = 'all'; let ticketWalletJourneyTrackRecords = []; let ticketWalletJourneyTracksLoaded = false; let ticketWalletJourneyTrackFocusId = '';
+let ticketWalletJourneyTrackRecords = []; let ticketWalletJourneyTracksLoaded = false; let ticketWalletJourneyTrackFocusId = '';
 function ticketWalletReadMapMode() {
   try { return localStorage.getItem('onebox.ticket-wallet-map-mode') === 'simplified' ? 'simplified' : 'standard'; } catch { return 'standard'; }
 }
@@ -6916,7 +6916,7 @@ async function hydrateTicketWalletMap() {
   const journeyList = $('[data-ticket-wallet-journey-list]');
   if (journeyList && element.isConnected) journeyList.innerHTML = renderTicketWalletJourneyEntries();
   const countNode = element.closest('.ticket-wallet-route-map')?.querySelector('.ticket-wallet-map-count');
-  if (countNode) countNode.textContent = ticketWalletJourneyMapCountLabel(ticketWalletJourneySourceFilter === 'tracks' ? [] : ticketWalletMapJourneys(state.ticketWallet), ticketWalletJourneySourceFilter === 'tracks' ? [] : ticketWalletMapPlaceEntries(state.ticketWallet), ticketWalletJourneyTrackRecords);
+  if (countNode) countNode.textContent = ticketWalletJourneyMapCountLabel(ticketWalletMapJourneys(state.ticketWallet), ticketWalletMapPlaceEntries(state.ticketWallet), ticketWalletJourneyTrackRecords);
   if (ticketWalletLeafletPendingElement === element) return;
   if (ticketWalletLeafletMap && ticketWalletLeafletMapElement !== element) {
     try { ticketWalletLeafletMap.remove(); } catch {}
@@ -6926,9 +6926,9 @@ async function hydrateTicketWalletMap() {
 
   const token = ++ticketWalletLeafletRenderToken;
   ticketWalletLeafletPendingElement = element;
-  const journeys = ticketWalletJourneySourceFilter === 'tracks' ? [] : ticketWalletMapJourneys(state.ticketWallet);
-  const placeEntries = ticketWalletJourneySourceFilter === 'tracks' ? [] : ticketWalletMapPlaceEntries(state.ticketWallet);
-  const journeyTracks = ticketWalletJourneySourceFilter === 'tickets' ? [] : ticketWalletJourneyTrackRecords.filter((track) => Array.isArray(track.points) && track.points.length > 0);
+  const journeys = ticketWalletMapJourneys(state.ticketWallet);
+  const placeEntries = ticketWalletMapPlaceEntries(state.ticketWallet);
+  const journeyTracks = ticketWalletJourneyTrackRecords.filter((track) => Array.isArray(track.points) && track.points.length > 0);
   element.classList.toggle('is-empty', !journeys.length && !placeEntries.length && !journeyTracks.length);
   const geocoded = [];
   const geocodedPlaces = [];
@@ -7118,26 +7118,27 @@ async function hydrateTicketWalletMap() {
   }
 }
 function ticketWalletJourneyMapMarkup(journeys, places = []) {
-  const note = ticketWalletJourneySourceFilter === 'tracks'
-    ? (state.language === 'en' ? 'Saved GPS tracks appear as routes. Select a route below to focus it on the map.' : '已保存的 GPS 轨迹会显示为路线。点击下方记录可定位到地图。')
-    : journeys.length && places.length
+  const hasSavedTracks = ticketWalletJourneyTrackRecords.some((track) => Array.isArray(track.points) && track.points.length > 0);
+  const note = journeys.length && places.length
     ? (state.language === 'en' ? 'Routes use ticket cities; entertainment and dining markers use the venue information on each ticket. Tap a line or marker to open its ticket.' : '路线按票据中的城市定位，娱乐和餐饮地点读取票面地点信息。点击路线或地点标记可打开对应票据。')
     : journeys.length
       ? (state.language === 'en' ? 'Routes use the ticket cities. Tap a marker or line to open its ticket; use the controls to zoom.' : '路线根据票据中的城市定位。点击地图上的点或路线可打开对应票据，也可使用控件缩放。')
       : places.length
         ? (state.language === 'en' ? 'Venue markers use the place information on each ticket. Tap a marker to open its ticket.' : '地点标记根据票据中的地点或门店信息定位。点击标记可打开对应票据。')
-    : (state.language === 'en' ? 'Add a ticket route or record a track to see it here.' : '添加出行票据或录制轨迹后，路线会显示在这里。');
+        : hasSavedTracks
+          ? (state.language === 'en' ? 'Saved GPS tracks are shown with ticket routes. Select a record below to focus it on the map.' : '已保存的 GPS 轨迹与票据路线合并显示。点击下方记录可定位到地图。')
+          : (state.language === 'en' ? 'Add a ticket route or record a track to see it here.' : '添加出行票据或录制轨迹后，路线会显示在这里。');
   const countLabel = ticketWalletJourneyMapCountLabel(journeys, places, ticketWalletJourneyTrackRecords);
   const hasMapItems = journeys.length || places.length;
-  return '<section class="ticket-wallet-route-map"><div class="ticket-wallet-source-filters" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Journey source' : '旅程记录筛选') + '">' + [['all', state.language === 'en' ? 'All' : '全部'], ['tickets', state.language === 'en' ? 'Tickets' : '票据'], ['tracks', state.language === 'en' ? 'Tracks' : '轨迹']].map(([id, label]) => '<button type="button" data-ticket-wallet-journey-source="' + id + '" class="' + (ticketWalletJourneySourceFilter === id ? 'active' : '') + '" aria-pressed="' + (ticketWalletJourneySourceFilter === id ? 'true' : 'false') + '">' + escapeHtml(label) + '</button>').join('') + '</div><div class="ticket-wallet-map-toolbar">' + (ticketWalletJourneySourceFilter === 'tracks' ? '' : ticketWalletMapLegendMarkup()) + '<span class="ticket-wallet-map-count" aria-live="polite">' + escapeHtml(countLabel) + '</span></div><div class="ticket-wallet-route-map-canvas"><div class="ticket-wallet-real-map' + (hasMapItems || ticketWalletJourneyTrackRecords.length ? '' : ' is-empty') + '" data-ticket-wallet-real-map role="region" aria-label="' + escapeHtml(state.language === 'en' ? 'Ticket and track routes' : '票据与轨迹地图') + '"><div class="ticket-wallet-map-loading">' + escapeHtml(state.language === 'en' ? 'Loading map…' : '正在加载地图…') + '</div></div></div><div class="ticket-wallet-route-map-note">' + escapeHtml(note) + '</div></section>';
+  return '<section class="ticket-wallet-route-map"><div class="ticket-wallet-map-toolbar">' + ticketWalletMapLegendMarkup() + '<span class="ticket-wallet-map-count" aria-live="polite">' + escapeHtml(countLabel) + '</span></div><div class="ticket-wallet-route-map-canvas"><div class="ticket-wallet-real-map' + (hasMapItems || ticketWalletJourneyTrackRecords.length ? '' : ' is-empty') + '" data-ticket-wallet-real-map role="region" aria-label="' + escapeHtml(state.language === 'en' ? 'Ticket and track routes' : '票据与轨迹地图') + '"><div class="ticket-wallet-map-loading">' + escapeHtml(state.language === 'en' ? 'Loading map…' : '正在加载地图…') + '</div></div></div><div class="ticket-wallet-route-map-note">' + escapeHtml(note) + '</div></section>';
 }
 function ticketWalletJourneyMapCountLabel(journeys, places, tracks) {
-  const trackCount = ticketWalletJourneySourceFilter === 'tickets' ? 0 : tracks.filter((track) => Array.isArray(track.points) && track.points.length > 0).length;
+  const trackCount = tracks.filter((track) => Array.isArray(track.points) && track.points.length > 0).length;
   return [journeys.length ? journeys.length + (state.language === 'en' ? (journeys.length === 1 ? ' route' : ' routes') : ' 条路线') : '', places.length ? places.length + (state.language === 'en' ? (places.length === 1 ? ' place' : ' places') : ' 个票面地点') : '', trackCount ? trackCount + (state.language === 'en' ? (trackCount === 1 ? ' track' : ' tracks') : ' 条轨迹') : ''].filter(Boolean).join(' · ') || (state.language === 'en' ? 'No map items' : '暂无地图内容');
 }
 function renderTicketWalletJourneys() {
-  const journeys = ticketWalletJourneySourceFilter === 'tracks' ? [] : ticketWalletMapJourneys(state.ticketWallet);
-  const places = ticketWalletJourneySourceFilter === 'tracks' ? [] : ticketWalletMapPlaceEntries(state.ticketWallet);
+  const journeys = ticketWalletMapJourneys(state.ticketWallet);
+  const places = ticketWalletMapPlaceEntries(state.ticketWallet);
   return ticketWalletJourneyMapMarkup(journeys, places) + (window.OneBoxTrack?.renderJourneyControls?.() || '') + '<section class="ticket-wallet-journey-list" data-ticket-wallet-journey-list>' + renderTicketWalletJourneyEntries() + '</section>';
 }
 function ticketWalletJourneyTimestamp(value) {
@@ -7145,14 +7146,12 @@ function ticketWalletJourneyTimestamp(value) {
   return Number.isFinite(timestamp) ? timestamp : 0;
 }
 function renderTicketWalletJourneyEntries() {
-  const includeTickets = ticketWalletJourneySourceFilter !== 'tracks';
-  const includeTracks = ticketWalletJourneySourceFilter !== 'tickets';
   const entries = [];
-  if (includeTickets) ticketWalletJourneys(state.ticketWallet).forEach((group) => {
+  ticketWalletJourneys(state.ticketWallet).forEach((group) => {
     const first = group.records.find((record) => (TICKET_WALLET_TRAVEL_TYPES.includes(record.type) && record.from && record.to) || ticketWalletMapPlaceEntry(record)) || group.records[0];
     entries.push({ type: 'ticket', timestamp: ticketWalletJourneyTimestamp(group.start), group, first });
   });
-  if (includeTracks) ticketWalletJourneyTrackRecords.forEach((track) => entries.push({ type: 'track', timestamp: ticketWalletJourneyTimestamp(track.start || track.saved), track }));
+  ticketWalletJourneyTrackRecords.forEach((track) => entries.push({ type: 'track', timestamp: ticketWalletJourneyTimestamp(track.start || track.saved), track }));
   entries.sort((a, b) => b.timestamp - a.timestamp);
   if (!entries.length) return '<div class="ticket-wallet-journey-empty">' + escapeHtml(!ticketWalletJourneyTracksLoaded ? (state.language === 'en' ? 'Loading journey records…' : '正在读取旅程记录…') : (state.language === 'en' ? 'No journey records yet.' : '还没有旅程记录。')) + '</div>';
   return entries.map((entry) => {
@@ -17095,12 +17094,6 @@ workspace.addEventListener('click', async (event) => {
     history.replaceState(null, '', '#journey'); renderNav(); renderTopNav(); render();
     if (state.ticketWalletOpen && nextView === 'tickets') { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
     return;
-  }
-  const journeySource = event.target.closest('[data-ticket-wallet-journey-source]');
-  if (journeySource && state.section === 'mine' && state.ticketWalletView === 'journeys') {
-    ticketWalletJourneySourceFilter = ['all', 'tickets', 'tracks'].includes(journeySource.dataset.ticketWalletJourneySource) ? journeySource.dataset.ticketWalletJourneySource : 'all';
-    ticketWalletMapFocusId = ''; ticketWalletJourneyTrackFocusId = '';
-    return render();
   }
   const journeyTicketFocus = event.target.closest('[data-ticket-wallet-journey-focus]');
   if (journeyTicketFocus && state.ticketWalletView === 'journeys') {
