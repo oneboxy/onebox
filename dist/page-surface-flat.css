@@ -4707,9 +4707,19 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 }
 
 /* Journey views use a plain tab rail; the add action stays separate. */
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-head-actions {
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-head-actions,
+#workspace[data-tool="mine"] .journey-track-subpage .ticket-wallet-head-actions {
   justify-content: flex-end;
   gap: 10px;
+}
+#workspace[data-tool="mine"] .journey-track-subpage .journey-track-page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "breadcrumb actions";
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 8px 10px;
 }
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher,
 #workspace[data-tool="mine"] .journey-track-subpage .journey-tabs {
@@ -4728,7 +4738,6 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   background: transparent !important;
   box-shadow: none !important;
 }
-#workspace[data-tool="mine"] .journey-track-subpage .journey-tabs { margin: 8px 10px 0; }
 #workspace[data-tool="mine"] .ticket-wallet-view-switcher button,
 #workspace[data-tool="mine"] .ticket-wallet-view-switcher button:hover,
 #workspace[data-tool="mine"] .ticket-wallet-view-switcher button.active {
@@ -4816,7 +4825,8 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   color: var(--ink) !important;
 }
 @media (max-width: 600px) {
-  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-head-actions { gap: 7px; }
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-head-actions,
+  #workspace[data-tool="mine"] .journey-track-subpage .ticket-wallet-head-actions { gap: 7px; }
   #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher,
   #workspace[data-tool="mine"] .journey-track-subpage .journey-tabs { gap: 8px; }
   #workspace[data-tool="mine"] .ticket-wallet-view-switcher button { gap: 3px; padding-inline: 2px; }

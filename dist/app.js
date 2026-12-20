@@ -545,6 +545,7 @@ homeSourceAddFloatingButton.addEventListener('click', (event) => {
     suppressHomeSourceFloatingClick = false;
     return;
   }
+  if (isTicketWalletListPage()) return openTicketWalletEditor();
   openHomeSourceDialog();
 });
 homeSourceRefreshFloatingButton.addEventListener('click', () => {
@@ -4419,19 +4420,31 @@ function closeHomeSourceDialog() {
   if (dialog) dialog.hidden = true;
   state.homeSourceDialogOpen = false;
 }
+function isTicketWalletListPage() {
+  return state.section === 'mine'
+    && state.minePage === 'journey'
+    && state.ticketWalletOpen
+    && state.ticketWalletView === 'tickets'
+    && !state.ticketWalletSelectedId
+    && !state.ticketWalletEditorOpen
+    && !state.ticketWalletMemoryDraft;
+}
 function renderHomeSourceNav() {
-  homeSourceNav.hidden = state.section !== 'home';
-  homeSourceAddFloatingButton.hidden = state.section !== 'home';
-  homeSourceRefreshFloatingButton.hidden = state.section !== 'home';
+  const inHome = state.section === 'home';
+  const inTicketList = isTicketWalletListPage();
+  homeSourceNav.hidden = !inHome;
+  homeSourceAddFloatingButton.hidden = !inHome && !inTicketList;
+  homeSourceRefreshFloatingButton.hidden = !inHome;
   syncHomeSourceTopFloatingButton();
-  homeSourceAddFloatingButton.setAttribute('aria-label', t('homeSourceManage'));
-  homeSourceAddFloatingButton.title = (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
+  const addLabel = inTicketList ? t('ticketWalletAddTicket') : t('homeSourceManage');
+  homeSourceAddFloatingButton.setAttribute('aria-label', addLabel);
+  homeSourceAddFloatingButton.title = inTicketList ? addLabel : (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
   homeSourceRefreshFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
   homeSourceRefreshFloatingButton.title = (state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
   homeSourceTopFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Back to top' : '返回顶部');
   homeSourceTopFloatingButton.title = (state.language === 'en' ? 'Back to top' : '返回顶部');
   if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
-  const nextMarkup = state.section !== 'home' ? '' : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div></div>';
+  const nextMarkup = !inHome ? '' : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div></div>';
   // Feed responses trigger renders while source tabs themselves remain
   // unchanged. Replacing this rail every time hides the overflow arrow then
   // shows it again on the next frame, which looks like a flashing tab icon.
@@ -7093,17 +7106,16 @@ function ticketWalletJourneyTabsMarkup() {
   return '<div class="ticket-wallet-tabs ticket-wallet-view-switcher journey-tabs" role="tablist" aria-label="' + escapeHtml(t('journey')) + '">' + tabs.map(([id, label, icon]) => '<button type="button" class="' + (state.ticketWalletView === id ? 'active' : '') + '" data-ticket-wallet-view="' + id + '" role="tab" aria-selected="' + (state.ticketWalletView === id ? 'true' : 'false') + '"><span class="ticket-wallet-view-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + icon + '</svg></span><span>' + escapeHtml(label) + '</span></button>').join('') + '</div>';
 }
 function renderJourneyTrack() {
-  return '<section class="mine-settings-page mine-subpage journey-track-subpage"><div class="settings-page-card journey-track-head-card"><header class="settings-page-head"><button type="button" class="settings-page-back" data-mine-page-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1>' + escapeHtml(t('journey')) + '</h1></header>' + ticketWalletJourneyTabsMarkup() + '</div><div class="journey-track-content">' + window.OneBoxTrack.render() + '</div></section>';
+  return '<section class="mine-settings-page mine-subpage journey-track-subpage"><div class="settings-page-card journey-track-head-card"><header class="settings-page-head ticket-wallet-page-head journey-track-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button type="button" class="ticket-wallet-back settings-page-back" data-mine-page-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav><div class="ticket-wallet-head-actions">' + ticketWalletJourneyTabsMarkup() + '</div></header></div><div class="journey-track-content">' + window.OneBoxTrack.render() + '</div></section>';
 }
 function renderTicketWallet() {
   const journeys = ticketWalletJourneys(); const orderedTickets = ticketWalletDisplayRecords(state.ticketWallet); const visibleTickets = ticketWalletFilteredRecords(orderedTickets);
   const ticketWalletCardLayout = TicketWalletLayout.normalize(state.ticketWalletCardLayout);
   const ticketWalletFilterRow = state.ticketWalletEditorOpen ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
-  const ticketWalletPageBody = state.ticketWalletView === 'journeys' ? renderTicketWalletJourneys() : state.ticketWallet.length ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>' : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p><div class="ticket-wallet-empty-actions"><button class="ticket-wallet-empty-add" data-ticket-wallet-add aria-label="' + escapeHtml(t('ticketWalletAdd')) + '" title="' + escapeHtml(t('ticketWalletAdd')) + '">＋</button></div></div>';
+  const ticketWalletPageBody = state.ticketWalletView === 'journeys' ? renderTicketWalletJourneys() : state.ticketWallet.length ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>' : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p></div>';
   const ticketWalletViewSwitcher = ticketWalletJourneyTabsMarkup();
-  const ticketWalletTopAdd = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen ? '<button type="button" class="ticket-wallet-header-add" data-ticket-wallet-add aria-label="' + escapeHtml(t('ticketWalletAdd')) + '" title="' + escapeHtml(t('ticketWalletAdd')) + '"><span class="ticket-wallet-header-add-icon" aria-hidden="true">＋</span><span class="ticket-wallet-header-add-label">' + escapeHtml(t('ticketWalletAddShort')) + '</span></button>' : '';
   const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
-  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletTopAdd + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
+  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
 }
 
 function isValidAccountEmail(value) {

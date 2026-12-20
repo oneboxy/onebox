@@ -63,8 +63,12 @@ test('ticket wallet app, document, styles and offline shell wire up the layout m
   assert.match(app, /TicketWalletLayout\.pageAttribute\(ticketWalletCardLayout\)/);
   assert.match(app, /TicketWalletLayout\.toggle\(state, localStorage, STORAGE\.ticketWalletCardLayout\)/);
   assert.match(app, /TicketWalletLayout\.reorderOffsets\(drag\.startIndex, drag\.currentIndex, drag\.centers, drag\.deltaY, settling\)/);
-  assert.match(app, /ticketWalletViewSwitcher \+ ticketWalletTopAdd \+ ticketWalletLayoutToggle/);
-  assert.match(app, /ticketWalletAddShort/);
+  assert.match(app, /ticketWalletViewSwitcher \+ ticketWalletLayoutToggle/);
+  assert.doesNotMatch(app, /ticketWalletTopAdd|ticket-wallet-empty-add/);
+  assert.match(app, /function isTicketWalletListPage\(\)[\s\S]*state\.ticketWalletView === 'tickets'[\s\S]*!state\.ticketWalletEditorOpen/);
+  assert.match(app, /if \(isTicketWalletListPage\(\)\) return openTicketWalletEditor\(\)/);
+  assert.match(app, /homeSourceAddFloatingButton\.hidden = !inHome && !inTicketList/);
+  assert.match(app, /journey-track-page-head[\s\S]*ticket-wallet-head-actions/);
 
   const helperTag = html.indexOf('ticket-wallet-layout.js');
   const appTag = html.indexOf('app.js?v=');
