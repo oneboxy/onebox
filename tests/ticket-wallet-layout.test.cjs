@@ -54,6 +54,7 @@ test('reordering uses actual card centers for variable-height tiled cards', () =
 test('ticket wallet app, document, styles and offline shell wire up the layout mode', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
+  const flatCss = read('dist/page-surface-flat.css');
   const html = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
@@ -68,7 +69,21 @@ test('ticket wallet app, document, styles and offline shell wire up the layout m
   assert.match(app, /function isTicketWalletListPage\(\)[\s\S]*state\.ticketWalletView === 'tickets'[\s\S]*!state\.ticketWalletEditorOpen/);
   assert.match(app, /if \(isTicketWalletListPage\(\)\) return openTicketWalletEditor\(\)/);
   assert.match(app, /homeSourceAddFloatingButton\.hidden = !inHome && !inTicketList/);
-  assert.match(app, /journey-track-page-head[\s\S]*ticket-wallet-head-actions/);
+  assert.match(app, /\['tickets', t\('ticketWalletTickets'\)[\s\S]*\['journeys', t\('ticketWalletJourneys'\)/);
+  assert.doesNotMatch(app, /\['track', t\('journeyTrack'\)/);
+  assert.match(app, /data-ticket-wallet-journey-source="' \+ id/);
+  assert.match(app, /data-ticket-wallet-journey-list/);
+  assert.match(app, /renderJourneyControls\?\.\(\)/);
+  assert.match(app, /ticketWalletJourneyTrackFocusId/);
+  assert.match(app, /ticketWalletJourneyTrackRecords = await window\.OneBoxTrack\?\.listRecords/);
+  assert.match(app, /window\.OneBoxMinePages\?\.isJourneyPage/);
+  assert.doesNotMatch(app, /renderJourneyTrack\(/);
+
+  const track = read('dist/track-module.js');
+  assert.doesNotThrow(() => new vm.Script(track, { filename: 'track-module.js' }));
+  assert.match(track, /renderJourneyControls,listRecords:allTracks/);
+  assert.match(track, /data-track-embedded="true"/);
+  assert.match(track, /onebox-track-records-changed/);
 
   const helperTag = html.indexOf('ticket-wallet-layout.js');
   const appTag = html.indexOf('app.js?v=');
@@ -77,6 +92,8 @@ test('ticket wallet app, document, styles and offline shell wire up the layout m
   assert.match(css, /ticket-wallet-page\[data-ticket-wallet-layout="tile"\].*?ticket-wallet-stack/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /--ticket-reorder-offset/);
+  assert.match(flatCss, /ticket-wallet-source-filters/);
+  assert.match(app, /ticket-wallet-journey-track-entry/);
   assert.match(css, /ticket-wallet-reorder-dragging,[\s\S]*?z-index:1000!important/);
   assert.match(serviceWorker, /ticket-wallet-layout\.js\?v=/);
 });

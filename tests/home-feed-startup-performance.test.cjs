@@ -47,5 +47,5 @@ test('Journey view click handler no longer shadows the browser history binding',
 
 test('updated app bundle passes JavaScript syntax checking', () => {
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'app.js' }));
-  assert.match(read('dist/sw.js'), /onebox-v1554/);
+  assert.match(read('dist/sw.js'), /onebox-v1555/);
 });
