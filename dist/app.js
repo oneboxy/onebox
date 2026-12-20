@@ -6214,7 +6214,7 @@ function ticketWalletLegacyMapMarkup(journeys) {
   const routes = journeys.map((group, index) => {
     const from = ticketWalletMapPoint(group.from, index); const to = ticketWalletMapPoint(group.to, index + 11);
     const lane = (index - (journeys.length - 1) / 2) * 13; const control = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + lane };
-    const color = 'var(--primary)';
+    const color = 'var(--ink)';
     return '<g class="ticket-wallet-map-route" style="--route-color:' + color + '"><path d="M ' + from.x + ' ' + from.y + ' Q ' + control.x.toFixed(1) + ' ' + control.y.toFixed(1) + ' ' + to.x + ' ' + to.y + '" fill="none"/><circle cx="' + from.x + '" cy="' + from.y + '" r="5"/><circle cx="' + to.x + '" cy="' + to.y + '" r="5"/><text x="' + from.x + '" y="' + (from.y - 12) + '">' + escapeHtml(group.from || '起点') + '</text><text x="' + to.x + '" y="' + (to.y - 12) + '">' + escapeHtml(group.to || '终点') + '</text></g>';
   }).join('');
   return '<section class="ticket-wallet-route-map"><div class="ticket-wallet-route-map-head"><div><span class="ticket-wallet-eyebrow">ONEBOX JOURNEY</span><h2>' + escapeHtml(state.language === 'en' ? 'Travel routes' : '旅迹地图') + '</h2></div><span>' + journeys.length + (state.language === 'en' ? ' routes' : ' 条路线') + '</span></div><div class="ticket-wallet-route-map-canvas"><svg viewBox="0 0 680 280" role="img" aria-label="' + escapeHtml(state.language === 'en' ? 'Journey routes' : '旅迹路线') + '"><path class="ticket-wallet-map-coast" d="M48 36c90-20 156 9 217-7s105 17 167 7 122 16 196 1M42 241c81 13 152-9 215 3s132-9 194 1 119-11 188 1M78 80c86 22 140 6 221 18s131-17 218 1 91 9 122 3M72 184c75-18 132 14 213 0s137-9 221 2 91-1 128-13"/><g class="ticket-wallet-map-grid"><path d="M80 25v230M180 25v230M280 25v230M380 25v230M480 25v230M580 25v230M30 75h620M30 135h620M30 195h620M30 255h620"/></g>' + routes + '</svg></div><div class="ticket-wallet-route-map-note">' + escapeHtml(state.language === 'en' ? 'Routes are grouped by trip and offset automatically when multiple lines overlap.' : '按旅程分组，多条路线重合时会自动错开显示。') + '</div></section>';
@@ -6568,7 +6568,7 @@ function ticketWalletHandleMapControl(action, element, button) {
       const L = element.__ticketWalletLeaflet;
       activeMap.setView(latlng, Math.max(activeMap.getZoom(), 13), { animate: true });
       if (element.__ticketWalletLocationLayer) activeMap.removeLayer(element.__ticketWalletLocationLayer);
-      element.__ticketWalletLocationLayer = L.circleMarker(latlng, { radius: 8, color: 'var(--primary-contrast)', weight: 3, fillColor: 'var(--primary)', fillOpacity: 1 }).addTo(activeMap);
+      element.__ticketWalletLocationLayer = L.circleMarker(latlng, { radius: 8, color: 'var(--panel)', weight: 3, fillColor: 'var(--ink)', fillOpacity: 1 }).addTo(activeMap);
     } else if (fallback?.setLocation) {
       fallback.setLocation(latlng);
     } else {
@@ -6592,13 +6592,13 @@ function ticketWalletMapPlaceKey(value) {
 function ticketWalletMapCache() { return parseStored(STORAGE.ticketWalletMapCache, {}) || {}; }
 function saveTicketWalletMapCache(cache) { try { localStorage.setItem(STORAGE.ticketWalletMapCache, JSON.stringify(cache)); } catch { /* private mode can deny storage */ } }
 const TICKET_WALLET_ROUTE_STYLES = Object.freeze({
-  train: { color: 'var(--primary)', dash: '' },
-  flight: { color: 'var(--primary)', dash: '3 6' },
-  car: { color: 'var(--primary)', dash: '10 4 2 4' },
-  ferry: { color: 'var(--primary)', dash: '2 6' },
+  train: { color: 'var(--ink)', dash: '' },
+  flight: { color: 'var(--ink)', dash: '3 6' },
+  car: { color: 'var(--ink)', dash: '10 4 2 4' },
+  ferry: { color: 'var(--ink)', dash: '2 6' },
 });
 const TICKET_WALLET_ROUTE_LABELS = Object.freeze({ train: ['火车路线', 'Train route'], flight: ['飞机路线', 'Flight route'], car: ['汽车路线', 'Car route'], ferry: ['轮船路线', 'Ferry route'] });
-const TICKET_WALLET_PLACE_STYLES = Object.freeze({ entertainment: { color: 'var(--primary)', icon: TICKET_TYPES.movie.icon }, dining: { color: 'var(--primary)', icon: TICKET_TYPES.dining.icon } });
+const TICKET_WALLET_PLACE_STYLES = Object.freeze({ entertainment: { color: 'var(--ink)', icon: TICKET_TYPES.movie.icon }, dining: { color: 'var(--ink)', icon: TICKET_TYPES.dining.icon } });
 function ticketWalletMapItemStyle(type) { return TICKET_WALLET_PLACE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES.train; }
 function ticketWalletMapItemIcon(type) { return TICKET_WALLET_PLACE_STYLES[type]?.icon || TICKET_TYPES[type]?.icon || TICKET_TYPES.other.icon; }
 function ticketWalletMapRouteType(group) { return group.records.find((record) => TICKET_WALLET_TRAVEL_TYPES.includes(record.type))?.type || 'train'; }
@@ -6772,7 +6772,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
         const symbol = type === 'dining'
           ? 'M-1.8 -2.7v2M0 -2.7v2M1.8 -2.7v2M-1.8 -.6h3.6M0 -.6v3.5'
           : 'M0 -3l.8 2.1L3 0l-2.2.7L0 3l-.8-2.3L-3 0l2.2-.9z';
-        return '<g fill="none" stroke="var(--panel)" stroke-width="1.5"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5.2" fill="' + color + '"></circle><path d="' + symbol + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" stroke="var(--primary-contrast)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path></g>';
+        return '<g fill="none" stroke="var(--panel)" stroke-width="1.5"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5.2" fill="' + color + '"></circle><path d="' + symbol + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" stroke="var(--panel)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path></g>';
       }).join('');
       const placeLabel = ticketWalletMapMode === 'simplified' && venueGroup ? '<text class="ticket-wallet-fallback-place-label" x="' + (screen.x + 13).toFixed(1) + '" y="' + (screen.y - 10).toFixed(1) + '">' + escapeHtml(visibleLabel) + '</text>' : '';
       return '<g class="ticket-wallet-fallback-marker" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(visibleLabel) + '"><title>' + escapeHtml(visibleLabel) + '</title><circle cx="' + screen.x.toFixed(1) + '" cy="' + screen.y.toFixed(1) + '" r="' + (records.length > 1 ? 11 : 8) + '" fill="var(--panel)" stroke="' + typeStyle.color + '" stroke-width="3"></circle>' + (records.length > 1 ? '<text x="' + screen.x.toFixed(1) + '" y="' + (screen.y + 3.5).toFixed(1) + '" text-anchor="middle">' + records.length + '</text>' : '') + placeBadges + placeLabel + '</g>';
@@ -7027,7 +7027,7 @@ async function hydrateTicketWalletMap() {
       if (!point) return;
       addPoint(L.latLng(point[0], point[1]), entry.location, entry.group, entry.type);
     });
-    const trackColor = 'var(--primary)';
+    const trackColor = 'var(--ink)';
     journeyTracks.forEach((track) => {
       const points = track.points.filter((point) => Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))).map((point) => L.latLng(Number(point.lat), Number(point.lng)));
       if (!points.length) return;

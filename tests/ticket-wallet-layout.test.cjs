@@ -108,30 +108,32 @@ test('layout helper script passes JavaScript syntax checking', () => {
   assert.doesNotThrow(() => new vm.Script(layoutSource, { filename: 'ticket-wallet-layout.js' }));
 });
 
-test('journey map route colors follow the active theme and use line patterns for categories', () => {
+test('journey map route colors follow the theme foreground and use line patterns for categories', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
   const routeStyles = app.match(/const TICKET_WALLET_ROUTE_STYLES = Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1] || '';
   const placeStyles = app.match(/const TICKET_WALLET_PLACE_STYLES = Object\.freeze\(\{([^\n]*)/)?.[1] || '';
 
-  assert.match(routeStyles, /train: \{ color: 'var\(--primary\)', dash: '' \}/);
-  assert.match(routeStyles, /flight: \{ color: 'var\(--primary\)', dash: '3 6' \}/);
-  assert.match(routeStyles, /car: \{ color: 'var\(--primary\)', dash: '10 4 2 4' \}/);
-  assert.match(routeStyles, /ferry: \{ color: 'var\(--primary\)', dash: '2 6' \}/);
-  assert.match(placeStyles, /entertainment: \{ color: 'var\(--primary\)'/);
-  assert.match(placeStyles, /dining: \{ color: 'var\(--primary\)'/);
-  assert.match(app, /const trackColor = 'var\(--primary\)'/);
-  assert.match(app, /stroke="var\(--primary-contrast\)"/);
+  assert.match(routeStyles, /train: \{ color: 'var\(--ink\)', dash: '' \}/);
+  assert.match(routeStyles, /flight: \{ color: 'var\(--ink\)', dash: '3 6' \}/);
+  assert.match(routeStyles, /car: \{ color: 'var\(--ink\)', dash: '10 4 2 4' \}/);
+  assert.match(routeStyles, /ferry: \{ color: 'var\(--ink\)', dash: '2 6' \}/);
+  assert.match(placeStyles, /entertainment: \{ color: 'var\(--ink\)'/);
+  assert.match(placeStyles, /dining: \{ color: 'var\(--ink\)'/);
+  assert.match(app, /const trackColor = 'var\(--ink\)'/);
+  assert.match(app, /stroke="var\(--panel\)"/);
 
   for (const category of ['train', 'flight', 'car', 'ferry', 'entertainment', 'dining']) {
     const rule = ['entertainment', 'dining'].includes(category)
       ? css.match(/\.ticket-wallet-map-legend-entertainment,\s*\.ticket-wallet-map-legend-dining\s*\{([^}]*)\}/)?.[1] || ''
       : css.match(new RegExp('\\.ticket-wallet-map-legend-' + category + '\\s*\\{([^}]*)\\}'))?.[1] || '';
-    assert.match(rule, /--route-color:\s*var\(--primary\)/, category + ' icon should follow the theme color');
+    assert.match(rule, /--route-color:\s*var\(--ink\)/, category + ' icon should follow the theme text color');
   }
   assert.match(css, /ticket-wallet-map-legend-flight\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-legend-car\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-marker\s*\{[^}]*color:\s*var\(--map-point-color\)/);
-  assert.match(css, /ticket-wallet-map-marker-badge[\s\S]*?color:\s*var\(--primary-contrast\)/);
+  assert.match(css, /ticket-wallet-map-marker-badge[\s\S]*?color:\s*var\(--panel\)/);
+  assert.match(css, /ticket-wallet-map-legend-item:focus-visible\s*\{\s*outline:\s*2px solid color-mix\(in srgb, var\(--ink\)/);
+  assert.match(css, /ticket-wallet-fallback-location circle:last-child\s*\{\s*fill:\s*var\(--ink\); stroke:\s*var\(--panel\)/);
 });
 
