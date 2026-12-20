@@ -29,7 +29,7 @@ test('home feed reactions align to the full card width with or without an image'
   assert.match(metaRule, /grid-column:\s*1\s*\/\s*-1\s*;/);
   assert.ok(reactionRule);
   assert.match(reactionRule[1], /margin-left:\s*auto/);
-  assert.match(renderMarkup, /const meta = '<div class="feed-item-meta"/);
+  assert.match(renderMarkup, /const meta = '<div class="feed-item-meta/);
   assert.match(renderMarkup, /\+ \(image \? '<div class="feed-item-side"/);
   assert.match(renderMarkup, /\+ meta \+ '<\/article>'/);
 

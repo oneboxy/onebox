@@ -3191,7 +3191,6 @@ function commitHomeFeedSourceResult(source, result, snapshot = captureHomeFeedSo
 function updateHomeFeedProgress(source, result, requestToken = null) {
   if (requestToken && homeFeedRequests.get(source.id) !== requestToken) return;
   const isActive = state.section === 'home' && state.homeFeed.active === source.id;
-  const preservedPosition = isActive ? captureHomeFeedPosition() : null;
   const cached = state.homeFeed.sources[source.id] || {};
   state.homeFeed.sources[source.id] = { ...cached, ...result, items: mergeFeedItems(source, result.items) };
   state.homeFeed.updatedAt = Date.now();
@@ -3203,10 +3202,9 @@ function updateHomeFeedProgress(source, result, requestToken = null) {
   }
   syncHomeFeedLoading();
   queueHomeFeedCachePersistence();
-  if (isActive) {
-    render();
-    restoreHomeFeedPosition(preservedPosition);
-  } else if (state.section !== 'home') renderTopNav();
+  // Keep accepting category results into memory, but don't rebuild the home
+  // feed for each response. The caller renders once when the batch completes.
+  if (!isActive && state.section !== 'home') renderTopNav();
 }
 async function prefetchITHomeCategories() {
   if (ithomeCategoryPrefetchPromise) return ithomeCategoryPrefetchPromise;
@@ -14982,6 +14980,35 @@ function injectCloudContent() {
     document.body.append(cloudContentElement('<div class="onebox-announcement-overlay" id="oneboxAnnouncementModal" role="dialog" aria-modal="true" aria-labelledby="oneboxAnnouncementTitle" data-cloud-announcement="' + escapeHtml(modal.id) + '"><article><button type="button" data-cloud-announcement-read="' + escapeHtml(modal.id) + '" aria-label="关闭公告">' + LUCIDE_X_MARKUP + '</button><h2 id="oneboxAnnouncementTitle">' + escapeHtml(modal.title || '公告') + '</h2><p>' + escapeHtml(modal.body || '') + '</p><button type="button" class="onebox-announcement-confirm" data-cloud-announcement-read="' + escapeHtml(modal.id) + '">知道了</button></article></div>'));
   }
 }
+function renderWorkspaceMarkup(markup, preserveHomeFeedImages = false) {
+  if (!preserveHomeFeedImages) {
+    workspace.innerHTML = markup;
+    return;
+  }
+
+  // Rendering the whole workspace used to recreate every feed image, even
+  // when an article and its thumbnail had not changed. Keep the existing media
+  // node for matching article IDs and image URLs so unrelated feed updates do
+  // not restart lazy image loading.
+  const existingMediaByItem = new Map();
+  workspace.querySelectorAll('.feed-item[data-feed-id]').forEach((article) => {
+    const media = article.querySelector('.feed-item-media');
+    const image = media?.querySelector('.feed-item-image');
+    if (media && image) existingMediaByItem.set(article.dataset.feedId, { media, imageUrl: image.dataset.fallback || '' });
+  });
+
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  template.content.querySelectorAll('.feed-item[data-feed-id]').forEach((article) => {
+    const existing = existingMediaByItem.get(article.dataset.feedId);
+    const nextMedia = article.querySelector('.feed-item-media');
+    const nextImage = nextMedia?.querySelector('.feed-item-image');
+    if (!existing || !nextMedia || !nextImage || existing.imageUrl !== (nextImage.dataset.fallback || '')) return;
+    nextMedia.replaceWith(existing.media);
+  });
+  workspace.replaceChildren(template.content);
+}
+
 function render() {
   if (!cloudModuleEnabled(currentRouteModule())) {
     const fallback = firstAvailableRoute();
@@ -15016,7 +15043,8 @@ function render() {
   const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation, track: () => window.OneBoxTrack.render() };
   workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
   document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
-  workspace.innerHTML = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
+  const workspaceMarkup = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
+  renderWorkspaceMarkup(workspaceMarkup, state.section === 'home' && !allModulesUnavailable);
   syncHomeCategoryNav();
   if (state.section === 'mine' && state.minePage === 'pet') mountPetLevelCarousel(workspace.querySelector('[data-pet-level-carousel]'));
   injectCloudContent();

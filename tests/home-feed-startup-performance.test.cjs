@@ -41,11 +41,63 @@ test('fresh feed data survives app version changes and background prefetch stays
   assert.match(app, /homeFeedRequestPromises\.set\('ithome', requestPromise\)/);
 });
 
+test('home feed category progress updates do not rerender the whole workspace', () => {
+  const progress = app.match(/function updateHomeFeedProgress\([\s\S]*?\n\}/);
+  assert.ok(progress, 'category progress updater should exist');
+  assert.doesNotMatch(progress[0], /\brender\(/);
+  assert.match(progress[0], /queueHomeFeedCachePersistence\(\)/);
+});
+
+test('home rerenders reuse media nodes for the same article and thumbnail', () => {
+  const helper = app.match(/function renderWorkspaceMarkup\(markup, preserveHomeFeedImages = false\) \{[\s\S]*?\n\}/);
+  assert.ok(helper, 'workspace renderer should exist');
+
+  const makeArticle = (id, imageUrl) => {
+    const article = { dataset: { feedId: id }, media: null };
+    const image = { dataset: { fallback: imageUrl } };
+    const media = {
+      querySelector(selector) { return selector === '.feed-item-image' ? image : null; },
+      replaceWith(replacement) { article.media = replacement; },
+    };
+    article.media = media;
+    article.querySelector = (selector) => selector === '.feed-item-media' ? article.media : null;
+    return article;
+  };
+
+  const stableMedia = makeArticle('stable', 'https://img.example/stable.jpg').media;
+  const changedMedia = makeArticle('changed', 'https://img.example/old.jpg').media;
+  const nextArticles = [
+    makeArticle('stable', 'https://img.example/stable.jpg'),
+    makeArticle('changed', 'https://img.example/new.jpg'),
+    makeArticle('new', 'https://img.example/new-item.jpg'),
+  ];
+  const template = { content: { articles: nextArticles, querySelectorAll() { return this.articles; } } };
+  Object.defineProperty(template, 'innerHTML', { set() {} });
+  const workspace = {
+    articles: [makeArticle('stable', 'https://img.example/stable.jpg'), makeArticle('changed', 'https://img.example/old.jpg')],
+    querySelectorAll() { return this.articles; },
+    replaceChildren(content) { this.articles = content.articles; },
+  };
+  workspace.articles[0].media = stableMedia;
+  workspace.articles[1].media = changedMedia;
+
+  const context = vm.createContext({ workspace, document: { createElement: () => template } });
+  vm.runInContext(helper[0] + '\nrenderWorkspaceMarkup("next", true);', context);
+
+  assert.equal(workspace.articles[0].media, stableMedia, 'unchanged thumbnail node should survive rerender');
+  assert.notEqual(workspace.articles[1].media, changedMedia, 'changed thumbnail should get a new node');
+  assert.equal(workspace.articles.length, 3, 'new feed items should still be rendered');
+});
+
 test('Journey view click handler no longer shadows the browser history binding', () => {
   assert.match(app, /const historyExpressionButton = event\.target\.closest\('\[data-history-expression\]'\)/);
 });
 
 test('updated app bundle passes JavaScript syntax checking', () => {
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'app.js' }));
-  assert.match(read('dist/sw.js'), /onebox-v1555/);
+  const serviceWorker = read('dist/sw.js');
+  const appAsset = html.match(/app\.js\?v=([\d.]+)/)?.[1];
+  assert.match(serviceWorker, /onebox-v1556/);
+  assert.ok(appAsset, 'index should reference a versioned app bundle');
+  assert.match(serviceWorker, new RegExp('app\\.js\\?v=' + appAsset));
 });
