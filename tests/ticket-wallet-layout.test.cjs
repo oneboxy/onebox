@@ -94,6 +94,10 @@ test('ticket wallet app, document, styles and offline shell wire up the layout m
   assert.match(css, /ticket-wallet-page\[data-ticket-wallet-layout="tile"\].*?ticket-wallet-stack/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /--ticket-reorder-offset/);
+  const routeMapRule = css.match(/\.ticket-wallet-route-map\s*\{([^}]*)\}/);
+  assert.ok(routeMapRule, 'journey map container rule should exist');
+  assert.match(routeMapRule[1], /border:\s*0/);
+  assert.match(routeMapRule[1], /border-radius:\s*22px/);
   assert.doesNotMatch(flatCss, /ticket-wallet-source-filters/);
   assert.match(app, /ticket-wallet-journey-track-entry/);
   assert.match(css, /ticket-wallet-reorder-dragging,[\s\S]*?z-index:1000!important/);

@@ -97,7 +97,7 @@ test('updated app bundle passes JavaScript syntax checking', () => {
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'app.js' }));
   const serviceWorker = read('dist/sw.js');
   const appAsset = html.match(/app\.js\?v=([\d.]+)/)?.[1];
-  assert.match(serviceWorker, /onebox-v1557/);
+  assert.match(serviceWorker, /onebox-v1558/);
   assert.ok(appAsset, 'index should reference a versioned app bundle');
   assert.match(serviceWorker, new RegExp('app\\.js\\?v=' + appAsset));
 });
