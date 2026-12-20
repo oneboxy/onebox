@@ -14909,12 +14909,12 @@ body:has(.ticket-wallet-page) .ticket-wallet-add-page .ticket-wallet-add-close {
 .ticket-wallet-map-legend-icon { display: grid; width: 15px; height: 15px; place-items: center; color: var(--route-color); }
 .ticket-wallet-map-legend-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .ticket-wallet-map-legend-item > i { display: block; width: 20px; height: 2px; border-radius: 2px; background: var(--route-pattern); }
-.ticket-wallet-map-legend-train { --route-color: #4863ee; --route-pattern: #4863ee; }
-.ticket-wallet-map-legend-flight { --route-color: #8b6adf; --route-pattern: repeating-linear-gradient(90deg, #8b6adf 0 3px, transparent 3px 7px); }
-.ticket-wallet-map-legend-car { --route-color: #d38333; --route-pattern: repeating-linear-gradient(90deg, #d38333 0 8px, transparent 8px 12px, #d38333 12px 14px, transparent 14px 18px); }
-.ticket-wallet-map-legend-ferry { --route-color: #0a9c91; --route-pattern: repeating-linear-gradient(90deg, #0a9c91 0 2px, transparent 2px 6px); }
-.ticket-wallet-map-legend-entertainment { --route-color: #9258cc; }
-.ticket-wallet-map-legend-dining { --route-color: #c78635; }
+.ticket-wallet-map-legend-train { --route-color: var(--primary); --route-pattern: var(--primary); }
+.ticket-wallet-map-legend-flight { --route-color: var(--primary); --route-pattern: repeating-linear-gradient(90deg, var(--primary) 0 3px, transparent 3px 7px); }
+.ticket-wallet-map-legend-car { --route-color: var(--primary); --route-pattern: repeating-linear-gradient(90deg, var(--primary) 0 8px, transparent 8px 12px, var(--primary) 12px 14px, transparent 14px 18px); }
+.ticket-wallet-map-legend-ferry { --route-color: var(--primary); --route-pattern: repeating-linear-gradient(90deg, var(--primary) 0 2px, transparent 2px 6px); }
+.ticket-wallet-map-legend-entertainment,
+.ticket-wallet-map-legend-dining { --route-color: var(--primary); }
 .ticket-wallet-map-legend-item > b { display: block; width: 9px; height: 9px; flex: 0 0 9px; border: 2px solid var(--route-color); border-radius: 50% 50% 50% 2px; background: var(--panel); transform: rotate(-45deg); }
 .ticket-wallet-map-div-icon { border: 0 !important; background: transparent !important; }
 .ticket-wallet-map-marker { display: grid; width: 30px; height: 30px; box-sizing: border-box; place-items: center; border: 2px solid var(--map-point-color); border-radius: 50%; background: var(--panel); color: var(--map-point-color); box-shadow: 0 3px 10px rgba(0, 0, 0, .22); }
@@ -18165,7 +18165,7 @@ body.dev-tools-fullscreen .dev-tools-page.dev-is-fullscreen {
 .ticket-wallet-fallback-controls { top: auto; right: 12px; bottom: 12px; left: auto; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .ticket-wallet-fallback-controls .ticket-wallet-map-controls { overflow: hidden; border: 1px solid color-mix(in srgb, var(--ink) 13%, var(--line)); border-radius: 13px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 5px 18px color-mix(in srgb, var(--ink) 18%, transparent); backdrop-filter: blur(12px); }
 .ticket-wallet-fallback-location circle:first-child { fill: color-mix(in srgb, var(--primary) 20%, transparent); stroke: var(--panel); stroke-width: 3; }
-.ticket-wallet-fallback-location circle:last-child { fill: var(--primary); stroke: #fff; stroke-width: 2; }
+.ticket-wallet-fallback-location circle:last-child { fill: var(--primary); stroke: var(--primary-contrast); stroke-width: 2; }
 .ticket-wallet-route-map-canvas:fullscreen .ticket-wallet-map-controls-wrap { margin: 18px; }
 .ticket-wallet-route-map-canvas.is-fullscreen .ticket-wallet-map-controls-wrap { margin: 18px; }
 @media (max-width: 760px) {
@@ -18237,7 +18237,7 @@ html[data-theme="dark"] .ticket-wallet-fallback-map.is-simplified-map {
   border: 1.5px solid var(--panel);
   border-radius: 50%;
   background: var(--map-badge-color);
-  color: #fff;
+  color: var(--primary-contrast);
   font-style: normal;
 }
 .ticket-wallet-map-marker-badge svg { width: 8px; height: 8px; stroke: currentColor; }
@@ -18375,10 +18375,7 @@ body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .leaflet
 body:has(.ticket-wallet-page) .ticket-wallet-fallback-map.is-simplified-map .ticket-wallet-fallback-tiles {
   display: none !important;
 }
-body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-comic-vector-layer canvas,
-body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-map-route-comic,
-body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-map-div-icon-comic .ticket-wallet-map-marker,
-body:has(.ticket-wallet-page) .ticket-wallet-fallback-map.is-simplified-map .ticket-wallet-fallback-overlay {
+body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-comic-vector-layer canvas {
   filter: url("#ticket-wallet-comic-map-filter");
 }
 body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-map-route-comic {
@@ -18391,8 +18388,8 @@ body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-
   width: 32px;
   height: 32px;
   border-width: 2.2px;
-  background: #fcfbf8;
-  box-shadow: 0 2px 5px rgb(63 57 47 / 18%);
+  background: var(--panel);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-place-label {
   transform: rotate(-1deg);
@@ -18406,10 +18403,6 @@ html[data-theme="dark"] body:has(.ticket-wallet-page) .ticket-wallet-real-map.is
 html[data-theme="dark"] body:has(.ticket-wallet-page) .ticket-wallet-fallback-map.is-simplified-map {
   background-color: #202529;
   background-image: linear-gradient(145deg, #252a2c 0%, #1e2326 100%);
-}
-html[data-theme="dark"] body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-map-marker {
-  background: #303639;
-  box-shadow: 0 2px 5px rgb(0 0 0 / 26%);
 }
 html[data-theme="dark"] body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-place-label {
   border-color: #59605e;
