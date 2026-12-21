@@ -143,3 +143,13 @@ test('journey map route colors follow the theme foreground and use line patterns
   assert.match(css, /ticket-wallet-fallback-location circle:last-child\s*\{\s*fill:\s*var\(--ink\); stroke:\s*var\(--panel\)/);
 });
 
+
+test('journey view is labeled Track and wallet view changes stay click-only', () => {
+  const app = read('dist/app.js');
+
+  assert.match(app, /ticketWalletJourneys:\\s*'轨迹'/);
+  assert.match(app, /ticketWalletJourneys:\\s*'Track'/);
+  assert.match(app, /function pageSwipeTarget\\(event\\)\\s*\\{[\\s\\S]*?if \\(state\\.section === 'mine' && state\\.ticketWalletOpen\\) return null;/);
+  assert.match(app, /data-ticket-wallet-view=\"' \\+ id \\+ '\"/);
+  assert.match(app, /const ticketWalletView = event\\.target\\.closest\\('\\[data-ticket-wallet-view\\]'\\)/);
+});
