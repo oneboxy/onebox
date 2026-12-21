@@ -122,6 +122,10 @@ test('journey map route colors follow the theme foreground and use line patterns
   assert.match(placeStyles, /dining: \{ color: 'var\(--ink\)'/);
   assert.match(app, /const trackColor = 'var\(--ink\)'/);
   assert.match(app, /stroke="var\(--panel\)"/);
+  assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.2 : 1\.8/);
+  assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.8 : 2\.3/);
+  assert.match(app, /iconSize: \[26, 26\][\s\S]*?iconAnchor: \[13, 13\]/);
+  assert.match(app, /ticketWalletMapMode === 'simplified' \? '2\.2' : '1\.8'/);
 
   for (const category of ['train', 'flight', 'car', 'ferry', 'entertainment', 'dining']) {
     const rule = ['entertainment', 'dining'].includes(category)
@@ -132,6 +136,8 @@ test('journey map route colors follow the theme foreground and use line patterns
   assert.match(css, /ticket-wallet-map-legend-flight\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-legend-car\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-marker\s*\{[^}]*color:\s*var\(--map-point-color\)/);
+  assert.match(css, /ticket-wallet-map-marker\s*\{[^}]*width:\s*24px; height:\s*24px/);
+  assert.match(css, /ticket-wallet-map-marker svg\s*\{\s*width:\s*13px; height:\s*13px/);
   assert.match(css, /ticket-wallet-map-marker-badge[\s\S]*?color:\s*var\(--panel\)/);
   assert.match(css, /ticket-wallet-map-legend-item:focus-visible\s*\{\s*outline:\s*2px solid color-mix\(in srgb, var\(--ink\)/);
   assert.match(css, /ticket-wallet-fallback-location circle:last-child\s*\{\s*fill:\s*var\(--ink\); stroke:\s*var\(--panel\)/);

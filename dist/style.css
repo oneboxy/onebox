@@ -14917,9 +14917,9 @@ body:has(.ticket-wallet-page) .ticket-wallet-add-page .ticket-wallet-add-close {
 .ticket-wallet-map-legend-dining { --route-color: var(--ink); }
 .ticket-wallet-map-legend-item > b { display: block; width: 9px; height: 9px; flex: 0 0 9px; border: 2px solid var(--route-color); border-radius: 50% 50% 50% 2px; background: var(--panel); transform: rotate(-45deg); }
 .ticket-wallet-map-div-icon { border: 0 !important; background: transparent !important; }
-.ticket-wallet-map-marker { display: grid; width: 30px; height: 30px; box-sizing: border-box; place-items: center; border: 2px solid var(--map-point-color); border-radius: 50%; background: var(--panel); color: var(--map-point-color); box-shadow: 0 3px 10px rgba(0, 0, 0, .22); }
-.ticket-wallet-map-marker svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-.ticket-wallet-map-marker b { font-size: 10px; line-height: 1; }
+.ticket-wallet-map-marker { display: grid; width: 24px; height: 24px; box-sizing: border-box; place-items: center; border: 2px solid var(--map-point-color); border-radius: 50%; background: var(--panel); color: var(--map-point-color); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+.ticket-wallet-map-marker svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.ticket-wallet-map-marker b { font-size: 9px; line-height: 1; }
 .ticket-wallet-fallback-route,
 .ticket-wallet-fallback-marker { cursor: pointer; }
 .ticket-wallet-fallback-route:focus-visible polyline:last-child { filter: drop-shadow(0 0 3px var(--ink)); }
@@ -18227,21 +18227,21 @@ html[data-theme="dark"] .ticket-wallet-fallback-map.is-simplified-map {
 .ticket-wallet-map-marker { position: relative; }
 .ticket-wallet-map-marker-badge {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  right: -3px;
+  bottom: -3px;
   z-index: 1;
   display: grid;
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
   box-sizing: border-box;
   place-items: center;
-  border: 1.5px solid var(--panel);
+  border: 1.2px solid var(--panel);
   border-radius: 50%;
   background: var(--map-badge-color);
   color: var(--panel);
   font-style: normal;
 }
-.ticket-wallet-map-marker-badge svg { width: 8px; height: 8px; stroke: currentColor; }
+.ticket-wallet-map-marker-badge svg { width: 7px; height: 7px; stroke: currentColor; }
 
 .ticket-wallet-map-toolbar {
   display: flex;
@@ -18386,9 +18386,9 @@ body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-
   opacity: .92 !important;
 }
 body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-map-marker {
-  width: 32px;
-  height: 32px;
-  border-width: 2.2px;
+  width: 24px;
+  height: 24px;
+  border-width: 2px;
   background: var(--panel);
   box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 18%, transparent);
 }
