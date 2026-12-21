@@ -153,3 +153,14 @@ test('journey view is labeled Track and wallet view changes stay click-only', ()
   assert.match(app, /data-ticket-wallet-view=\"' \\+ id \\+ '\"/);
   assert.match(app, /const ticketWalletView = event\\.target\\.closest\\('\\[data-ticket-wallet-view\\]'\\)/);
 });
+
+test('app and service worker cache keys are bumped with the app version', () => {
+  const app = read('dist/app.js');
+  const index = read('dist/index.html');
+  const serviceWorker = read('dist/sw.js');
+
+  assert.match(app, /const APP_VERSION = '2\\.18\\.1253'/);
+  assert.match(index, /app\\.js\\?v=2\\.18\\.1253/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1562'/);
+  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1253/);
+});
