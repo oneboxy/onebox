@@ -22617,3 +22617,80 @@ body:has(.ticket-wallet-page) .ticket-wallet-map-controls .ticket-wallet-map-sty
   color: var(--muted) !important;
   box-shadow: none !important;
 }
+/* Compact mobile journey-map filters and controls; size fullscreen to the visible viewport. */
+@media (max-width: 760px) {
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay {
+    top: 8px;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend {
+    gap: 1px 4px;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-item {
+    box-sizing: border-box;
+    width: auto;
+    height: 28px;
+    min-height: 28px;
+    gap: 4px;
+    padding: 2px 5px;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-legend-icon,
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-legend-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-legend-item > i {
+    width: 16px;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-legend-item > b {
+    width: 8px;
+    height: 8px;
+    flex-basis: 8px;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls {
+    gap: 4px;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: 8px;
+  }
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas:fullscreen,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas.is-fullscreen {
+  width: 100vw;
+  width: 100dvw;
+  width: var(--ticket-wallet-map-viewport-width, 100dvw);
+  height: 100vh;
+  height: 100dvh;
+  height: var(--ticket-wallet-map-viewport-height, 100dvh);
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: var(--ticket-wallet-map-viewport-height, 100dvh);
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas:fullscreen .ticket-wallet-real-map,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas.is-fullscreen .ticket-wallet-real-map {
+  height: 100vh;
+  height: 100dvh;
+  height: var(--ticket-wallet-map-viewport-height, 100dvh);
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: var(--ticket-wallet-map-viewport-height, 100dvh);
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas:fullscreen .ticket-wallet-map-overlay,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas.is-fullscreen .ticket-wallet-map-overlay {
+  top: max(8px, env(safe-area-inset-top, 0px));
+  right: max(48px, env(safe-area-inset-right, 0px));
+  left: max(8px, env(safe-area-inset-left, 0px));
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas:fullscreen .ticket-wallet-map-controls-wrap,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas.is-fullscreen .ticket-wallet-map-controls-wrap {
+  margin: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
