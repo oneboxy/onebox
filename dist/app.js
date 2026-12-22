@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1258';
+const APP_VERSION = '2.18.1259';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7167,7 +7167,7 @@ function renderTicketWalletJourneyEntries() {
     const title = [group.from || '—', group.to ? '→ ' + group.to : ''].filter(Boolean).join(' ');
     const timeline = group.records.map((record) => '<div class="ticket-wallet-timeline-item"><span class="ticket-wallet-timeline-dot ' + escapeHtml(record.type) + '">' + ((TICKET_TYPES[record.type] || TICKET_TYPES.other).icon) + '</span><div><strong>' + escapeHtml(record.title || ticketTypeLabel(record.type)) + '</strong><small>' + escapeHtml(ticketWalletDateLabel(record.departAt || record.createdAt)) + (record.carrier ? ' · ' + escapeHtml(record.carrier) : '') + '</small></div></div>').join('');
     const memory = group.memory ? '<div class="ticket-wallet-memory-preview"><strong>' + escapeHtml(group.memory.title || t('ticketWalletMemory')) + '</strong><p>' + escapeHtml(group.memory.description || '') + '</p></div>' : '';
-    return '<article class="ticket-wallet-journey-card ticket-wallet-journey-entry"><button type="button" class="ticket-wallet-journey-entry-main" data-ticket-wallet-journey-focus="' + escapeHtml(first?.id || '') + '"><span class="ticket-wallet-eyebrow">' + escapeHtml(ticketWalletDateLabel(group.start, false)) + ' · ' + escapeHtml(state.language === 'en' ? 'Tickets' : '票据') + '</span><strong class="ticket-wallet-journey-entry-title">' + escapeHtml(title) + '</strong><small>' + escapeHtml(group.records.length + ' ' + t('ticketWalletCount')) + '</small></button><div class="ticket-wallet-timeline">' + timeline + '</div>' + memory + '<div class="ticket-wallet-journey-actions"><button class="secondary" data-ticket-wallet-memory="' + escapeHtml(group.key) + '">' + escapeHtml(group.memory ? t('ticketWalletEditMemory') : t('ticketWalletAddMemory')) + '</button><button class="ghost" data-ticket-wallet-share="' + escapeHtml(group.key) + '">' + escapeHtml(t('ticketWalletShare')) + '</button></div></article>';
+    return '<article class="ticket-wallet-journey-card ticket-wallet-journey-entry"><button type="button" class="ticket-wallet-journey-entry-main" data-ticket-wallet-journey-focus="' + escapeHtml(first?.id || '') + '"><span class="ticket-wallet-eyebrow">' + escapeHtml(ticketWalletDateLabel(group.start, false)) + ' · ' + escapeHtml(state.language === 'en' ? 'Tickets' : '票据') + '</span><strong class="ticket-wallet-journey-entry-title">' + escapeHtml(title) + '</strong></button><div class="ticket-wallet-timeline">' + timeline + '</div>' + memory + '<div class="ticket-wallet-journey-actions"><button class="secondary" data-ticket-wallet-memory="' + escapeHtml(group.key) + '">' + escapeHtml(group.memory ? t('ticketWalletEditMemory') : t('ticketWalletAddMemory')) + '</button><button class="ghost" data-ticket-wallet-share="' + escapeHtml(group.key) + '">' + escapeHtml(t('ticketWalletShare')) + '</button></div></article>';
   }).join('');
 }
 function ticketWalletJourneyTabsMarkup() {
