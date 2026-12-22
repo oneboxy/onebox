@@ -159,12 +159,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\\.18\\.1254'/);
-  assert.match(index, /app\\.js\\?v=2\\.18\\.1254/);
-  assert.match(index, /style\.css\?v=2\.18\.969/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1563'/);
-  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1254/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.969/);
+  assert.match(app, /const APP_VERSION = '2\\.18\\.1255'/);
+  assert.match(index, /app\\.js\\?v=2\\.18\\.1255/);
+  assert.match(index, /style\.css\?v=2\\.18\\.970/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1564'/);
+  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1255/);
+  assert.match(serviceWorker, /style\.css\?v=2\\.18\\.970/);
 });
 
 
@@ -182,4 +182,20 @@ test('dark journey maps use neutral tile styling and distinct route and track co
   assert.match(css, /--ticket-wallet-map-track-line: #f1f3f5/);
   assert.match(css, /--ticket-wallet-map-route-casing: rgba\(12, 15, 18, \.92\)/);
   assert.match(css, /ticket-wallet-map-route-comic[\s\S]*?stroke-width: 2\.5px !important/);
+});
+
+
+test('journey map label and layout stay quiet while legend filtering remains available', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/style.css');
+
+  assert.match(app, /journey: '旅迹'/);
+  assert.doesNotMatch(app, /class="ticket-wallet-route-map-note"/);
+  assert.match(app, /const dimmed = Boolean\(ticketWalletMapTypeFilter\) && !active/);
+  assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
+  assert.match(css, /ticket-wallet-route-map-canvas \{[^}]*border-color: var\(--line\);[^}]*background: var\(--panel-2\)/);
+  assert.match(css, /ticket-wallet-map-legend-item\.is-active \{[^}]*border: 0 !important;[^}]*background: transparent !important;[^}]*box-shadow: none !important/);
+  assert.match(css, /ticket-wallet-map-controls button \{[^}]*width: 32px;[^}]*height: 32px/);
+  assert.match(css, /ticket-wallet-map-controls svg \{[^}]*width: 16px;[^}]*height: 16px/);
+  assert.match(css, /ticket-wallet-map-controls button:hover,[\\s\\S]*?background: var\(--panel-2\);[^}]*color: var\(--ink\)/);
 });
