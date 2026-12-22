@@ -1,0 +1,8 @@
+/* Keep Mine child pages directly below the fixed app header. The hidden tool rail must not add a second top reserve. */
+main:has(#workspace[data-tool="mine"]) {
+  padding-top: var(--app-header-height) !important;
+}
+
+#workspace[data-tool="mine"] {
+  padding-top: 0 !important;
+}
