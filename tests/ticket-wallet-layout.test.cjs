@@ -158,12 +158,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1258'/);
-  assert.match(index, /style\.css\?v=2\.18\.974/);
-  assert.match(index, /app\.js\?v=2\.18\.1258/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1568'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.974/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1258/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1259'/);
+  assert.match(index, /style\.css\?v=2\.18\.975/);
+  assert.match(index, /app\.js\?v=2\.18\.1259/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1569'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.975/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1259/);
 });
 
 
@@ -222,10 +222,25 @@ test('journey map legend uses short labels, no count or panel, and wraps over th
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*overflow: visible/);
   assert.doesNotMatch(overlayCss, /background:|border:|box-shadow:|padding:/);
   assert.doesNotMatch(css, /ticket-wallet-map-count/);
-  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item \{[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 94%, transparent\)/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item \{[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 70%, transparent\)/);
   assert.match(css, /ticket-wallet-map-legend-item\.is-active \{[\s\S]*?border-width: 2px/);
   assert.match(css, /ticket-wallet-map-legend-item\.is-dimmed \{[\s\S]*?opacity: 1 !important/);
-  assert.match(css, /ticket-wallet-map-style-button\[aria-pressed=\"true\"\] \{[\s\S]*?background: var\(--panel-2\) !important/);
+  const selectedStyleStart = css.lastIndexOf('.ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="true"]');
+  const selectedStyleEnd = css.indexOf('}', selectedStyleStart);
+  const selectedStyle = css.slice(selectedStyleStart, selectedStyleEnd);
+  assert.match(selectedStyle, /border: 1px solid var\(--line\) !important/);
+  assert.match(selectedStyle, /background: var\(--panel-2\) !important/);
+  assert.doesNotMatch(selectedStyle, /border: 2px|box-shadow: inset/);
+});
+
+
+test('journey ticket entries omit the ticket count under the title', () => {
+  const app = read('dist/app.js');
+  const start = app.indexOf('function renderTicketWalletJourneyEntries(');
+  const end = app.indexOf('function ticketWalletJourneyTabsMarkup(', start);
+  const renderer = app.slice(start, end);
+
+  assert.doesNotMatch(renderer, /group\.records\.length \+ ' ' \+ t\('ticketWalletCount'\)/);
 });
 
 

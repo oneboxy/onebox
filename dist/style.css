@@ -22550,11 +22550,11 @@ body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-lege
   padding: 4px 7px;
   border: 1px solid var(--line) !important;
   border-radius: 9px;
-  background: color-mix(in srgb, var(--panel) 94%, transparent) !important;
+  background: color-mix(in srgb, var(--panel) 70%, transparent) !important;
   color: var(--ink);
-  box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 10%, transparent) !important;
+  box-shadow: none !important;
   opacity: 1 !important;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(2px);
 }
 body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-legend-item:hover {
   border-color: var(--ink) !important;
@@ -22563,7 +22563,7 @@ body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-lege
 body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-legend-item.is-active {
   border-width: 2px !important;
   border-color: var(--ink) !important;
-  background: color-mix(in srgb, var(--panel) 98%, transparent) !important;
+  background: color-mix(in srgb, var(--panel) 76%, transparent) !important;
   color: var(--ink) !important;
 }
 body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-legend-item.is-dimmed {
@@ -22593,10 +22593,10 @@ body:has(.ticket-wallet-page) .ticket-wallet-map-controls svg {
   height: 18px;
 }
 body:has(.ticket-wallet-page) .ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="true"] {
-  border: 2px solid var(--ink) !important;
+  border: 1px solid var(--line) !important;
   background: var(--panel-2) !important;
   color: var(--ink) !important;
-  box-shadow: inset 0 0 0 1px var(--ink) !important;
+  box-shadow: none !important;
 }
 body:has(.ticket-wallet-page) .ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="false"] {
   border-color: var(--line) !important;
