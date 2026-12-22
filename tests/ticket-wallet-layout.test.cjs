@@ -159,10 +159,10 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const serviceWorker = read('dist/sw.js');
 
   assert.match(app, /const APP_VERSION = '2\.18\.1258'/);
-  assert.match(index, /style\.css\?v=2\.18\.973/);
+  assert.match(index, /style\.css\?v=2\.18\.974/);
   assert.match(index, /app\.js\?v=2\.18\.1258/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1567'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.973/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1568'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.974/);
   assert.match(serviceWorker, /app\.js\?v=2\.18\.1258/);
 });
 
@@ -193,8 +193,8 @@ test('journey map label and layout stay quiet while legend filtering remains ava
   assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
   assert.match(css, /ticket-wallet-route-map-canvas \{[^}]*border-color: var\(--line\);[^}]*background: var\(--panel-2\)/);
   assert.match(css, /ticket-wallet-map-legend-item\.is-active \{[^}]*border: 0 !important;[^}]*background: transparent !important;[^}]*box-shadow: none !important/);
-  assert.match(css, /ticket-wallet-map-controls button \{[^}]*width: 32px;[^}]*height: 32px/);
-  assert.match(css, /ticket-wallet-map-controls svg \{[^}]*width: 16px;[^}]*height: 16px/);
+  assert.match(css, /body:has\(\.ticket-wallet-page\) \.ticket-wallet-map-controls button \{[^}]*width: 36px;[^}]*height: 36px/);
+  assert.match(css, /body:has\(\.ticket-wallet-page\) \.ticket-wallet-map-controls svg \{[^}]*width: 18px;[^}]*height: 18px/);
   assert.match(css, /ticket-wallet-map-controls button:hover,[\s\S]*?background: var\(--panel-2\);[^}]*color: var\(--ink\)/);
 });
 
@@ -222,6 +222,10 @@ test('journey map legend uses short labels, no count or panel, and wraps over th
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*overflow: visible/);
   assert.doesNotMatch(overlayCss, /background:|border:|box-shadow:|padding:/);
   assert.doesNotMatch(css, /ticket-wallet-map-count/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item \{[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 94%, transparent\)/);
+  assert.match(css, /ticket-wallet-map-legend-item\.is-active \{[\s\S]*?border-width: 2px/);
+  assert.match(css, /ticket-wallet-map-legend-item\.is-dimmed \{[\s\S]*?opacity: 1 !important/);
+  assert.match(css, /ticket-wallet-map-style-button\[aria-pressed=\"true\"\] \{[\s\S]*?background: var\(--panel-2\) !important/);
 });
 
 
