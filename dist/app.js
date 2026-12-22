@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1260';
+const APP_VERSION = '2.18.1261';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -15038,6 +15038,11 @@ function render() {
     scheduleHomeFeedPrefetch();
   }
   const developerFullscreen = state.section === 'tools' && state.tool === 'dev';
+  const pageMain = workspace.closest('main');
+  if (pageMain) {
+    if (state.section === 'mine') pageMain.style.setProperty('padding-top', 'var(--app-header-height)', 'important');
+    else pageMain.style.removeProperty('padding-top');
+  }
   nav.hidden = state.section !== 'tools' || state.tool === 'track';
   const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation, track: () => window.OneBoxTrack.render() };
   workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
