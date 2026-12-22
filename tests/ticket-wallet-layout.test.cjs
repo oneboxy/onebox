@@ -143,15 +143,14 @@ test('journey map route colors follow the theme foreground and use line patterns
   assert.match(css, /ticket-wallet-fallback-location circle:last-child\s*\{\s*fill:\s*var\(--ink\); stroke:\s*var\(--panel\)/);
 });
 
-
 test('journey view is labeled Track and wallet view changes stay click-only', () => {
   const app = read('dist/app.js');
 
-  assert.match(app, /ticketWalletJourneys:\\s*'轨迹'/);
-  assert.match(app, /ticketWalletJourneys:\\s*'Track'/);
-  assert.match(app, /function pageSwipeTarget\\(event\\)\\s*\\{[\\s\\S]*?if \\(state\\.section === 'mine' && state\\.ticketWalletOpen\\) return null;/);
-  assert.match(app, /data-ticket-wallet-view=\"' \\+ id \\+ '\"/);
-  assert.match(app, /const ticketWalletView = event\\.target\\.closest\\('\\[data-ticket-wallet-view\\]'\\)/);
+  assert.match(app, /ticketWalletJourneys:\s*'轨迹'/);
+  assert.match(app, /ticketWalletJourneys:\s*'Track'/);
+  assert.match(app, /function pageSwipeTarget\(event\)\s*\{[\s\S]*?if \(state\.section === 'mine' && state\.ticketWalletOpen\) return null;/);
+  assert.match(app, /data-ticket-wallet-view="' \+ id \+ '"/);
+  assert.match(app, /const ticketWalletView = event\.target\.closest\('\[data-ticket-wallet-view\]'\)/);
 });
 
 test('app and service worker cache keys are bumped with the app version', () => {
@@ -159,12 +158,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\\.18\\.1256'/);
-  assert.match(index, /app\\.js\\?v=2\\.18\\.1256/);
-  assert.match(index, /style\.css\?v=2\\.18\\.971/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1565'/);
-  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1256/);
-  assert.match(serviceWorker, /style\.css\?v=2\\.18\\.971/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1257'/);
+  assert.match(index, /style\.css\?v=2\.18\.972/);
+  assert.match(index, /app\.js\?v=2\.18\.1257/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1566'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.972/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1257/);
 });
 
 
@@ -176,14 +175,13 @@ test('dark journey maps use neutral tile styling and distinct route and track co
   assert.match(app, /color: routeStyle\.lineColor/);
   assert.match(app, /className: 'ticket-wallet-map-route'/);
   assert.match(app, /className: 'ticket-wallet-map-track'/);
-  assert.match(css, /html:is\(\[data-theme="dark"\], \[data-theme-mode="dark-gray"\]\)/);
+  assert.match(css, /html:is\(\[data-theme=\"dark\"\], \[data-theme-mode=\"dark-gray\"\]\)/);
   assert.match(css, /filter: grayscale\(1\) saturate\(\.42\) brightness\(\.6\) contrast\(\.94\)/);
   assert.match(css, /--ticket-wallet-map-route-line: #d4d9df/);
   assert.match(css, /--ticket-wallet-map-track-line: #f1f3f5/);
   assert.match(css, /--ticket-wallet-map-route-casing: rgba\(12, 15, 18, \.92\)/);
   assert.match(css, /ticket-wallet-map-route-comic[\s\S]*?stroke-width: 2\.5px !important/);
 });
-
 
 test('journey map label and layout stay quiet while legend filtering remains available', () => {
   const app = read('dist/app.js');
@@ -197,21 +195,31 @@ test('journey map label and layout stay quiet while legend filtering remains ava
   assert.match(css, /ticket-wallet-map-legend-item\.is-active \{[^}]*border: 0 !important;[^}]*background: transparent !important;[^}]*box-shadow: none !important/);
   assert.match(css, /ticket-wallet-map-controls button \{[^}]*width: 32px;[^}]*height: 32px/);
   assert.match(css, /ticket-wallet-map-controls svg \{[^}]*width: 16px;[^}]*height: 16px/);
-  assert.match(css, /ticket-wallet-map-controls button:hover,[\\s\\S]*?background: var\(--panel-2\);[^}]*color: var\(--ink\)/);
+  assert.match(css, /ticket-wallet-map-controls button:hover,[\s\S]*?background: var\(--panel-2\);[^}]*color: var\(--ink\)/);
 });
 
-
-test('journey map filter legend overlays the map and wraps when it does not fit', () => {
+test('journey map legend uses short labels, no count or panel, and wraps over the map', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
   const start = app.indexOf('function ticketWalletJourneyMapMarkup(');
-  const end = app.indexOf('function ticketWalletJourneyMapCountLabel(', start);
+  const end = app.indexOf('function renderTicketWalletJourneys(', start);
   const mapMarkup = app.slice(start, end);
+  const overlayStart = css.indexOf('.ticket-wallet-map-overlay {');
+  const overlayEnd = css.indexOf('@media (max-width: 760px)', overlayStart);
+  const overlayCss = css.slice(overlayStart, overlayEnd);
 
-  assert.ok(mapMarkup.indexOf('class="ticket-wallet-map-overlay"') < mapMarkup.indexOf('data-ticket-wallet-real-map'));\n  assert.match(mapMarkup, /ticketWalletMapLegendMarkup\(countLabel\)/);
+  assert.ok(mapMarkup.indexOf('class="ticket-wallet-map-overlay"') < mapMarkup.indexOf('data-ticket-wallet-real-map'));
+  assert.match(mapMarkup, /ticketWalletMapLegendMarkup\(\)/);
+  assert.match(app, /train: \['火车', 'Train'\], flight: \['飞机', 'Flight'\], car: \['汽车', 'Car'\], ferry: \['轮船', 'Ferry'\]/);
+  assert.match(app, /: '娱乐'/);
+  assert.match(app, /: '餐饮'/);
+  assert.doesNotMatch(app, /ticket-wallet-map-count|ticketWalletJourneyMapCountLabel|个票面地点/);
   assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
   assert.match(css, /ticket-wallet-map-overlay \{[^}]*position: absolute;[^}]*right: 52px;[^}]*left: 10px/);
+  assert.match(overlayCss, /pointer-events: none/);
+  assert.match(overlayCss, /ticket-wallet-map-legend-item \{[^}]*pointer-events: auto/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*flex-wrap: wrap/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*overflow: visible/);
-  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-count \{[^}]*margin-left: auto;[^}]*white-space: nowrap/);
+  assert.doesNotMatch(overlayCss, /background:|border:|box-shadow:|padding:/);
+  assert.doesNotMatch(css, /ticket-wallet-map-count/);
 });
