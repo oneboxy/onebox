@@ -14909,10 +14909,10 @@ body:has(.ticket-wallet-page) .ticket-wallet-add-page .ticket-wallet-add-close {
 .ticket-wallet-map-legend-icon { display: grid; width: 15px; height: 15px; place-items: center; color: var(--route-color); }
 .ticket-wallet-map-legend-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .ticket-wallet-map-legend-item > i { display: block; width: 20px; height: 2px; border-radius: 2px; background: var(--route-pattern); }
-.ticket-wallet-map-legend-train { --route-color: var(--ink); --route-pattern: var(--ink); }
-.ticket-wallet-map-legend-flight { --route-color: var(--ink); --route-pattern: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 7px); }
-.ticket-wallet-map-legend-car { --route-color: var(--ink); --route-pattern: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 12px, var(--ink) 12px 14px, transparent 14px 18px); }
-.ticket-wallet-map-legend-ferry { --route-color: var(--ink); --route-pattern: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 6px); }
+.ticket-wallet-map-legend-train { --route-color: var(--ticket-wallet-map-route-line, var(--ink)); --route-pattern: var(--ticket-wallet-map-route-line, var(--ink)); }
+.ticket-wallet-map-legend-flight { --route-color: var(--ticket-wallet-map-route-line, var(--ink)); --route-pattern: repeating-linear-gradient(90deg, var(--ticket-wallet-map-route-line, var(--ink)) 0 3px, transparent 3px 7px); }
+.ticket-wallet-map-legend-car { --route-color: var(--ticket-wallet-map-route-line, var(--ink)); --route-pattern: repeating-linear-gradient(90deg, var(--ticket-wallet-map-route-line, var(--ink)) 0 8px, transparent 8px 12px, var(--ticket-wallet-map-route-line, var(--ink)) 12px 14px, transparent 14px 18px); }
+.ticket-wallet-map-legend-ferry { --route-color: var(--ticket-wallet-map-route-line, var(--ink)); --route-pattern: repeating-linear-gradient(90deg, var(--ticket-wallet-map-route-line, var(--ink)) 0 2px, transparent 2px 6px); }
 .ticket-wallet-map-legend-entertainment,
 .ticket-wallet-map-legend-dining { --route-color: var(--ink); }
 .ticket-wallet-map-legend-item > b { display: block; width: 9px; height: 9px; flex: 0 0 9px; border: 2px solid var(--route-color); border-radius: 50% 50% 50% 2px; background: var(--panel); transform: rotate(-45deg); }
@@ -22386,4 +22386,39 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .dev-timestamp-datet
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-dialog-card,
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .onebox-announcement-overlay > article {
   background: var(--bg) !important;
+}
+
+
+/* Dark ticket maps use a quiet neutral basemap and separate route contrast. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) {
+  --ticket-wallet-map-route-line: #d4d9df;
+  --ticket-wallet-map-track-line: #f1f3f5;
+  --ticket-wallet-map-route-casing: rgba(12, 15, 18, .92);
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-real-map:not(.is-simplified-map) .leaflet-tile-pane,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-fallback-map:not(.is-simplified-map) .ticket-wallet-fallback-tiles {
+  filter: grayscale(1) saturate(.42) brightness(.6) contrast(.94);
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-map-route path {
+  filter: drop-shadow(0 0 1.25px var(--ticket-wallet-map-route-casing));
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-map-track {
+  filter: drop-shadow(0 0 1.5px var(--ticket-wallet-map-route-casing));
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-fallback-route polyline:first-of-type {
+  stroke-width: 3.3px !important;
+  opacity: .98;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-fallback-route polyline:last-of-type {
+  stroke-width: 2.4px !important;
+  opacity: .98;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map.leaflet-container,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-fallback-map.is-simplified-map {
+  background-color: #202529;
+  background-image: linear-gradient(145deg, #292e32 0%, #1d2226 100%);
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .ticket-wallet-map-route-comic {
+  stroke-width: 2.5px !important;
+  opacity: .98 !important;
 }
