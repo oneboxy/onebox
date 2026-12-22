@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1262';
+const APP_VERSION = '2.18.1263';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6552,6 +6552,27 @@ function ticketWalletMapControlFeedback(button, message, originalLabel, duration
     delete button.__ticketWalletFeedbackTimer;
   }, duration);
 }
+
+function ticketWalletSyncMapFullscreenViewport(element) {
+  const canvas = element?.closest('.ticket-wallet-route-map-canvas');
+  if (!canvas) return;
+  const active = document.fullscreenElement === canvas || canvas.classList.contains('is-fullscreen');
+  if (active) {
+    const viewport = window.visualViewport;
+    const width = Math.max(1, Math.round(Number(viewport?.width) || window.innerWidth || document.documentElement.clientWidth));
+    const height = Math.max(1, Math.round(Number(viewport?.height) || window.innerHeight || document.documentElement.clientHeight));
+    canvas.style.setProperty('--ticket-wallet-map-viewport-width', width + 'px');
+    canvas.style.setProperty('--ticket-wallet-map-viewport-height', height + 'px');
+  } else {
+    canvas.style.removeProperty('--ticket-wallet-map-viewport-width');
+    canvas.style.removeProperty('--ticket-wallet-map-viewport-height');
+  }
+  requestAnimationFrame(() => {
+    const activeMap = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
+    if (activeMap && element.isConnected) activeMap.invalidateSize({ pan: false });
+  });
+}
+
 function ticketWalletHandleMapControl(action, element, button) {
   const map = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
   const fallback = element?.__ticketWalletFallbackMap;
@@ -6564,17 +6585,19 @@ function ticketWalletHandleMapControl(action, element, button) {
   if (action === 'fullscreen') {
     const canvas = element?.closest('.ticket-wallet-route-map-canvas');
     if (!canvas) return;
-    const sync = () => requestAnimationFrame(() => {
-      const activeMap = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
-      if (activeMap) activeMap.invalidateSize();
-    });
+    const sync = () => ticketWalletSyncMapFullscreenViewport(element);
     if (document.fullscreenElement === canvas) {
       document.exitFullscreen?.().then(sync).catch(() => {});
     } else if (canvas.classList.contains('is-fullscreen')) {
       canvas.classList.remove('is-fullscreen');
       sync();
     } else if (canvas.requestFullscreen) {
-      canvas.requestFullscreen().then(sync).catch(() => { canvas.classList.add('is-fullscreen'); sync(); });
+      try {
+        Promise.resolve(canvas.requestFullscreen()).then(sync).catch(() => { canvas.classList.add('is-fullscreen'); sync(); });
+      } catch {
+        canvas.classList.add('is-fullscreen');
+        sync();
+      }
     } else {
       canvas.classList.add('is-fullscreen');
       sync();
@@ -7010,7 +7033,14 @@ async function hydrateTicketWalletMap() {
       return container;
     };
     mapControls.addTo(map);
-    document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => map.invalidateSize()), { signal: mapListeners.signal });
+    const mapCanvas = element.closest('.ticket-wallet-route-map-canvas');
+    const syncFullscreenViewport = () => {
+      if (document.fullscreenElement === mapCanvas || mapCanvas?.classList.contains('is-fullscreen')) ticketWalletSyncMapFullscreenViewport(element);
+    };
+    document.addEventListener('fullscreenchange', () => ticketWalletSyncMapFullscreenViewport(element), { signal: mapListeners.signal });
+    window.addEventListener('resize', syncFullscreenViewport, { signal: mapListeners.signal });
+    window.addEventListener('orientationchange', syncFullscreenViewport, { signal: mapListeners.signal });
+    window.visualViewport?.addEventListener('resize', syncFullscreenViewport, { signal: mapListeners.signal });
 
     const bounds = [];
     const duplicateRoutes = new Map();
