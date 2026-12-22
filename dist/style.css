@@ -18260,13 +18260,6 @@ html[data-theme="dark"] .ticket-wallet-fallback-map.is-simplified-map {
   -webkit-overflow-scrolling: touch;
 }
 .ticket-wallet-map-toolbar .ticket-wallet-map-legend::-webkit-scrollbar { display: none; }
-.ticket-wallet-map-count {
-  flex: 0 0 auto;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-}
 .ticket-wallet-map-controls button { position: relative; }
 .ticket-wallet-map-controls-wrap { position: relative; overflow: visible; }
 .ticket-wallet-map-feedback {
@@ -18293,7 +18286,6 @@ html[data-theme="dark"] .ticket-wallet-fallback-map.is-simplified-map {
 .ticket-wallet-map-controls button[aria-busy="true"] { color: var(--primary) !important; }
 @media (max-width: 760px) {
   .ticket-wallet-map-toolbar { gap: 8px; }
-  .ticket-wallet-map-count { font-size: 10px; }
 }
 
 
@@ -22523,11 +22515,7 @@ body:has(.ticket-wallet-page) .ticket-wallet-map-overlay {
   left: 10px;
   z-index: 650;
   box-sizing: border-box;
-  padding: 5px 7px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--ink);
+  pointer-events: none;
 }
 body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-legend {
   display: flex;
@@ -22537,21 +22525,17 @@ body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-lege
   min-width: 0;
   overflow: visible;
   margin: 0;
+  pointer-events: none;
 }
 body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-legend-item {
   flex: 0 0 auto;
-}
-body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-count {
-  flex: 0 0 auto;
-  margin-left: auto;
-  white-space: nowrap;
+  pointer-events: auto;
 }
 @media (max-width: 760px) {
   body:has(.ticket-wallet-page) .ticket-wallet-map-overlay {
     top: 8px;
     right: 48px;
     left: 8px;
-    padding: 4px 6px;
   }
   body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-legend {
     gap: 2px 5px;
