@@ -162,7 +162,7 @@ test('app and service worker cache keys are bumped with the app version', () => 
   assert.match(app, /const APP_VERSION = '2\\.18\\.1256'/);
   assert.match(index, /app\\.js\\?v=2\\.18\\.1256/);
   assert.match(index, /style\.css\?v=2\\.18\\.971/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1565'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1566'/);
   assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1256/);
   assert.match(serviceWorker, /style\.css\?v=2\\.18\\.971/);
 });
@@ -201,17 +201,28 @@ test('journey map label and layout stay quiet while legend filtering remains ava
 });
 
 
-test('journey map filter legend overlays the map and wraps when it does not fit', () => {
+test('journey map legend uses short labels, no count or panel, and wraps over the map', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
   const start = app.indexOf('function ticketWalletJourneyMapMarkup(');
-  const end = app.indexOf('function ticketWalletJourneyMapCountLabel(', start);
+  const end = app.indexOf('function renderTicketWalletJourneys(', start);
   const mapMarkup = app.slice(start, end);
+  const overlayStart = css.indexOf('.ticket-wallet-map-overlay {');
+  const overlayEnd = css.indexOf('@media (max-width: 760px)', overlayStart);
+  const overlayCss = css.slice(overlayStart, overlayEnd);
 
-  assert.ok(mapMarkup.indexOf('class="ticket-wallet-map-overlay"') < mapMarkup.indexOf('data-ticket-wallet-real-map'));\n  assert.match(mapMarkup, /ticketWalletMapLegendMarkup\(countLabel\)/);
+  assert.ok(mapMarkup.indexOf('class="ticket-wallet-map-overlay"') < mapMarkup.indexOf('data-ticket-wallet-real-map'));
+  assert.match(mapMarkup, /ticketWalletMapLegendMarkup\(\)/);
+  assert.match(app, /train: \['火车', 'Train'\], flight: \['飞机', 'Flight'\], car: \['汽车', 'Car'\], ferry: \['轮船', 'Ferry'\]/);
+  assert.match(app, /: '娱乐'/);
+  assert.match(app, /: '餐饮'/);
+  assert.doesNotMatch(app, /ticket-wallet-map-count|ticketWalletJourneyMapCountLabel|个票面地点/);
   assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
   assert.match(css, /ticket-wallet-map-overlay \{[^}]*position: absolute;[^}]*right: 52px;[^}]*left: 10px/);
+  assert.match(overlayCss, /pointer-events: none/);
+  assert.match(overlayCss, /ticket-wallet-map-legend-item \{[^}]*pointer-events: auto/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*flex-wrap: wrap/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*overflow: visible/);
-  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-count \{[^}]*margin-left: auto;[^}]*white-space: nowrap/);
+  assert.doesNotMatch(overlayCss, /background:|border:|box-shadow:|padding:/);
+  assert.doesNotMatch(css, /ticket-wallet-map-count/);
 });
