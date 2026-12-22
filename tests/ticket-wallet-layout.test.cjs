@@ -158,12 +158,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1257'/);
-  assert.match(index, /style\.css\?v=2\.18\.972/);
-  assert.match(index, /app\.js\?v=2\.18\.1257/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1566'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.972/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1257/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1258'/);
+  assert.match(index, /style\.css\?v=2\.18\.973/);
+  assert.match(index, /app\.js\?v=2\.18\.1258/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1567'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.973/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1258/);
 });
 
 
@@ -222,4 +222,18 @@ test('journey map legend uses short labels, no count or panel, and wraps over th
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*overflow: visible/);
   assert.doesNotMatch(overlayCss, /background:|border:|box-shadow:|padding:/);
   assert.doesNotMatch(css, /ticket-wallet-map-count/);
+});
+
+
+test('simplified map keeps standard tiles as fallback until the vector base loads', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/style.css');
+
+  assert.match(app, /const fallbackTileLayer = L\.tileLayer\(ticketWalletMapTileUrl\(\),[\s\S]*?\)\.addTo\(map\)/);
+  assert.match(app, /element\.classList\.toggle\('is-map-base-fallback', isSimplifiedMap\)/);
+  assert.match(app, /const preserveTileFallback = \(\) =>[\s\S]*?fallbackTileLayer\.addTo\(map\)/);
+  assert.match(app, /comicMap\.on\('error',[\s\S]*?preserveTileFallback\(\)/);
+  assert.match(app, /Comic vector map timed out; using the standard tile fallback\.[\s\S]*?preserveTileFallback\(\)/);
+  assert.match(app, /if \(fallbackTileLayer && map\.hasLayer\(fallbackTileLayer\)\) map\.removeLayer\(fallbackTileLayer\);\s*mapElement\.classList\.remove\('is-map-base-fallback'\)/);
+  assert.match(css, /ticket-wallet-real-map\.is-simplified-map:not\(\.is-map-base-fallback\) \.leaflet-tile-pane > \.leaflet-tile-container/);
 });
