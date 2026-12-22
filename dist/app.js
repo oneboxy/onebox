@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1257';
+const APP_VERSION = '2.18.1258';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6388,6 +6388,8 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   let comicMapRemoved = false;
   let syncFrame = 0;
   let settlementTimer = 0;
+  const mapElement = map.getContainer();
+  const vectorAttribution = '<a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
   const removeComicMap = () => {
     if (comicMapRemoved) return;
     comicMapRemoved = true;
@@ -6396,6 +6398,16 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   const applyStyle = () => {
     if (comicMap.isStyleLoaded()) ticketWalletApplyComicMapStyle(comicMap);
   };
+  const preserveTileFallback = () => {
+    if (disposed) return;
+    settled = true;
+    window.clearTimeout(settlementTimer);
+    mapElement.classList.add('is-map-base-fallback');
+    if (fallbackTileLayer && !map.hasLayer(fallbackTileLayer)) fallbackTileLayer.addTo(map);
+    map.attributionControl.removeAttribution(vectorAttribution);
+    removeComicMap();
+    host.remove();
+  };
   const revealVectorMap = () => {
     if (disposed || settled || !comicMap.isStyleLoaded()) return;
     if (typeof comicMap.areTilesLoaded === 'function' && !comicMap.areTilesLoaded()) return;
@@ -6403,7 +6415,8 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     // The simplified canvas is intentionally useful even when a region has
     // no water or city features: its quiet land color is the base map.
     if (fallbackTileLayer && map.hasLayer(fallbackTileLayer)) map.removeLayer(fallbackTileLayer);
-    map.attributionControl.addAttribution('<a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>');
+    mapElement.classList.remove('is-map-base-fallback');
+    map.attributionControl.addAttribution(vectorAttribution);
     settled = true;
     window.clearTimeout(settlementTimer);
   };
@@ -6412,7 +6425,10 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     requestAnimationFrame(() => requestAnimationFrame(revealVectorMap));
   });
   comicMap.on('idle', revealVectorMap);
-  comicMap.on('error', (event) => console.warn('Comic vector map request failed.', event?.error || event));
+  comicMap.on('error', (event) => {
+    console.warn('Comic vector map request failed; using the standard tile fallback.', event?.error || event);
+    preserveTileFallback();
+  });
   if (comicMap.isStyleLoaded()) applyStyle();
   const syncCamera = () => {
     if (disposed) return;
@@ -6442,9 +6458,8 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   settlementTimer = window.setTimeout(() => {
     if (disposed || settled) return;
     settled = true;
-    console.warn('Comic vector map timed out; retaining the paper background.');
-    removeComicMap();
-    host.remove();
+    console.warn('Comic vector map timed out; using the standard tile fallback.');
+    preserveTileFallback();
   }, 8000);
   const themeObserver = new MutationObserver(applyStyle);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -6953,7 +6968,8 @@ async function hydrateTicketWalletMap() {
     element.__ticketWalletMap = map;
     element.__ticketWalletLeaflet = L;
     if (isSimplifiedMap) element.insertAdjacentHTML('afterbegin', ticketWalletComicFilterMarkup());
-    const fallbackTileLayer = isSimplifiedMap ? null : L.tileLayer(ticketWalletMapTileUrl(), { maxZoom: mapMaxZoom, detectRetina: true, attribution: ticketWalletMapTileAttribution() }).addTo(map);
+    const fallbackTileLayer = L.tileLayer(ticketWalletMapTileUrl(), { maxZoom: mapMaxZoom, detectRetina: true, attribution: ticketWalletMapTileAttribution() }).addTo(map);
+    element.classList.toggle('is-map-base-fallback', isSimplifiedMap);
     const mapListeners = new AbortController();
     map.once('unload', () => mapListeners.abort());
     const mapControls = L.control({ position: 'bottomright' });
