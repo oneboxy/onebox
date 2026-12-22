@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1261';
+const APP_VERSION = '2.18.1262';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -166,6 +166,23 @@ const desktopPageTabs = $('#desktopPageTabs');
 const toolNavPlaceholder = document.createComment('tool navigation position');
 nav.parentNode.insertBefore(toolNavPlaceholder, nav);
 const workspace = $('#workspace');
+const appHeader = document.querySelector('.app-header');
+function syncMineTopSpacing() {
+  const pageMain = workspace.closest('main');
+  if (!pageMain) return;
+  if (state.section !== 'mine') {
+    pageMain.style.removeProperty('padding-top');
+    return;
+  }
+  const headerHeight = appHeader?.getBoundingClientRect().height;
+  if (!Number.isFinite(headerHeight) || headerHeight <= 0) return;
+  pageMain.style.setProperty('padding-top', `${headerHeight}px`, 'important');
+}
+window.addEventListener('resize', syncMineTopSpacing, { passive: true });
+window.visualViewport?.addEventListener('resize', syncMineTopSpacing, { passive: true });
+if (appHeader && typeof ResizeObserver === 'function') {
+  new ResizeObserver(syncMineTopSpacing).observe(appHeader);
+}
 const pageSwipeStage = document.createElement('div');
 pageSwipeStage.id = 'pageSwipeStage';
 pageSwipeStage.className = 'page-swipe-stage';
@@ -15038,11 +15055,7 @@ function render() {
     scheduleHomeFeedPrefetch();
   }
   const developerFullscreen = state.section === 'tools' && state.tool === 'dev';
-  const pageMain = workspace.closest('main');
-  if (pageMain) {
-    if (state.section === 'mine') pageMain.style.setProperty('padding-top', 'var(--app-header-height)', 'important');
-    else pageMain.style.removeProperty('padding-top');
-  }
+  syncMineTopSpacing();
   nav.hidden = state.section !== 'tools' || state.tool === 'track';
   const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation, track: () => window.OneBoxTrack.render() };
   workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
