@@ -22533,7 +22533,7 @@ body:has(.ticket-wallet-page) .ticket-wallet-map-overlay .ticket-wallet-map-lege
 }
 @media (max-width: 760px) {
   body:has(.ticket-wallet-page) .ticket-wallet-map-overlay {
-    top: 8px;
+    top: 40px;
     right: 48px;
     left: 8px;
   }

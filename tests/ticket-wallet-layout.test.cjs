@@ -159,10 +159,10 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const serviceWorker = read('dist/sw.js');
 
   assert.match(app, /const APP_VERSION = '2\.18\.1260'/);
-  assert.match(index, /style\.css\?v=2\.18\.976/);
+  assert.match(index, /style\.css\?v=2\.18\.977/);
   assert.match(index, /app\.js\?v=2\.18\.1260/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1570'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.976/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1571'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.977/);
   assert.match(serviceWorker, /app\.js\?v=2\.18\.1260/);
 });
 
@@ -216,6 +216,10 @@ test('journey map legend uses short labels, no count or panel, and wraps over th
   assert.doesNotMatch(app, /ticket-wallet-map-count|ticketWalletJourneyMapCountLabel|个票面地点/);
   assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
   assert.match(css, /ticket-wallet-map-overlay \{[^}]*position: absolute;[^}]*right: 52px;[^}]*left: 10px/);
+  const mobileOverlayStart = css.lastIndexOf('body:has(.ticket-wallet-page) .ticket-wallet-map-overlay {');
+  const mobileOverlayEnd = css.indexOf('}', mobileOverlayStart);
+  const mobileOverlayRule = css.slice(mobileOverlayStart, mobileOverlayEnd);
+  assert.match(mobileOverlayRule, /top: 40px/);
   assert.match(overlayCss, /pointer-events: none/);
   assert.match(overlayCss, /ticket-wallet-map-legend-item \{[^}]*pointer-events: auto/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*flex-wrap: wrap/);
