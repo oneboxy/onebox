@@ -159,12 +159,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\\.18\\.1256'/);
-  assert.match(index, /app\\.js\\?v=2\\.18\\.1256/);
-  assert.match(index, /style\.css\?v=2\\.18\\.971/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1257'/);
+  assert.match(index, /app\.js\?v=2\.18\.1257/);
+  assert.match(index, /style\.css\?v=2\.18\.972/);
   assert.match(serviceWorker, /const CACHE = 'onebox-v1566'/);
-  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1256/);
-  assert.match(serviceWorker, /style\.css\?v=2\\.18\\.971/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1257/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.972/);
 });
 
 
