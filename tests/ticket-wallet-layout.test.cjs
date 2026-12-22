@@ -114,13 +114,13 @@ test('journey map route colors follow the theme foreground and use line patterns
   const routeStyles = app.match(/const TICKET_WALLET_ROUTE_STYLES = Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1] || '';
   const placeStyles = app.match(/const TICKET_WALLET_PLACE_STYLES = Object\.freeze\(\{([^\n]*)/)?.[1] || '';
 
-  assert.match(routeStyles, /train: \{ color: 'var\(--ink\)', dash: '' \}/);
-  assert.match(routeStyles, /flight: \{ color: 'var\(--ink\)', dash: '3 6' \}/);
-  assert.match(routeStyles, /car: \{ color: 'var\(--ink\)', dash: '10 4 2 4' \}/);
-  assert.match(routeStyles, /ferry: \{ color: 'var\(--ink\)', dash: '2 6' \}/);
+  assert.match(routeStyles, /train: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '' \}/);
+  assert.match(routeStyles, /flight: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '3 6' \}/);
+  assert.match(routeStyles, /car: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '10 4 2 4' \}/);
+  assert.match(routeStyles, /ferry: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '2 6' \}/);
   assert.match(placeStyles, /entertainment: \{ color: 'var\(--ink\)'/);
   assert.match(placeStyles, /dining: \{ color: 'var\(--ink\)'/);
-  assert.match(app, /const trackColor = 'var\(--ink\)'/);
+  assert.match(app, /const trackColor = 'var\(--ticket-wallet-map-track-line, var\(--ink\)\)'/);
   assert.match(app, /stroke="var\(--panel\)"/);
   assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.2 : 1\.8/);
   assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.8 : 2\.3/);
@@ -131,7 +131,7 @@ test('journey map route colors follow the theme foreground and use line patterns
     const rule = ['entertainment', 'dining'].includes(category)
       ? css.match(/\.ticket-wallet-map-legend-entertainment,\s*\.ticket-wallet-map-legend-dining\s*\{([^}]*)\}/)?.[1] || ''
       : css.match(new RegExp('\\.ticket-wallet-map-legend-' + category + '\\s*\\{([^}]*)\\}'))?.[1] || '';
-    assert.match(rule, /--route-color:\s*var\(--ink\)/, category + ' icon should follow the theme text color');
+    assert.match(rule, ['train', 'flight', 'car', 'ferry'].includes(category) ? /--route-color:\s*var\(--ticket-wallet-map-route-line, var\(--ink\)\)/ : /--route-color:\s*var\(--ink\)/, category + ' icon should follow the map or theme color');
   }
   assert.match(css, /ticket-wallet-map-legend-flight\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-legend-car\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
@@ -159,8 +159,27 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\\.18\\.1253'/);
-  assert.match(index, /app\\.js\\?v=2\\.18\\.1253/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1562'/);
-  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1253/);
+  assert.match(app, /const APP_VERSION = '2\\.18\\.1254'/);
+  assert.match(index, /app\\.js\\?v=2\\.18\\.1254/);
+  assert.match(index, /style\.css\?v=2\.18\.969/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1563'/);
+  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1254/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.969/);
+});
+
+
+test('dark journey maps use neutral tile styling and distinct route and track contrast', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/style.css');
+
+  assert.match(app, /lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)'/);
+  assert.match(app, /color: routeStyle\.lineColor/);
+  assert.match(app, /className: 'ticket-wallet-map-route'/);
+  assert.match(app, /className: 'ticket-wallet-map-track'/);
+  assert.match(css, /html:is\(\[data-theme="dark"\], \[data-theme-mode="dark-gray"\]\)/);
+  assert.match(css, /filter: grayscale\(1\) saturate\(\.42\) brightness\(\.6\) contrast\(\.94\)/);
+  assert.match(css, /--ticket-wallet-map-route-line: #d4d9df/);
+  assert.match(css, /--ticket-wallet-map-track-line: #f1f3f5/);
+  assert.match(css, /--ticket-wallet-map-route-casing: rgba\(12, 15, 18, \.92\)/);
+  assert.match(css, /ticket-wallet-map-route-comic[\s\S]*?stroke-width: 2\.5px !important/);
 });

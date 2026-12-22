@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1253';
+const APP_VERSION = '2.18.1254';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6592,10 +6592,10 @@ function ticketWalletMapPlaceKey(value) {
 function ticketWalletMapCache() { return parseStored(STORAGE.ticketWalletMapCache, {}) || {}; }
 function saveTicketWalletMapCache(cache) { try { localStorage.setItem(STORAGE.ticketWalletMapCache, JSON.stringify(cache)); } catch { /* private mode can deny storage */ } }
 const TICKET_WALLET_ROUTE_STYLES = Object.freeze({
-  train: { color: 'var(--ink)', dash: '' },
-  flight: { color: 'var(--ink)', dash: '3 6' },
-  car: { color: 'var(--ink)', dash: '10 4 2 4' },
-  ferry: { color: 'var(--ink)', dash: '2 6' },
+  train: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '' },
+  flight: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '3 6' },
+  car: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '10 4 2 4' },
+  ferry: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '2 6' },
 });
 const TICKET_WALLET_ROUTE_LABELS = Object.freeze({ train: ['火车路线', 'Train route'], flight: ['飞机路线', 'Flight route'], car: ['汽车路线', 'Car route'], ferry: ['轮船路线', 'Ferry route'] });
 const TICKET_WALLET_PLACE_STYLES = Object.freeze({ entertainment: { color: 'var(--ink)', icon: TICKET_TYPES.movie.icon }, dining: { color: 'var(--ink)', icon: TICKET_TYPES.dining.icon } });
@@ -6698,7 +6698,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
     const points = from && to && duplicateIndex
       ? [from, [(from[0] + to[0]) / 2 + duplicateIndex * .12, (from[1] + to[1]) / 2 - duplicateIndex * .12], to]
       : [from, to].filter(Boolean);
-    models.push({ group, from, to, points, type, color: style.color, dash: style.dash });
+    models.push({ group, from, to, points, type, color: style.lineColor, dash: style.dash });
     addMarker(from, group.from || (state.language === 'en' ? 'Origin' : '起点'), group, type);
     addMarker(to, group.to || (state.language === 'en' ? 'Destination' : '终点'), group, type);
   });
@@ -6753,7 +6753,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
       const id = model.group.records[0]?.id || '';
       const title = [model.group.from, model.group.to].filter(Boolean).join(' → ');
       const dash = model.dash ? ' stroke-dasharray="' + model.dash + '"' : '';
-      return '<g class="ticket-wallet-fallback-route" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(title) + '"><title>' + escapeHtml(title) + '</title><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="' + model.color + '" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '2.2' : '1.8') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="' + model.color + '" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '1.8' : '1.5') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline></g>';
+      return '<g class="ticket-wallet-fallback-route" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(title) + '"><title>' + escapeHtml(title) + '</title><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="var(--ticket-wallet-map-route-casing, ' + model.color + ')" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '2.2' : '1.8') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="' + model.color + '" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '1.8' : '1.5') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline></g>';
     }).join('');
     const markers = [...markerGroups.values()].map((marker) => {
       const screen = projectOnScreen(marker.point);
@@ -7011,10 +7011,10 @@ async function hydrateTicketWalletMap() {
         ? [fromPoint, L.latLng((fromPoint.lat + toPoint.lat) / 2 + duplicateIndex * .12, (fromPoint.lng + toPoint.lng) / 2 - duplicateIndex * .12), toPoint]
         : [fromPoint, toPoint];
       const route = L.polyline(routePoints, {
-        color: routeStyle.color,
+        color: routeStyle.lineColor,
         weight: ticketWalletMapMode === 'simplified' ? 2.2 : 1.8,
         opacity: ticketWalletMapMode === 'simplified' ? .92 : .78,
-        className: ticketWalletMapMode === 'simplified' ? 'ticket-wallet-map-route-comic' : '',
+        className: 'ticket-wallet-map-route' + (ticketWalletMapMode === 'simplified' ? ' ticket-wallet-map-route-comic' : ''),
         dashArray: routeStyle.dash || null,
         lineCap: 'round',
         lineJoin: 'round',
@@ -7027,7 +7027,7 @@ async function hydrateTicketWalletMap() {
       if (!point) return;
       addPoint(L.latLng(point[0], point[1]), entry.location, entry.group, entry.type);
     });
-    const trackColor = 'var(--ink)';
+    const trackColor = 'var(--ticket-wallet-map-track-line, var(--ink))';
     journeyTracks.forEach((track) => {
       const points = track.points.filter((point) => Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))).map((point) => L.latLng(Number(point.lat), Number(point.lng)));
       if (!points.length) return;
@@ -7037,7 +7037,7 @@ async function hydrateTicketWalletMap() {
       const date = document.createElement('small'); date.textContent = new Date(track.start || track.saved || 0).toLocaleString();
       popup.append(title, document.createElement('br'), date);
       const route = points.length > 1
-        ? L.polyline(points, { color: trackColor, weight: ticketWalletMapMode === 'simplified' ? 2.8 : 2.3, opacity: .9, lineCap: 'round', lineJoin: 'round' }).addTo(map).bindPopup(popup)
+        ? L.polyline(points, { color: trackColor, weight: ticketWalletMapMode === 'simplified' ? 2.8 : 2.3, opacity: .96, className: 'ticket-wallet-map-track', lineCap: 'round', lineJoin: 'round' }).addTo(map).bindPopup(popup)
         : L.circleMarker(points[0], { radius: 5, color: trackColor, weight: 1.7, fillColor: 'var(--panel)', fillOpacity: 1 }).addTo(map).bindPopup(popup);
       journeyTrackLayers.push({ id: track.id, layer: route, points });
       if (points.length > 1) points.forEach((point, index) => {
