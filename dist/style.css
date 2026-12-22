@@ -18364,7 +18364,7 @@ body:has(.ticket-wallet-page) .ticket-wallet-comic-filter-defs {
   overflow: hidden;
   pointer-events: none;
 }
-body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map .leaflet-tile-pane > .leaflet-tile-container,
+body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-simplified-map:not(.is-map-base-fallback) .leaflet-tile-pane > .leaflet-tile-container,
 body:has(.ticket-wallet-page) .ticket-wallet-fallback-map.is-simplified-map .ticket-wallet-fallback-tiles {
   display: none !important;
 }
