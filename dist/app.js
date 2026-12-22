@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1259';
+const APP_VERSION = '2.18.1260';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7139,7 +7139,7 @@ function ticketWalletJourneyMapMarkup(journeys, places = []) {
 function renderTicketWalletJourneys() {
   const journeys = ticketWalletMapJourneys(state.ticketWallet);
   const places = ticketWalletMapPlaceEntries(state.ticketWallet);
-  return ticketWalletJourneyMapMarkup(journeys, places) + (window.OneBoxTrack?.renderJourneyControls?.() || '') + '<section class="ticket-wallet-journey-list" data-ticket-wallet-journey-list>' + renderTicketWalletJourneyEntries() + '</section>';
+  return ticketWalletJourneyMapMarkup(journeys, places) + (window.OneBoxTrack?.renderJourneyControls?.() || '');
 }
 function ticketWalletJourneyTimestamp(value) {
   const timestamp = typeof value === 'number' ? value : new Date(value || 0).getTime();

@@ -158,12 +158,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1259'/);
-  assert.match(index, /style\.css\?v=2\.18\.975/);
-  assert.match(index, /app\.js\?v=2\.18\.1259/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1569'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.975/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1259/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1260'/);
+  assert.match(index, /style\.css\?v=2\.18\.976/);
+  assert.match(index, /app\.js\?v=2\.18\.1260/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1570'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.976/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1260/);
 });
 
 
@@ -229,18 +229,43 @@ test('journey map legend uses short labels, no count or panel, and wraps over th
   const selectedStyleEnd = css.indexOf('}', selectedStyleStart);
   const selectedStyle = css.slice(selectedStyleStart, selectedStyleEnd);
   assert.match(selectedStyle, /border: 1px solid var\(--line\) !important/);
-  assert.match(selectedStyle, /background: var\(--panel-2\) !important/);
+  assert.match(selectedStyle, /background: color-mix\(in srgb, var\(--ink\) 16%, var\(--panel-2\)\) !important/);
   assert.doesNotMatch(selectedStyle, /border: 2px|box-shadow: inset/);
 });
 
 
-test('journey ticket entries omit the ticket count under the title', () => {
+test('journey recorder view hides the history list while keeping the map and recorder controls', () => {
   const app = read('dist/app.js');
-  const start = app.indexOf('function renderTicketWalletJourneyEntries(');
-  const end = app.indexOf('function ticketWalletJourneyTabsMarkup(', start);
+  const start = app.indexOf('function renderTicketWalletJourneys()');
+  const end = app.indexOf('function ticketWalletJourneyTimestamp(', start);
   const renderer = app.slice(start, end);
 
-  assert.doesNotMatch(renderer, /group\.records\.length \+ ' ' \+ t\('ticketWalletCount'\)/);
+  assert.match(renderer, /ticketWalletJourneyMapMarkup\(journeys, places\)/);
+  assert.match(renderer, /window\.OneBoxTrack\?\.renderJourneyControls\?\.\(\)/);
+  assert.doesNotMatch(renderer, /ticket-wallet-journey-list|renderTicketWalletJourneyEntries\(\)/);
+});
+
+
+test('map controls use a neutral idle surface and transient or selected emphasis', () => {
+  const css = read('dist/style.css');
+  const rule = (selector) => {
+    const start = css.lastIndexOf(selector);
+    assert.notEqual(start, -1, 'missing CSS selector: ' + selector);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  const idle = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls button {');
+  const hover = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls button:hover {');
+  const pressed = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls button:active {');
+  const unselectedMode = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="false"] {');
+  const selectedMode = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="true"] {');
+
+  assert.match(idle, /background: var\(--panel-2\)/);
+  assert.match(idle, /color: var\(--muted\)/);
+  assert.match(hover, /background: var\(--panel-2\)/);
+  assert.match(hover, /color: var\(--muted\)/);
+  assert.match(pressed, /background: color-mix\(in srgb, var\(--ink\) 16%, var\(--panel-2\)\)/);
+  assert.match(unselectedMode, /background: var\(--panel-2\) !important/);
+  assert.match(selectedMode, /background: color-mix\(in srgb, var\(--ink\) 16%, var\(--panel-2\)\) !important/);
 });
 
 
