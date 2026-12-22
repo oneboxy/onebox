@@ -159,12 +159,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\\.18\\.1255'/);
-  assert.match(index, /app\\.js\\?v=2\\.18\\.1255/);
-  assert.match(index, /style\.css\?v=2\\.18\\.970/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1564'/);
-  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1255/);
-  assert.match(serviceWorker, /style\.css\?v=2\\.18\\.970/);
+  assert.match(app, /const APP_VERSION = '2\\.18\\.1256'/);
+  assert.match(index, /app\\.js\\?v=2\\.18\\.1256/);
+  assert.match(index, /style\.css\?v=2\\.18\\.971/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1565'/);
+  assert.match(serviceWorker, /app\\.js\\?v=2\\.18\\.1256/);
+  assert.match(serviceWorker, /style\.css\?v=2\\.18\\.971/);
 });
 
 
@@ -198,4 +198,20 @@ test('journey map label and layout stay quiet while legend filtering remains ava
   assert.match(css, /ticket-wallet-map-controls button \{[^}]*width: 32px;[^}]*height: 32px/);
   assert.match(css, /ticket-wallet-map-controls svg \{[^}]*width: 16px;[^}]*height: 16px/);
   assert.match(css, /ticket-wallet-map-controls button:hover,[\\s\\S]*?background: var\(--panel-2\);[^}]*color: var\(--ink\)/);
+});
+
+
+test('journey map filter legend overlays the map and wraps when it does not fit', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/style.css');
+  const start = app.indexOf('function ticketWalletJourneyMapMarkup(');
+  const end = app.indexOf('function ticketWalletJourneyMapCountLabel(', start);
+  const mapMarkup = app.slice(start, end);
+
+  assert.ok(mapMarkup.indexOf('class="ticket-wallet-map-overlay"') < mapMarkup.indexOf('data-ticket-wallet-real-map'));\n  assert.match(mapMarkup, /ticketWalletMapLegendMarkup\(countLabel\)/);
+  assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
+  assert.match(css, /ticket-wallet-map-overlay \{[^}]*position: absolute;[^}]*right: 52px;[^}]*left: 10px/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*overflow: visible/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-count \{[^}]*margin-left: auto;[^}]*white-space: nowrap/);
 });

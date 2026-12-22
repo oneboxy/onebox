@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1255';
+const APP_VERSION = '2.18.1256';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6602,7 +6602,7 @@ const TICKET_WALLET_PLACE_STYLES = Object.freeze({ entertainment: { color: 'var(
 function ticketWalletMapItemStyle(type) { return TICKET_WALLET_PLACE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES.train; }
 function ticketWalletMapItemIcon(type) { return TICKET_WALLET_PLACE_STYLES[type]?.icon || TICKET_TYPES[type]?.icon || TICKET_TYPES.other.icon; }
 function ticketWalletMapRouteType(group) { return group.records.find((record) => TICKET_WALLET_TRAVEL_TYPES.includes(record.type))?.type || 'train'; }
-function ticketWalletMapLegendMarkup() {
+function ticketWalletMapLegendMarkup(countLabel = '') {
   const category = state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'journeys' ? 'all' : normalizeTicketWalletFilter(state.ticketWalletTypeFilter);
   const entries = [];
   const addEntry = (type, label, icon, place = false) => {
@@ -6615,8 +6615,10 @@ function ticketWalletMapLegendMarkup() {
   });
   if (category === 'all' || category === 'entertainment') addEntry('entertainment', state.language === 'en' ? 'Entertainment venues' : '娱乐地点', TICKET_WALLET_PLACE_STYLES.entertainment.icon, true);
   if (category === 'all' || category === 'dining') addEntry('dining', state.language === 'en' ? 'Dining venues' : '餐饮地点', TICKET_WALLET_PLACE_STYLES.dining.icon, true);
-  return entries.length ? '<div class="ticket-wallet-map-legend" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Filter map by type' : '按类型筛选地图') + '">' + entries.join('') + '</div>' : '';
+  const countMarkup = countLabel ? '<span class="ticket-wallet-map-count" aria-live="polite">' + escapeHtml(countLabel) + '</span>' : '';
+  return entries.length || countMarkup ? '<div class="ticket-wallet-map-legend" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Filter map by type' : '按类型筛选地图') + '">' + entries.join('') + countMarkup + '</div>' : '';
 }
+
 function ticketWalletMapPopupElement(group, label) {
   const groups = (Array.isArray(group) ? group : [group]).filter(Boolean);
   const records = [...new Map(groups.flatMap((item) => item.records || []).map((record) => [record.id, record])).values()];
@@ -7120,8 +7122,9 @@ async function hydrateTicketWalletMap() {
 function ticketWalletJourneyMapMarkup(journeys, places = []) {
   const countLabel = ticketWalletJourneyMapCountLabel(journeys, places, ticketWalletJourneyTrackRecords);
   const hasMapItems = journeys.length || places.length;
-  return '<section class="ticket-wallet-route-map"><div class="ticket-wallet-map-toolbar">' + ticketWalletMapLegendMarkup() + '<span class="ticket-wallet-map-count" aria-live="polite">' + escapeHtml(countLabel) + '</span></div><div class="ticket-wallet-route-map-canvas"><div class="ticket-wallet-real-map' + (hasMapItems || ticketWalletJourneyTrackRecords.length ? '' : ' is-empty') + '" data-ticket-wallet-real-map role="region" aria-label="' + escapeHtml(state.language === 'en' ? 'Ticket and track routes' : '票据与轨迹地图') + '"><div class="ticket-wallet-map-loading">' + escapeHtml(state.language === 'en' ? 'Loading map…' : '正在加载地图…') + '</div></div></div></section>';
+  return '<section class="ticket-wallet-route-map"><div class="ticket-wallet-route-map-canvas"><div class="ticket-wallet-map-overlay">' + ticketWalletMapLegendMarkup(countLabel) + '</div><div class="ticket-wallet-real-map' + (hasMapItems || ticketWalletJourneyTrackRecords.length ? '' : ' is-empty') + '" data-ticket-wallet-real-map role="region" aria-label="' + escapeHtml(state.language === 'en' ? 'Ticket and track routes' : '票据与轨迹地图') + '"><div class="ticket-wallet-map-loading">' + escapeHtml(state.language === 'en' ? 'Loading map…' : '正在加载地图…') + '</div></div></div></section>';
 }
+
 function ticketWalletJourneyMapCountLabel(journeys, places, tracks) {
   const trackCount = tracks.filter((track) => Array.isArray(track.points) && track.points.length > 0).length;
   return [journeys.length ? journeys.length + (state.language === 'en' ? (journeys.length === 1 ? ' route' : ' routes') : ' 条路线') : '', places.length ? places.length + (state.language === 'en' ? (places.length === 1 ? ' place' : ' places') : ' 个票面地点') : '', trackCount ? trackCount + (state.language === 'en' ? (trackCount === 1 ? ' track' : ' tracks') : ' 条轨迹') : ''].filter(Boolean).join(' · ') || (state.language === 'en' ? 'No map items' : '暂无地图内容');
