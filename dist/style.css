@@ -22422,3 +22422,91 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wal
   stroke-width: 2.5px !important;
   opacity: .98 !important;
 }
+
+
+/* Quiet controls for the journey map. */
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas {
+  border-color: var(--line);
+  background: var(--panel-2);
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-legend-item,
+body:has(.ticket-wallet-page) .ticket-wallet-map-legend-item:hover,
+body:has(.ticket-wallet-page) .ticket-wallet-map-legend-item.is-active {
+  min-height: 30px;
+  padding: 4px 5px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--muted);
+  box-shadow: none !important;
+  transform: none;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-legend-item:hover {
+  color: var(--ink);
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-legend-item.is-active {
+  color: var(--ink);
+  opacity: 1;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-legend-item.is-dimmed {
+  opacity: .46;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-legend-item:focus-visible,
+body:has(.ticket-wallet-page) .ticket-wallet-map-mode button:focus-visible,
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls button:focus-visible {
+  outline-color: var(--muted);
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-mode button[aria-pressed="true"],
+body:has(.ticket-wallet-page) .ticket-wallet-map-mode button:hover,
+body:has(.ticket-wallet-page) .ticket-wallet-map-style-button,
+body:has(.ticket-wallet-page) .ticket-wallet-map-style-button[aria-pressed="true"],
+body:has(.ticket-wallet-page) .ticket-wallet-map-style-button:hover {
+  border-color: var(--line) !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls-wrap {
+  margin: 10px;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls,
+body:has(.ticket-wallet-page) .ticket-wallet-fallback-controls .ticket-wallet-map-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: none;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls button + button {
+  border-top: 1px solid var(--line);
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls button:hover,
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls button[aria-busy="true"] {
+  border-color: var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  box-shadow: none;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-controls svg {
+  width: 16px;
+  height: 16px;
+}
