@@ -143,7 +143,7 @@ test('journey map categories use coordinated theme colors and preserve distinct 
   assert.match(css, /ticket-wallet-fallback-location circle:last-child\s*\{\s*fill:\s*var\(--ink\); stroke:\s*var\(--panel\)/);
 });
 
-test('journey view is labeled Track and wallet view changes stay click-only', () => {
+test('journey view is labeled Track and wallet tabs use content-only click transitions', () => {
   const app = read('dist/app.js');
 
   assert.match(app, /ticketWalletJourneys:\s*'轨迹'/);
@@ -151,6 +151,10 @@ test('journey view is labeled Track and wallet view changes stay click-only', ()
   assert.match(app, /function pageSwipeTarget\(event\)\s*\{[\s\S]*?if \(state\.section === 'mine' && state\.ticketWalletOpen\) return null;/);
   assert.match(app, /data-ticket-wallet-view="' \+ id \+ '"/);
   assert.match(app, /const ticketWalletView = event\.target\.closest\('\[data-ticket-wallet-view\]'\)/);
+  assert.match(app, /function transitionTicketWalletFilter\(type\)[\s\S]*?setPageSwipeNavProgress\(1, true\);[\s\S]*?settlePageSwipe\(target, direction, true\)/);
+  assert.match(app, /function selectTicketWalletView\(nextView, animate = true\)[\s\S]*?ticket-wallet-view-switcher[\s\S]*?window\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
+  assert.match(app, /if \(item\.kind === 'ticket-view'\) return selectTicketWalletView\(item\.id, false\)/);
+  assert.match(app, /target\.kind === 'ticket-filter' \|\| target\.kind === 'ticket-view'/);
 });
 
 test('app and service worker cache keys are bumped with the app version', () => {
@@ -158,13 +162,15 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1264'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1265'/);
   assert.match(index, /style\.css\?v=2\.18\.979/);
-  assert.match(index, /app\.js\?v=2\.18\.1264/);
+  assert.match(index, /app\.js\?v=2\.18\.1265/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.284/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1579'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1580'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1264/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1265/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.284/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
@@ -295,18 +301,24 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
   const neutralThemeRules = css.slice(css.lastIndexOf('/* Ticket wallet screenshot surfaces use theme neutrals throughout. */'));
+  const finalTabRules = css.slice(css.lastIndexOf('/* Ticket wallet tabs share the compact underline used by the home source tabs.'));
 
   assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-page \.ticket-wallet-view-switcher \{[^}]*border-color: var\(--line\);[^}]*background-color: var\(--bg\)/);
   assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-page \.ticket-wallet-view-switcher button\.active \{[^}]*color: var\(--ink\)/);
-  assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-view-switcher button\.active,\s*#workspace\[data-tool="mine"\] \.ticket-wallet-view-switcher button\.active:hover \{\s*color: var\(--ink\) !important;\s*box-shadow: inset 0 -2px 0 var\(--ink\) !important/);
+  assert.match(finalTabRules, /ticket-wallet-view-switcher button\.active::after \{\s*content: '' !important;[\s\S]*?height: 2px;[\s\S]*?background: var\(--ink\) !important/);
   assert.match(neutralThemeRules, /ticket-wallet-view-switcher button\.active::after \{\s*background-color: var\(--ink\)/);
-  assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-filter-scroll \.ticket-wallet-category\.active \{\s*background: transparent;\s*box-shadow: inset 0 -2px var\(--ink\);\s*color: var\(--ink\)/);
+  assert.match(finalTabRules, /ticket-wallet-filter-scroll \.ticket-wallet-category\.active \{\s*box-shadow: none;\s*color: var\(--ink\)/);
+  assert.match(finalTabRules, /ticket-wallet-filter-scroll \.ticket-wallet-category\.active::after \{[\s\S]*?height: 2px;[\s\S]*?background: var\(--ink\)/);
+  assert.match(finalTabRules, /ticket-wallet-view-switcher button,[\s\S]*?height: 32px;\s*padding: 5px 8px 3px/);
+  assert.match(finalTabRules, /ticket-wallet-filter-scroll \.ticket-wallet-category,[\s\S]*?height: 32px;\s*padding: 5px 10px 3px/);
+  assert.match(finalTabRules, /page-swipe-nav-indicator \{\s*background: var\(--ink\)/);
+  assert.match(finalTabRules, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?transition: none !important/);
   assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-page \.ticket-wallet-filter-scroll \.ticket-wallet-category,[\s\S]*?ticket-wallet-category:hover \{\s*color: var\(--muted\);\s*background-color: transparent/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-scroll \.ticket-wallet-category\.active::after \{\s*background-color: var\(--ink\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.283/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1579'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.283/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.284/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1580'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.284/);
 });

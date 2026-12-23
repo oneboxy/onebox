@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1264';
+const APP_VERSION = '2.18.1265';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5902,6 +5902,64 @@ function selectTicketWalletFilter(type) {
   const nextScroll = document.querySelector('.ticket-wallet-filter-scroll');
   if (nextScroll) nextScroll.scrollLeft = previousFilterScrollLeft;
   scheduleTicketWalletFilterFocus(true);
+}
+function transitionTicketWalletFilter(type) {
+  if (!Object.prototype.hasOwnProperty.call(TICKET_WALLET_CATEGORIES, type)) return;
+  const items = Object.keys(TICKET_WALLET_CATEGORIES);
+  const fromIndex = items.indexOf(state.ticketWalletTypeFilter);
+  const toIndex = items.indexOf(type);
+  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex || state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return selectTicketWalletFilter(type);
+  }
+  const target = { kind: 'ticket-filter', id: type };
+  const direction = toIndex > fromIndex ? 1 : -1;
+  const track = preparePageSwipeTrack({ items, index: fromIndex }, direction, target);
+  if (!track) return selectTicketWalletFilter(type);
+  if (track.nav) {
+    void track.nav.indicator.offsetWidth;
+    setPageSwipeNavProgress(1, true);
+  }
+  settlePageSwipe(target, direction, true);
+}
+function selectTicketWalletView(nextView, animate = true) {
+  if (!['tickets', 'journeys'].includes(nextView)) return;
+  if (nextView === 'tickets' && ticketWalletMapReturnContext) return returnFromTicketWalletMap();
+  if (nextView === state.ticketWalletView) return;
+  const applyView = () => {
+    state.section = 'mine';
+    state.minePage = 'journey';
+    state.ticketWalletView = nextView;
+    state.ticketWalletOpen = true;
+    if (nextView !== 'journeys') {
+      ticketWalletMapFocusId = '';
+      ticketWalletJourneyTrackFocusId = '';
+      ticketWalletMapReturnContext = null;
+    }
+    state.ticketWalletMemoryDraft = null;
+    history.replaceState(null, '', '#journey');
+    renderNav();
+    renderTopNav();
+    render();
+    if (state.ticketWalletOpen && nextView === 'tickets') {
+      scheduleTicketWalletFilterFocus(false);
+      void hydrateTicketWalletImages();
+    }
+  };
+  if (!animate || state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyView();
+  const navContainer = workspace.querySelector('.ticket-wallet-view-switcher');
+  const tabs = [...(navContainer?.querySelectorAll('[data-ticket-wallet-view]') || [])];
+  const fromIndex = tabs.findIndex((tab) => tab.classList.contains('active'));
+  const targetTab = tabs.find((tab) => tab.dataset.ticketWalletView === nextView);
+  if (fromIndex < 0 || !targetTab) return applyView();
+  const target = { kind: 'ticket-view', id: nextView };
+  const direction = tabs.indexOf(targetTab) > fromIndex ? 1 : -1;
+  const track = preparePageSwipeTrack({ items: [{ kind: 'ticket-view', id: state.ticketWalletView }], index: 0 }, direction, target);
+  if (!track) return applyView();
+  if (track.nav) {
+    void track.nav.indicator.offsetWidth;
+    setPageSwipeNavProgress(1, true);
+  }
+  settlePageSwipe(target, direction, true);
 }
 function focusTicketWalletFilter(smooth = false) {
   const scroll = document.querySelector('.ticket-wallet-filter-scroll');
@@ -15578,6 +15636,7 @@ function handleReorderClick(target, type, index) {
 function pageSwipeNavSelector(container) {
   if (container?.dataset.tabRail === 'tools') return '[data-tool]';
   if (container?.dataset.tabRail === 'ticket-filters') return '[data-ticket-wallet-filter]';
+  if (container?.classList.contains('ticket-wallet-view-switcher')) return '[data-ticket-wallet-view]';
   return '[data-feed-source]';
 }
 function clearPageSwipeNav() {
@@ -15586,7 +15645,7 @@ function clearPageSwipeNav() {
   pageSwipeNavState.indicator.remove();
   pageSwipeNavState = null;
 }
-function setPageSwipeNavProgress(progress) {
+function setPageSwipeNavProgress(progress, animated = false) {
   const swipe = pageSwipeNavState;
   if (!swipe) return;
   const amount = Math.max(0, Math.min(1, progress));
@@ -15596,16 +15655,16 @@ function setPageSwipeNavProgress(progress) {
   // has already been established.
   const left = swipe.fromLeft + (swipe.toLeft - swipe.fromLeft) * amount;
   const width = swipe.fromWidth + (swipe.toWidth - swipe.fromWidth) * amount;
-  swipe.indicator.style.transition = 'none';
+  swipe.indicator.style.setProperty('transition', animated ? 'transform .28s cubic-bezier(.22, .8, .22, 1), width .28s cubic-bezier(.22, .8, .22, 1)' : 'none', 'important');
   swipe.indicator.style.transform = `translate3d(${left - swipe.fromLeft}px, 0, 0)`;
   swipe.indicator.style.width = Math.max(8, width) + 'px';
 }
-function beginPageSwipeNav(container, direction) {
+function beginPageSwipeNav(container, direction, targetTab = null) {
   if (!container) return null;
   clearPageSwipeNav();
   const tabs = [...container.querySelectorAll(pageSwipeNavSelector(container))];
   const currentIndex = tabs.findIndex((tab) => tab.classList.contains('active'));
-  const targetIndex = currentIndex + direction;
+  const targetIndex = targetTab ? tabs.indexOf(targetTab) : currentIndex + direction;
   if (currentIndex < 0 || targetIndex < 0 || targetIndex >= tabs.length) return null;
   const containerRect = container.getBoundingClientRect();
   const fromRect = tabs[currentIndex].getBoundingClientRect();
@@ -15746,6 +15805,13 @@ function pageSwipeMarkup(item) {
     state.ticketWalletTypeFilter = previousFilter;
     return { tool: 'mine', markup };
   }
+  if (item.kind === 'ticket-view') {
+    const previousView = state.ticketWalletView;
+    state.ticketWalletView = item.id;
+    const markup = renderTicketWallet();
+    state.ticketWalletView = previousView;
+    return { tool: 'mine', markup };
+  }
   const previousTool = state.tool;
   state.tool = item.id;
   const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation };
@@ -15780,13 +15846,13 @@ function clearPageSwipeTrack() {
   clearPageSwipeNav();
   pageSwipeTrackState = null;
 }
-function preparePageSwipeTrack(gesture, direction) {
+function preparePageSwipeTrack(gesture, direction, explicitTarget = null) {
   const nextIndex = gesture.index + direction;
-  if (nextIndex < 0 || nextIndex >= gesture.items.length) {
+  if (!explicitTarget && (nextIndex < 0 || nextIndex >= gesture.items.length)) {
     clearPageSwipeTrack();
     return null;
   }
-  const target = gesture.items[nextIndex];
+  const target = explicitTarget || gesture.items[nextIndex];
   if (pageSwipeTrackState?.target?.id === target.id && pageSwipeTrackState.direction === direction) return pageSwipeTrackState;
   clearPageSwipeTrack();
   if (state.section === 'tools' && state.tool === 'reader' && target.id !== 'reader') {
@@ -15795,7 +15861,7 @@ function preparePageSwipeTrack(gesture, direction) {
     document.body.classList.add('page-swipe-reader-leaving');
   }
   const rendered = pageSwipeMarkup(target);
-  if (target.kind === 'ticket-filter') {
+  if (target.kind === 'ticket-filter' || target.kind === 'ticket-view') {
     const stage = workspace.querySelector('[data-ticket-wallet-swipe-stage]');
     const panel = stage?.querySelector('[data-ticket-wallet-swipe-panel]');
     if (!stage || !panel) return null;
@@ -15807,8 +15873,12 @@ function preparePageSwipeTrack(gesture, direction) {
     const pageWidth = Math.max(1, panel.getBoundingClientRect().width || stage.getBoundingClientRect().width);
     stage.classList.add('is-active', direction === 1 ? 'forward' : 'backward');
     stage.style.transform = 'translate3d(' + (direction === 1 ? 0 : -pageWidth) + 'px, 0, 0)';
-    const navContainer = workspace.querySelector('.ticket-wallet-filter-scroll');
-    pageSwipeTrackState = { target, direction, pageWidth, stage, preview, nav: beginPageSwipeNav(navContainer, direction) };
+    const navContainer = target.kind === 'ticket-filter'
+      ? workspace.querySelector('.ticket-wallet-filter-scroll')
+      : workspace.querySelector('.ticket-wallet-view-switcher');
+    const targetSelector = target.kind === 'ticket-filter' ? '[data-ticket-wallet-filter]' : '[data-ticket-wallet-view]';
+    const targetNavTab = [...(navContainer?.querySelectorAll(targetSelector) || [])].find((tab) => tab.dataset[target.kind === 'ticket-filter' ? 'ticketWalletFilter' : 'ticketWalletView'] === target.id);
+    pageSwipeTrackState = { target, direction, pageWidth, stage, preview, nav: beginPageSwipeNav(navContainer, direction, targetNavTab) };
     return pageSwipeTrackState;
   }
   const preview = document.createElement('section');
@@ -15859,6 +15929,7 @@ function settlePageSwipeBack() {
 function selectPageSwipeItem(item) {
   if (item.kind === 'tool') return selectTool(item.id);
   if (item.kind === 'ticket-filter') return selectTicketWalletFilter(item.id);
+  if (item.kind === 'ticket-view') return selectTicketWalletView(item.id, false);
   return selectHomeFeedSource(item.id);
 }
 function settleDirectToolPageSwipe(target, direction) {
@@ -15893,13 +15964,13 @@ function settleDirectToolPageSwipe(target, direction) {
     }, 320);
   }, 300);
 }
-function settlePageSwipe(target, direction) {
+function settlePageSwipe(target, direction, navAlreadySettling = false) {
   const token = ++pageSwipeAnimationGeneration;
   pageSwipeAnimationToken = token;
   const track = pageSwipeTrackState;
   if (!track) return settlePageSwipeBack();
   const swipeStage = track.stage || pageSwipeStage;
-  settlePageSwipeNav(true);
+  if (!navAlreadySettling) settlePageSwipeNav(true);
   swipeStage.classList.remove('page-swipe-dragging');
   swipeStage.classList.add('page-swipe-settling');
   swipeStage.style.transform = 'translate3d(' + (direction === 1 ? -track.pageWidth : 0) + 'px, 0, 0)';
@@ -17152,14 +17223,9 @@ workspace.addEventListener('click', async (event) => {
     return render();
   }
   const ticketWalletView = event.target.closest('[data-ticket-wallet-view]');
-  if (ticketWalletView?.dataset.ticketWalletView === 'tickets' && ticketWalletMapReturnContext) return returnFromTicketWalletMap();
   if (ticketWalletView) {
     const nextView = ['tickets', 'journeys'].includes(ticketWalletView.dataset.ticketWalletView) ? ticketWalletView.dataset.ticketWalletView : 'tickets';
-    state.section = 'mine'; state.minePage = 'journey'; state.ticketWalletView = nextView; state.ticketWalletOpen = true;
-    if (nextView !== 'journeys') { ticketWalletMapFocusId = ''; ticketWalletJourneyTrackFocusId = ''; ticketWalletMapReturnContext = null; }
-    state.ticketWalletMemoryDraft = null;
-    history.replaceState(null, '', '#journey'); renderNav(); renderTopNav(); render();
-    if (state.ticketWalletOpen && nextView === 'tickets') { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
+    selectTicketWalletView(nextView);
     return;
   }
   const journeyTicketFocus = event.target.closest('[data-ticket-wallet-journey-focus]');
@@ -17295,7 +17361,7 @@ workspace.addEventListener('click', async (event) => {
   if (ticketWalletFilter) {
     cancelTicketWalletReorder();
     clearTicketWalletReorderTarget();
-    selectTicketWalletFilter(ticketWalletFilter.dataset.ticketWalletFilter || 'all');
+    transitionTicketWalletFilter(ticketWalletFilter.dataset.ticketWalletFilter || 'all');
     return;
   }
   const ticketWalletAddDiningKind = event.target.closest('[data-ticket-wallet-add-dining-kind]');

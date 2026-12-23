@@ -5063,3 +5063,101 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-empty small {
   color: var(--muted);
 }
+
+/* Ticket wallet tabs share the compact underline used by the home source tabs.
+   Keep the underline close to the label and animate only that line and the
+   wallet content panel when a tab is selected. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher {
+  position: relative;
+  align-items: center;
+  height: 36px;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button:hover {
+  height: 32px;
+  padding: 5px 8px 3px;
+  background: transparent !important;
+  color: var(--muted);
+  box-shadow: none !important;
+  transition: color .16s ease;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button:hover {
+  color: var(--ink) !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button.active::after {
+  content: '' !important;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block !important;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink) !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-row {
+  border-bottom: 0;
+  background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll {
+  align-items: center;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category-bar {
+  align-items: center;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category:hover {
+  height: 32px;
+  padding: 5px 10px 3px;
+  transition: color .16s ease;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category.active {
+  box-shadow: none;
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category.active::after {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-filter-scroll.page-swipe-nav-dragging .ticket-wallet-category.active::after,
+#workspace[data-tool="mine"] .ticket-wallet-view-switcher.page-swipe-nav-dragging button.active::after {
+  opacity: 0 !important;
+}
+
+body:has(.ticket-wallet-page) .page-swipe-nav-indicator {
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:has(.ticket-wallet-page) .ticket-wallet-page-swipe-stage.page-swipe-settling {
+    transition: none !important;
+  }
+  body:has(.ticket-wallet-page) .page-swipe-nav-indicator,
+  body:has(.ticket-wallet-page) .ticket-wallet-view-switcher button,
+  body:has(.ticket-wallet-page) .ticket-wallet-filter-scroll .ticket-wallet-category {
+    transition: none !important;
+  }
+}
