@@ -5021,3 +5021,57 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
     margin: 0 0 0 48px;
   }
 }
+
+/* Ticket wallet screenshot surfaces: bind the tabs, filter rail and empty
+   state to the active theme while keeping the existing primary accent. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher {
+  border-color: var(--line);
+  background-color: var(--bg);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button {
+  color: var(--muted);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button.active {
+  color: var(--ink);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-view-switcher button.active::after {
+  background-color: var(--primary);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category-bar {
+  border-color: var(--line);
+  background-color: transparent;
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category:hover {
+  color: var(--muted);
+  background-color: transparent;
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category.active {
+  color: var(--ink);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category.active::after {
+  background-color: var(--primary);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-empty {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--line));
+  background-color: color-mix(in srgb, var(--primary) 3%, var(--panel));
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-empty > span {
+  color: var(--primary);
+}
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-empty small {
+  color: var(--muted);
+}
+
+html[data-theme="dark"] #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-empty,
+html[data-theme-mode="dark-gray"] #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-empty {
+  border-color: var(--line);
+  background-color: color-mix(in srgb, var(--panel) 96%, var(--ink));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-empty {
+    border-color: var(--line);
+    background-color: color-mix(in srgb, var(--panel) 96%, var(--ink));
+  }
+}
