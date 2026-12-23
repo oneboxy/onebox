@@ -449,3 +449,61 @@
   .track-mini-window { top: 48%; min-width: 86px; min-height: 42px; padding: 6px 8px; }
   .track-mini-window > svg { width: 16px; height: 16px; flex-basis: 16px; }
 }
+
+/* Keep the recording controls reachable inside the immersive journey map. */
+.ticket-wallet-journey-stage:fullscreen > .track-journey-recorder,
+.ticket-wallet-journey-stage.is-fullscreen > .track-journey-recorder {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 8px 10px 7px;
+  border-top: 1px solid var(--track-line);
+  background: color-mix(in srgb, var(--track-panel) 94%, transparent);
+  color: var(--track-ink);
+}
+.ticket-wallet-journey-stage:fullscreen .track-stats,
+.ticket-wallet-journey-stage.is-fullscreen .track-stats {
+  gap: 4px;
+  padding: 0 0 7px;
+}
+.ticket-wallet-journey-stage:fullscreen .track-stats > div,
+.ticket-wallet-journey-stage.is-fullscreen .track-stats > div {
+  padding: 0 7px 3px;
+  border: 0;
+  border-right: 1px solid var(--track-line);
+  border-radius: 0;
+  background: transparent;
+}
+.ticket-wallet-journey-stage:fullscreen .track-stats > div:last-child,
+.ticket-wallet-journey-stage.is-fullscreen .track-stats > div:last-child {
+  border-right: 0;
+}
+.ticket-wallet-journey-stage:fullscreen .track-stats span,
+.ticket-wallet-journey-stage.is-fullscreen .track-stats span {
+  margin-bottom: 2px;
+  font-size: 10px;
+}
+.ticket-wallet-journey-stage:fullscreen .track-stats strong,
+.ticket-wallet-journey-stage.is-fullscreen .track-stats strong {
+  font-size: 13px;
+}
+.ticket-wallet-journey-stage:fullscreen .track-record-controls,
+.ticket-wallet-journey-stage.is-fullscreen .track-record-controls {
+  gap: 6px;
+  padding: 0;
+}
+.ticket-wallet-journey-stage:fullscreen .track-button,
+.ticket-wallet-journey-stage.is-fullscreen .track-button {
+  min-height: 38px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.ticket-wallet-journey-stage:fullscreen .track-waypoint-button,
+.ticket-wallet-journey-stage.is-fullscreen .track-waypoint-button {
+  min-height: 38px;
+}
+.ticket-wallet-journey-stage:fullscreen .track-toast,
+.ticket-wallet-journey-stage.is-fullscreen .track-toast {
+  margin: 6px 0 0;
+}

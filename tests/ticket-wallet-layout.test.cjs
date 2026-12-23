@@ -108,18 +108,18 @@ test('layout helper script passes JavaScript syntax checking', () => {
   assert.doesNotThrow(() => new vm.Script(layoutSource, { filename: 'ticket-wallet-layout.js' }));
 });
 
-test('journey map route colors follow the theme foreground and use line patterns for categories', () => {
+test('journey map categories use coordinated theme colors and preserve distinct line patterns', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
   const routeStyles = app.match(/const TICKET_WALLET_ROUTE_STYLES = Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1] || '';
-  const placeStyles = app.match(/const TICKET_WALLET_PLACE_STYLES = Object\.freeze\(\{([^\n]*)/)?.[1] || '';
+  const placeStyles = app.match(/const TICKET_WALLET_PLACE_STYLES = Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1] || '';
 
-  assert.match(routeStyles, /train: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '' \}/);
-  assert.match(routeStyles, /flight: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '3 6' \}/);
-  assert.match(routeStyles, /car: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '10 4 2 4' \}/);
-  assert.match(routeStyles, /ferry: \{ color: 'var\(--ink\)', lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)', dash: '2 6' \}/);
-  assert.match(placeStyles, /entertainment: \{ color: 'var\(--ink\)'/);
-  assert.match(placeStyles, /dining: \{ color: 'var\(--ink\)'/);
+  assert.match(routeStyles, /train: \{ color: 'var\(--ticket-wallet-map-route-train\)', lineColor: 'var\(--ticket-wallet-map-route-train\)', dash: '' \}/);
+  assert.match(routeStyles, /flight: \{ color: 'var\(--ticket-wallet-map-route-flight\)', lineColor: 'var\(--ticket-wallet-map-route-flight\)', dash: '3 6' \}/);
+  assert.match(routeStyles, /car: \{ color: 'var\(--ticket-wallet-map-route-car\)', lineColor: 'var\(--ticket-wallet-map-route-car\)', dash: '10 4 2 4' \}/);
+  assert.match(routeStyles, /ferry: \{ color: 'var\(--ticket-wallet-map-route-ferry\)', lineColor: 'var\(--ticket-wallet-map-route-ferry\)', dash: '2 6' \}/);
+  assert.match(placeStyles, /entertainment: \{ color: 'var\(--ticket-wallet-map-place-entertainment\)'/);
+  assert.match(placeStyles, /dining: \{ color: 'var\(--ticket-wallet-map-place-dining\)'/);
   assert.match(app, /const trackColor = 'var\(--ticket-wallet-map-track-line, var\(--ink\)\)'/);
   assert.match(app, /stroke="var\(--panel\)"/);
   assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.2 : 1\.8/);
@@ -128,10 +128,10 @@ test('journey map route colors follow the theme foreground and use line patterns
   assert.match(app, /ticketWalletMapMode === 'simplified' \? '2\.2' : '1\.8'/);
 
   for (const category of ['train', 'flight', 'car', 'ferry', 'entertainment', 'dining']) {
-    const rule = ['entertainment', 'dining'].includes(category)
-      ? css.match(/\.ticket-wallet-map-legend-entertainment,\s*\.ticket-wallet-map-legend-dining\s*\{([^}]*)\}/)?.[1] || ''
-      : css.match(new RegExp('\\.ticket-wallet-map-legend-' + category + '\\s*\\{([^}]*)\\}'))?.[1] || '';
-    assert.match(rule, ['train', 'flight', 'car', 'ferry'].includes(category) ? /--route-color:\s*var\(--ticket-wallet-map-route-line, var\(--ink\)\)/ : /--route-color:\s*var\(--ink\)/, category + ' icon should follow the map or theme color');
+    const token = ['entertainment', 'dining'].includes(category)
+      ? 'ticket-wallet-map-place-' + category
+      : 'ticket-wallet-map-route-' + category;
+    assert.match(css, new RegExp('\\.ticket-wallet-map-legend-' + category + '\\s*\\{[^}]*--route-color:\\s*var\\(--' + token + '\\)'), category + ' legend should share the matching map color');
   }
   assert.match(css, /ticket-wallet-map-legend-flight\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-legend-car\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
@@ -158,26 +158,34 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1260'/);
-  assert.match(index, /style\.css\?v=2\.18\.977/);
-  assert.match(index, /app\.js\?v=2\.18\.1260/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1571'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.977/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1260/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1264'/);
+  assert.match(index, /style\.css\?v=2\.18\.979/);
+  assert.match(index, /app\.js\?v=2\.18\.1264/);
+  assert.match(index, /track-module\.css\?v=1\.0\.21/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1577'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1264/);
+  assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
 
-test('dark journey maps use neutral tile styling and distinct route and track contrast', () => {
+test('dark journey maps use neutral tiles and theme-adapted route category colors', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
 
-  assert.match(app, /lineColor: 'var\(--ticket-wallet-map-route-line, var\(--ink\)\)'/);
+  assert.match(app, /lineColor: 'var\(--ticket-wallet-map-route-train\)'/);
+  assert.match(app, /lineColor: 'var\(--ticket-wallet-map-route-flight\)'/);
+  assert.match(app, /lineColor: 'var\(--ticket-wallet-map-route-car\)'/);
+  assert.match(app, /lineColor: 'var\(--ticket-wallet-map-route-ferry\)'/);
   assert.match(app, /color: routeStyle\.lineColor/);
   assert.match(app, /className: 'ticket-wallet-map-route'/);
   assert.match(app, /className: 'ticket-wallet-map-track'/);
   assert.match(css, /html:is\(\[data-theme=\"dark\"\], \[data-theme-mode=\"dark-gray\"\]\)/);
   assert.match(css, /filter: grayscale\(1\) saturate\(\.42\) brightness\(\.6\) contrast\(\.94\)/);
-  assert.match(css, /--ticket-wallet-map-route-line: #d4d9df/);
+  assert.match(css, /--ticket-wallet-map-route-train: #91a2ff/);
+  assert.match(css, /--ticket-wallet-map-route-flight: #b69bf0/);
+  assert.match(css, /--ticket-wallet-map-route-car: #f2b875/);
+  assert.match(css, /--ticket-wallet-map-route-ferry: #64c9bd/);
   assert.match(css, /--ticket-wallet-map-track-line: #f1f3f5/);
   assert.match(css, /--ticket-wallet-map-route-casing: rgba\(12, 15, 18, \.92\)/);
   assert.match(css, /ticket-wallet-map-route-comic[\s\S]*?stroke-width: 2\.5px !important/);
@@ -192,10 +200,10 @@ test('journey map label and layout stay quiet while legend filtering remains ava
   assert.match(app, /const dimmed = Boolean\(ticketWalletMapTypeFilter\) && !active/);
   assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
   assert.match(css, /ticket-wallet-route-map-canvas \{[^}]*border-color: var\(--line\);[^}]*background: var\(--panel-2\)/);
-  assert.match(css, /ticket-wallet-map-legend-item\.is-active \{[^}]*border: 0 !important;[^}]*background: transparent !important;[^}]*box-shadow: none !important/);
-  assert.match(css, /body:has\(\.ticket-wallet-page\) \.ticket-wallet-map-controls button \{[^}]*width: 36px;[^}]*height: 36px/);
-  assert.match(css, /body:has\(\.ticket-wallet-page\) \.ticket-wallet-map-controls svg \{[^}]*width: 18px;[^}]*height: 18px/);
-  assert.match(css, /ticket-wallet-map-controls button:hover,[\s\S]*?background: var\(--panel-2\);[^}]*color: var\(--ink\)/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item\.is-active \{[^}]*background: color-mix\(in srgb, var\(--route-color\) 12%, var\(--panel\)\) !important/);
+  assert.match(css, /ticket-wallet-route-map-canvas \.ticket-wallet-map-controls button \{[^}]*width: 28px;[^}]*height: 28px/);
+  assert.match(css, /ticket-wallet-route-map-canvas \.ticket-wallet-map-controls svg \{[^}]*width: 14px;[^}]*height: 14px/);
+  assert.match(css, /ticket-wallet-map-controls button:hover,[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 54%, transparent\) !important/);
 });
 
 test('journey map legend uses short labels, no count or panel, and wraps over the map', () => {
@@ -216,24 +224,20 @@ test('journey map legend uses short labels, no count or panel, and wraps over th
   assert.doesNotMatch(app, /ticket-wallet-map-count|ticketWalletJourneyMapCountLabel|个票面地点/);
   assert.match(app, /ticketWalletMapTypeFilter = ticketWalletMapTypeFilter === nextType \? '' : nextType/);
   assert.match(css, /ticket-wallet-map-overlay \{[^}]*position: absolute;[^}]*right: 52px;[^}]*left: 10px/);
-  const mobileOverlayStart = css.lastIndexOf('body:has(.ticket-wallet-page) .ticket-wallet-map-overlay {');
-  const mobileOverlayEnd = css.indexOf('}', mobileOverlayStart);
-  const mobileOverlayRule = css.slice(mobileOverlayStart, mobileOverlayEnd);
-  assert.match(mobileOverlayRule, /top: 40px/);
   assert.match(overlayCss, /pointer-events: none/);
   assert.match(overlayCss, /ticket-wallet-map-legend-item \{[^}]*pointer-events: auto/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*flex-wrap: wrap/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend \{[^}]*overflow: visible/);
   assert.doesNotMatch(overlayCss, /background:|border:|box-shadow:|padding:/);
   assert.doesNotMatch(css, /ticket-wallet-map-count/);
-  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item \{[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 70%, transparent\)/);
-  assert.match(css, /ticket-wallet-map-legend-item\.is-active \{[\s\S]*?border-width: 2px/);
-  assert.match(css, /ticket-wallet-map-legend-item\.is-dimmed \{[\s\S]*?opacity: 1 !important/);
-  const selectedStyleStart = css.lastIndexOf('.ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="true"]');
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item,[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 34%, transparent\) !important/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item\.is-active \{[^}]*border-color: color-mix\(in srgb, var\(--route-color\) 42%, transparent\) !important/);
+  assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item\.is-dimmed \{[^}]*opacity: \.48 !important/);
+  const selectedStyleStart = css.lastIndexOf('body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-style-button[aria-pressed="true"]');
   const selectedStyleEnd = css.indexOf('}', selectedStyleStart);
   const selectedStyle = css.slice(selectedStyleStart, selectedStyleEnd);
-  assert.match(selectedStyle, /border: 1px solid var\(--line\) !important/);
-  assert.match(selectedStyle, /background: color-mix\(in srgb, var\(--ink\) 16%, var\(--panel-2\)\) !important/);
+  assert.match(selectedStyle, /border-color: var\(--line\) !important/);
+  assert.match(selectedStyle, /background: color-mix\(in srgb, var\(--ink\) 10%, transparent\) !important/);
   assert.doesNotMatch(selectedStyle, /border: 2px|box-shadow: inset/);
 });
 
@@ -244,32 +248,31 @@ test('journey recorder view hides the history list while keeping the map and rec
   const end = app.indexOf('function ticketWalletJourneyTimestamp(', start);
   const renderer = app.slice(start, end);
 
+  assert.match(renderer, /class="ticket-wallet-journey-stage" data-ticket-wallet-journey-stage/);
   assert.match(renderer, /ticketWalletJourneyMapMarkup\(journeys, places\)/);
   assert.match(renderer, /window\.OneBoxTrack\?\.renderJourneyControls\?\.\(\)/);
   assert.doesNotMatch(renderer, /ticket-wallet-journey-list|renderTicketWalletJourneyEntries\(\)/);
 });
 
 
-test('map controls use a neutral idle surface and transient or selected emphasis', () => {
+test('map controls use compact translucent surfaces and the fullscreen keeps recorder controls visible', () => {
   const css = read('dist/style.css');
-  const rule = (selector) => {
-    const start = css.lastIndexOf(selector);
-    assert.notEqual(start, -1, 'missing CSS selector: ' + selector);
-    return css.slice(start, css.indexOf('}', start));
-  };
-  const idle = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls button {');
-  const hover = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls button:hover {');
-  const pressed = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls button:active {');
-  const unselectedMode = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="false"] {');
-  const selectedMode = rule('body:has(.ticket-wallet-page) .ticket-wallet-map-controls .ticket-wallet-map-style-button[aria-pressed="true"] {');
+  const app = read('dist/app.js');
+  const trackCss = read('dist/track-module.css');
 
-  assert.match(idle, /background: var\(--panel-2\)/);
-  assert.match(idle, /color: var\(--muted\)/);
-  assert.match(hover, /background: var\(--panel-2\)/);
-  assert.match(hover, /color: var\(--muted\)/);
-  assert.match(pressed, /background: color-mix\(in srgb, var\(--ink\) 16%, var\(--panel-2\)\)/);
-  assert.match(unselectedMode, /background: var\(--panel-2\) !important/);
-  assert.match(selectedMode, /background: color-mix\(in srgb, var\(--ink\) 16%, var\(--panel-2\)\) !important/);
+  assert.match(css, /ticket-wallet-route-map-canvas \.ticket-wallet-map-controls button \{[^}]*width: 28px;[^}]*height: 28px[^}]*background: color-mix\(in srgb, var\(--panel\) 38%, transparent\) !important/);
+  assert.match(css, /ticket-wallet-map-controls button:hover,[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 54%, transparent\) !important/);
+  assert.match(app, /closest\('\.ticket-wallet-journey-stage'\)/);
+  assert.match(app, /document\.fullscreenElement === stage/);
+  assert.match(app, /stage\.requestFullscreen\(\)/);
+  assert.match(app, /stage\.classList\.add\('is-fullscreen'\)/);
+  assert.match(app, /window\.addEventListener\('resize', sync, \{ signal: listeners\.signal \}\)/);
+  assert.match(app, /controller\.resize = render/);
+  assert.match(app, /else element\?\.__ticketWalletFallbackMap\?\.resize\?\.\(\)/);
+  assert.match(css, /ticket-wallet-journey-stage\.is-fullscreen \{[^}]*position: fixed !important;[^}]*inset: 0 !important/);
+  assert.match(css, /ticket-wallet-journey-stage\.is-fullscreen > \.ticket-wallet-route-map \{[^}]*flex: 1 1 auto;[^}]*min-height: 0/);
+  assert.match(trackCss, /ticket-wallet-journey-stage\.is-fullscreen > \.track-journey-recorder \{[^}]*border-top: 1px solid var\(--track-line\)/);
+  assert.match(trackCss, /ticket-wallet-journey-stage\.is-fullscreen \.track-record-controls \{[^}]*padding: 0/);
 });
 
 

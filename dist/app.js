@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1263';
+const APP_VERSION = '2.18.1264';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6554,22 +6554,47 @@ function ticketWalletMapControlFeedback(button, message, originalLabel, duration
 }
 
 function ticketWalletSyncMapFullscreenViewport(element) {
-  const canvas = element?.closest('.ticket-wallet-route-map-canvas');
-  if (!canvas) return;
-  const active = document.fullscreenElement === canvas || canvas.classList.contains('is-fullscreen');
+  const stage = element?.closest('.ticket-wallet-journey-stage');
+  if (!stage) return;
+  const active = document.fullscreenElement === stage || stage.classList.contains('is-fullscreen');
+  const toggle = stage.querySelector('[data-ticket-wallet-map-action="fullscreen"]');
+  if (toggle) {
+    const label = active
+      ? (state.language === 'en' ? 'Exit fullscreen' : '退出全屏')
+      : (state.language === 'en' ? 'Toggle fullscreen' : '切换全屏');
+    const icon = active
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5v5h-5M15.5 3.5v5h5M20.5 15.5v5h-5M8.5 20.5v-5h-5"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5h-5v5M15.5 3.5h5v5M20.5 15.5v5h-5M8.5 20.5h-5v-5"/></svg>';
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
+    toggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+    toggle.innerHTML = icon;
+  }
   if (active) {
     const viewport = window.visualViewport;
     const width = Math.max(1, Math.round(Number(viewport?.width) || window.innerWidth || document.documentElement.clientWidth));
     const height = Math.max(1, Math.round(Number(viewport?.height) || window.innerHeight || document.documentElement.clientHeight));
-    canvas.style.setProperty('--ticket-wallet-map-viewport-width', width + 'px');
-    canvas.style.setProperty('--ticket-wallet-map-viewport-height', height + 'px');
+    stage.style.setProperty('--ticket-wallet-map-viewport-width', width + 'px');
+    stage.style.setProperty('--ticket-wallet-map-viewport-height', height + 'px');
+    if (!stage.__ticketWalletFullscreenViewportAbort) {
+      const listeners = new AbortController();
+      const sync = () => ticketWalletSyncMapFullscreenViewport(element);
+      window.addEventListener('resize', sync, { signal: listeners.signal });
+      window.addEventListener('orientationchange', sync, { signal: listeners.signal });
+      window.visualViewport?.addEventListener('resize', sync, { signal: listeners.signal });
+      document.addEventListener('fullscreenchange', sync, { signal: listeners.signal });
+      stage.__ticketWalletFullscreenViewportAbort = listeners;
+    }
   } else {
-    canvas.style.removeProperty('--ticket-wallet-map-viewport-width');
-    canvas.style.removeProperty('--ticket-wallet-map-viewport-height');
+    stage.style.removeProperty('--ticket-wallet-map-viewport-width');
+    stage.style.removeProperty('--ticket-wallet-map-viewport-height');
+    stage.__ticketWalletFullscreenViewportAbort?.abort();
+    delete stage.__ticketWalletFullscreenViewportAbort;
   }
   requestAnimationFrame(() => {
     const activeMap = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
     if (activeMap && element.isConnected) activeMap.invalidateSize({ pan: false });
+    else element?.__ticketWalletFallbackMap?.resize?.();
   });
 }
 
@@ -6583,23 +6608,23 @@ function ticketWalletHandleMapControl(action, element, button) {
     return;
   }
   if (action === 'fullscreen') {
-    const canvas = element?.closest('.ticket-wallet-route-map-canvas');
-    if (!canvas) return;
+    const stage = element?.closest('.ticket-wallet-journey-stage');
+    if (!stage) return;
     const sync = () => ticketWalletSyncMapFullscreenViewport(element);
-    if (document.fullscreenElement === canvas) {
+    if (document.fullscreenElement === stage) {
       document.exitFullscreen?.().then(sync).catch(() => {});
-    } else if (canvas.classList.contains('is-fullscreen')) {
-      canvas.classList.remove('is-fullscreen');
+    } else if (stage.classList.contains('is-fullscreen')) {
+      stage.classList.remove('is-fullscreen');
       sync();
-    } else if (canvas.requestFullscreen) {
+    } else if (stage.requestFullscreen) {
       try {
-        Promise.resolve(canvas.requestFullscreen()).then(sync).catch(() => { canvas.classList.add('is-fullscreen'); sync(); });
+        Promise.resolve(stage.requestFullscreen()).then(sync).catch(() => { stage.classList.add('is-fullscreen'); sync(); });
       } catch {
-        canvas.classList.add('is-fullscreen');
+        stage.classList.add('is-fullscreen');
         sync();
       }
     } else {
-      canvas.classList.add('is-fullscreen');
+      stage.classList.add('is-fullscreen');
       sync();
     }
     return;
@@ -6647,13 +6672,16 @@ function ticketWalletMapPlaceKey(value) {
 function ticketWalletMapCache() { return parseStored(STORAGE.ticketWalletMapCache, {}) || {}; }
 function saveTicketWalletMapCache(cache) { try { localStorage.setItem(STORAGE.ticketWalletMapCache, JSON.stringify(cache)); } catch { /* private mode can deny storage */ } }
 const TICKET_WALLET_ROUTE_STYLES = Object.freeze({
-  train: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '' },
-  flight: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '3 6' },
-  car: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '10 4 2 4' },
-  ferry: { color: 'var(--ink)', lineColor: 'var(--ticket-wallet-map-route-line, var(--ink))', dash: '2 6' },
+  train: { color: 'var(--ticket-wallet-map-route-train)', lineColor: 'var(--ticket-wallet-map-route-train)', dash: '' },
+  flight: { color: 'var(--ticket-wallet-map-route-flight)', lineColor: 'var(--ticket-wallet-map-route-flight)', dash: '3 6' },
+  car: { color: 'var(--ticket-wallet-map-route-car)', lineColor: 'var(--ticket-wallet-map-route-car)', dash: '10 4 2 4' },
+  ferry: { color: 'var(--ticket-wallet-map-route-ferry)', lineColor: 'var(--ticket-wallet-map-route-ferry)', dash: '2 6' },
 });
 const TICKET_WALLET_ROUTE_LABELS = Object.freeze({ train: ['火车', 'Train'], flight: ['飞机', 'Flight'], car: ['汽车', 'Car'], ferry: ['轮船', 'Ferry'] });
-const TICKET_WALLET_PLACE_STYLES = Object.freeze({ entertainment: { color: 'var(--ink)', icon: TICKET_TYPES.movie.icon }, dining: { color: 'var(--ink)', icon: TICKET_TYPES.dining.icon } });
+const TICKET_WALLET_PLACE_STYLES = Object.freeze({
+  entertainment: { color: 'var(--ticket-wallet-map-place-entertainment)', icon: TICKET_TYPES.movie.icon },
+  dining: { color: 'var(--ticket-wallet-map-place-dining)', icon: TICKET_TYPES.dining.icon },
+});
 function ticketWalletMapItemStyle(type) { return TICKET_WALLET_PLACE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES.train; }
 function ticketWalletMapItemIcon(type) { return TICKET_WALLET_PLACE_STYLES[type]?.icon || TICKET_TYPES[type]?.icon || TICKET_TYPES.other.icon; }
 function ticketWalletMapRouteType(group) { return group.records.find((record) => TICKET_WALLET_TRAVEL_TYPES.includes(record.type))?.type || 'train'; }
@@ -6765,7 +6793,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
   const previousController = element.__ticketWalletFallbackMap;
   if (previousController?.cleanup) previousController.cleanup();
   const interactionAbort = new AbortController();
-  const controller = { zoom: null, center: null, cleanup: () => interactionAbort.abort() };
+  const controller = { zoom: null, center: null, resize: null, cleanup: () => interactionAbort.abort() };
   const mapSize = () => ({ width: Math.max(320, element.clientWidth || 680), height: Math.max(240, element.clientHeight || 360) });
   const render = async () => {
     const { width, height } = mapSize();
@@ -6860,6 +6888,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
       ticketWalletHandleMapControl(button.dataset.ticketWalletMapAction, element, button);
     }));
   };
+  controller.resize = render;
   const zoomAround = (screenX, screenY, direction) => {
     if (!controller.zoom || !controller.center) return;
     const { width, height } = mapSize();
@@ -7010,8 +7039,6 @@ async function hydrateTicketWalletMap() {
     if (isSimplifiedMap) element.insertAdjacentHTML('afterbegin', ticketWalletComicFilterMarkup());
     const fallbackTileLayer = L.tileLayer(ticketWalletMapTileUrl(), { maxZoom: mapMaxZoom, detectRetina: true, attribution: ticketWalletMapTileAttribution() }).addTo(map);
     element.classList.toggle('is-map-base-fallback', isSimplifiedMap);
-    const mapListeners = new AbortController();
-    map.once('unload', () => mapListeners.abort());
     const mapControls = L.control({ position: 'bottomright' });
     mapControls.onAdd = () => {
       const container = L.DomUtil.create('div', 'leaflet-control ticket-wallet-map-controls-wrap');
@@ -7033,15 +7060,6 @@ async function hydrateTicketWalletMap() {
       return container;
     };
     mapControls.addTo(map);
-    const mapCanvas = element.closest('.ticket-wallet-route-map-canvas');
-    const syncFullscreenViewport = () => {
-      if (document.fullscreenElement === mapCanvas || mapCanvas?.classList.contains('is-fullscreen')) ticketWalletSyncMapFullscreenViewport(element);
-    };
-    document.addEventListener('fullscreenchange', () => ticketWalletSyncMapFullscreenViewport(element), { signal: mapListeners.signal });
-    window.addEventListener('resize', syncFullscreenViewport, { signal: mapListeners.signal });
-    window.addEventListener('orientationchange', syncFullscreenViewport, { signal: mapListeners.signal });
-    window.visualViewport?.addEventListener('resize', syncFullscreenViewport, { signal: mapListeners.signal });
-
     const bounds = [];
     const duplicateRoutes = new Map();
     const pointGroups = new Map();
@@ -7186,7 +7204,7 @@ function ticketWalletJourneyMapMarkup(journeys, places = []) {
 function renderTicketWalletJourneys() {
   const journeys = ticketWalletMapJourneys(state.ticketWallet);
   const places = ticketWalletMapPlaceEntries(state.ticketWallet);
-  return ticketWalletJourneyMapMarkup(journeys, places) + (window.OneBoxTrack?.renderJourneyControls?.() || '');
+  return '<div class="ticket-wallet-journey-stage" data-ticket-wallet-journey-stage>' + ticketWalletJourneyMapMarkup(journeys, places) + (window.OneBoxTrack?.renderJourneyControls?.() || '') + '</div>';
 }
 function ticketWalletJourneyTimestamp(value) {
   const timestamp = typeof value === 'number' ? value : new Date(value || 0).getTime();
