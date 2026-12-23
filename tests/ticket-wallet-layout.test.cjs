@@ -162,7 +162,7 @@ test('app and service worker cache keys are bumped with the app version', () => 
   assert.match(index, /style\.css\?v=2\.18\.979/);
   assert.match(index, /app\.js\?v=2\.18\.1264/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1578'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1579'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
   assert.match(serviceWorker, /app\.js\?v=2\.18\.1264/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
@@ -294,15 +294,19 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   const css = read('dist/page-surface-flat.css');
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
+  const neutralThemeRules = css.slice(css.lastIndexOf('/* Ticket wallet screenshot surfaces use theme neutrals throughout. */'));
 
   assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-page \.ticket-wallet-view-switcher \{[^}]*border-color: var\(--line\);[^}]*background-color: var\(--bg\)/);
   assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-page \.ticket-wallet-view-switcher button\.active \{[^}]*color: var\(--ink\)/);
-  assert.match(css, /ticket-wallet-view-switcher button\.active::after \{\s*background-color: var\(--primary\)/);
+  assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-view-switcher button\.active,\s*#workspace\[data-tool="mine"\] \.ticket-wallet-view-switcher button\.active:hover \{\s*color: var\(--ink\) !important;\s*box-shadow: inset 0 -2px 0 var\(--ink\) !important/);
+  assert.match(neutralThemeRules, /ticket-wallet-view-switcher button\.active::after \{\s*background-color: var\(--ink\)/);
+  assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-filter-scroll \.ticket-wallet-category\.active \{\s*background: transparent;\s*box-shadow: inset 0 -2px var\(--ink\);\s*color: var\(--ink\)/);
   assert.match(css, /#workspace\[data-tool="mine"\] \.ticket-wallet-page \.ticket-wallet-filter-scroll \.ticket-wallet-category,[\s\S]*?ticket-wallet-category:hover \{\s*color: var\(--muted\);\s*background-color: transparent/);
-  assert.match(css, /ticket-wallet-filter-scroll \.ticket-wallet-category\.active::after \{\s*background-color: var\(--primary\)/);
-  assert.match(css, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: color-mix\(in srgb, var\(--primary\) 32%, var\(--line\)\);\s*background-color: color-mix\(in srgb, var\(--primary\) 3%, var\(--panel\)\)/);
-  assert.match(css, /html\[data-theme="dark"\] #workspace\[data-tool="mine"\] \.ticket-wallet-page \.ticket-wallet-filter-empty,[\s\S]*?background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.282/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1578'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.282/);
+  assert.match(neutralThemeRules, /ticket-wallet-filter-scroll \.ticket-wallet-category\.active::after \{\s*background-color: var\(--ink\)/);
+  assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
+  assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
+  assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.283/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1579'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.283/);
 });
