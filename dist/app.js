@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1265';
+const APP_VERSION = '2.18.1266';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -1809,8 +1809,14 @@ function syncTicketWalletCalendarEvents(persistWallet = true) {
 }
 async function hydrateTicketWalletImages() {
   const ids = [...state.ticketWallet.map((item) => item.sourceImageId), ...Object.values(state.ticketWalletMemories).map((item) => item.imageId)].filter(Boolean);
-  await Promise.all([...new Set(ids)].map((id) => ticketWalletImageGet(id)));
-  if (state.ticketWalletOpen) render();
+  const uniqueIds = [...new Set(ids)];
+  const missingIds = uniqueIds.filter((id) => !ticketWalletImageCache.has(id));
+  if (!missingIds.length) return;
+  await Promise.all(missingIds.map((id) => ticketWalletImageGet(id)));
+  if (!state.ticketWalletOpen || state.ticketWalletView !== 'tickets') return;
+  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  if (panel) panel.innerHTML = ticketWalletPageBodyMarkup();
+  else render();
 }
 function homeTabIsVisible(id) {
   return id === 'footprint' ? state?.footprint === true : state?.homeFeed?.visible?.includes(id) === true;
@@ -5890,7 +5896,27 @@ function ticketWalletCategoryMarkup(records) {
   const categories = Object.entries(TICKET_WALLET_CATEGORIES).map(([key, item]) => ({ key, label: item.label[state?.language === 'en' ? 1 : 0], icon: item.icon }));
   return '<nav class="ticket-wallet-category-bar" data-tab-rail="ticket-filters" role="tablist" aria-label="票据分类">' + categories.map((item) => { const count = item.key === 'all' ? records.length : records.filter((record) => ticketWalletCategoryForType(record.type) === item.key).length; const active = state.ticketWalletTypeFilter === item.key; return '<button class="ticket-wallet-category ' + (active ? 'active' : '') + '" data-ticket-wallet-filter="' + item.key + '" role="tab" aria-selected="' + active + '" aria-pressed="' + active + '"><span class="ticket-wallet-category-icon">' + item.icon + '</span><span>' + escapeHtml(item.label) + '</span><b>' + count + '</b></button>'; }).join('') + '</nav>';
 }
-function selectTicketWalletFilter(type) {
+function ticketWalletFilterRowMarkup() {
+  return state.ticketWalletEditorOpen || state.ticketWalletView !== 'tickets' ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
+}
+function ticketWalletPageBodyMarkup() {
+  const orderedTickets = ticketWalletDisplayRecords(state.ticketWallet);
+  const visibleTickets = ticketWalletFilteredRecords(orderedTickets);
+  const body = state.ticketWalletEditorOpen
+    ? renderTicketWalletEditor()
+    : state.ticketWalletMemoryDraft
+      ? renderTicketWalletMemoryEditor()
+      : state.ticketWalletView === 'journeys'
+        ? renderTicketWalletJourneys()
+        : state.ticketWallet.length
+          ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>'
+          : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p></div>';
+  const mapReturn = state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext
+    ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>'
+    : '';
+  return mapReturn + body;
+}
+function applyTicketWalletFilter(type, renderPage = true) {
   if (!Object.prototype.hasOwnProperty.call(TICKET_WALLET_CATEGORIES, type)) return;
   ticketWalletMapFocusId = '';
   ticketWalletMapTypeFilter = '';
@@ -5898,28 +5924,163 @@ function selectTicketWalletFilter(type) {
   state.ticketWalletTypeFilter = type;
   saveTicketWalletTypeFilter();
   state.ticketWalletSelectedId = '';
-  render();
-  const nextScroll = document.querySelector('.ticket-wallet-filter-scroll');
+  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  if (renderPage || !panel) render();
+  else {
+    panel.innerHTML = ticketWalletPageBodyMarkup();
+    workspace.querySelectorAll('[data-ticket-wallet-filter]').forEach((button) => {
+      const active = button.dataset.ticketWalletFilter === type;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+  const nextScroll = workspace.querySelector('.ticket-wallet-filter-scroll');
   if (nextScroll) nextScroll.scrollLeft = previousFilterScrollLeft;
   scheduleTicketWalletFilterFocus(true);
+}
+function selectTicketWalletFilter(type) {
+  return applyTicketWalletFilter(type, true);
 }
 function transitionTicketWalletFilter(type) {
   if (!Object.prototype.hasOwnProperty.call(TICKET_WALLET_CATEGORIES, type)) return;
   const items = Object.keys(TICKET_WALLET_CATEGORIES);
   const fromIndex = items.indexOf(state.ticketWalletTypeFilter);
   const toIndex = items.indexOf(type);
-  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex || state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+  if (state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft) {
     return selectTicketWalletFilter(type);
   }
-  const target = { kind: 'ticket-filter', id: type };
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyTicketWalletFilter(type, false);
   const direction = toIndex > fromIndex ? 1 : -1;
-  const track = preparePageSwipeTrack({ items, index: fromIndex }, direction, target);
-  if (!track) return selectTicketWalletFilter(type);
-  if (track.nav) {
-    void track.nav.indicator.offsetWidth;
-    setPageSwipeNavProgress(1, true);
+  const navContainer = workspace.querySelector('.ticket-wallet-filter-scroll');
+  const targetTab = navContainer?.querySelector('[data-ticket-wallet-filter="' + type + '"]');
+  animateTicketWalletPanelChange(direction, () => applyTicketWalletFilter(type, false), { navContainer, targetTab });
+}
+function cancelTicketWalletPanelChange() {
+  ticketWalletPanelTransitionGeneration += 1;
+  ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
+  ticketWalletPanelTransitionAnimations = [];
+  workspace.querySelector('.ticket-wallet-filter-row')?.style.removeProperty('overflow');
+  clearPageSwipeNav();
+}
+function animateTicketWalletFilterRow(row, entering) {
+  if (!row?.animate) return null;
+  const computed = getComputedStyle(row);
+  const height = row.getBoundingClientRect().height;
+  const marginBottom = computed.marginBottom;
+  const paddingTop = computed.paddingTop;
+  const paddingBottom = computed.paddingBottom;
+  row.style.overflow = 'hidden';
+  return row.animate(entering
+    ? [
+        { height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+        { height: height + 'px', marginBottom, paddingTop, paddingBottom, opacity: 1 }
+      ]
+    : [
+        { height: height + 'px', marginBottom, paddingTop, paddingBottom, opacity: 1 },
+        { height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }
+      ],
+  { duration: entering ? 160 : 120, easing: entering ? 'cubic-bezier(.22, .8, .22, 1)' : 'cubic-bezier(.4, 0, 1, 1)', fill: 'both' });
+}
+function animateTicketWalletPanelChange(direction, applyChange, options = {}) {
+  cancelTicketWalletPanelChange();
+  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  if (!panel || typeof panel.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyChange();
+  const token = ticketWalletPanelTransitionGeneration;
+  let nav = null;
+  if (options.navContainer && options.targetTab) {
+    nav = beginPageSwipeNav(options.navContainer, direction, options.targetTab);
+    if (nav) {
+      void nav.indicator.offsetWidth;
+      setPageSwipeNavProgress(1, true);
+    }
   }
-  settlePageSwipe(target, direction, true);
+  const exitX = direction > 0 ? -18 : 18;
+  const enterX = -exitX;
+  const outgoing = panel.animate(
+    [{ transform: 'translate3d(0, 0, 0)', opacity: 1 }, { transform: 'translate3d(' + exitX + 'px, 0, 0)', opacity: .84 }],
+    { duration: 120, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'both' }
+  );
+  const rowCollapse = options.collapseRow ? animateTicketWalletFilterRow(options.collapseRow, false) : null;
+  ticketWalletPanelTransitionAnimations = [outgoing, rowCollapse].filter(Boolean);
+  Promise.all(ticketWalletPanelTransitionAnimations.map((animation) => animation.finished.catch(() => null))).then(() => {
+    if (token !== ticketWalletPanelTransitionGeneration) return;
+    const rowToExpand = applyChange();
+    ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
+    const incoming = panel.animate(
+      [{ transform: 'translate3d(' + enterX + 'px, 0, 0)', opacity: .84 }, { transform: 'translate3d(0, 0, 0)', opacity: 1 }],
+      { duration: 160, easing: 'cubic-bezier(.22, .8, .22, 1)', fill: 'both' }
+    );
+    const rowExpand = rowToExpand ? animateTicketWalletFilterRow(rowToExpand, true) : null;
+    ticketWalletPanelTransitionAnimations = [incoming, rowExpand].filter(Boolean);
+    Promise.all(ticketWalletPanelTransitionAnimations.map((animation) => animation.finished.catch(() => null))).then(() => {
+      if (token !== ticketWalletPanelTransitionGeneration) return;
+      ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
+      ticketWalletPanelTransitionAnimations = [];
+      workspace.querySelector('.ticket-wallet-filter-row')?.style.removeProperty('overflow');
+      clearPageSwipeNav();
+    });
+  });
+}
+function syncTicketWalletViewControls(nextView) {
+  workspace.querySelectorAll('[data-ticket-wallet-view]').forEach((button) => {
+    const active = button.dataset.ticketWalletView === nextView;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  const headActions = workspace.querySelector('.ticket-wallet-head-actions');
+  if (!headActions) return null;
+  const currentToggle = headActions.querySelector('[data-ticket-wallet-layout-toggle]');
+  const shouldShowToggle = nextView === 'tickets' && !state.ticketWalletEditorOpen && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId;
+  if (!shouldShowToggle) {
+    currentToggle?.remove();
+    return null;
+  }
+  if (currentToggle) return null;
+  const cardLayout = TicketWalletLayout.normalize(state.ticketWalletCardLayout);
+  headActions.insertAdjacentHTML('beforeend', TicketWalletLayout.toggleButtonMarkup(cardLayout, state.language));
+  return null;
+}
+function applyTicketWalletViewInPlace(nextView) {
+  state.section = 'mine';
+  state.minePage = 'journey';
+  state.ticketWalletView = nextView;
+  state.ticketWalletOpen = true;
+  if (nextView !== 'journeys') {
+    ticketWalletMapFocusId = '';
+    ticketWalletJourneyTrackFocusId = '';
+    ticketWalletMapReturnContext = null;
+  }
+  state.ticketWalletMemoryDraft = null;
+  history.replaceState(null, '', '#journey');
+  const pageHead = workspace.querySelector('.ticket-wallet-page-head');
+  let filterRow = workspace.querySelector('.ticket-wallet-filter-row');
+  let rowToExpand = null;
+  if (nextView === 'journeys') filterRow?.remove();
+  else if (!filterRow && pageHead) {
+    const headActions = pageHead.querySelector('.ticket-wallet-head-actions');
+    const template = document.createElement('template');
+    template.innerHTML = ticketWalletFilterRowMarkup();
+    filterRow = template.content.firstElementChild;
+    if (filterRow && headActions) {
+      headActions.before(filterRow);
+      rowToExpand = filterRow;
+    }
+  }
+  syncTicketWalletViewControls(nextView);
+  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  if (panel) panel.innerHTML = ticketWalletPageBodyMarkup();
+  else return render();
+  renderNav();
+  renderTopNav();
+  if (nextView === 'tickets') {
+    scheduleTicketWalletFilterFocus(false);
+    void hydrateTicketWalletImages();
+  } else {
+    requestAnimationFrame(() => { void hydrateTicketWalletMap(); });
+  }
+  return rowToExpand;
 }
 function selectTicketWalletView(nextView, animate = true) {
   if (!['tickets', 'journeys'].includes(nextView)) return;
@@ -5945,21 +6106,16 @@ function selectTicketWalletView(nextView, animate = true) {
       void hydrateTicketWalletImages();
     }
   };
-  if (!animate || state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyView();
+  if (state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft) return applyView();
   const navContainer = workspace.querySelector('.ticket-wallet-view-switcher');
   const tabs = [...(navContainer?.querySelectorAll('[data-ticket-wallet-view]') || [])];
   const fromIndex = tabs.findIndex((tab) => tab.classList.contains('active'));
   const targetTab = tabs.find((tab) => tab.dataset.ticketWalletView === nextView);
-  if (fromIndex < 0 || !targetTab) return applyView();
-  const target = { kind: 'ticket-view', id: nextView };
+  if (!animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyTicketWalletViewInPlace(nextView);
+  if (fromIndex < 0 || !targetTab) return applyTicketWalletViewInPlace(nextView);
   const direction = tabs.indexOf(targetTab) > fromIndex ? 1 : -1;
-  const track = preparePageSwipeTrack({ items: [{ kind: 'ticket-view', id: state.ticketWalletView }], index: 0 }, direction, target);
-  if (!track) return applyView();
-  if (track.nav) {
-    void track.nav.indicator.offsetWidth;
-    setPageSwipeNavProgress(1, true);
-  }
-  settlePageSwipe(target, direction, true);
+  const collapseRow = nextView === 'journeys' ? workspace.querySelector('.ticket-wallet-filter-row') : null;
+  animateTicketWalletPanelChange(direction, () => applyTicketWalletViewInPlace(nextView), { navContainer, targetTab, collapseRow });
 }
 function focusTicketWalletFilter(smooth = false) {
   const scroll = document.querySelector('.ticket-wallet-filter-scroll');
@@ -7301,13 +7457,11 @@ function ticketWalletJourneyTabsMarkup() {
   return '<div class="ticket-wallet-tabs ticket-wallet-view-switcher journey-tabs" role="tablist" aria-label="' + escapeHtml(t('journey')) + '">' + tabs.map(([id, label, icon]) => '<button type="button" class="' + (state.ticketWalletView === id ? 'active' : '') + '" data-ticket-wallet-view="' + id + '" role="tab" aria-selected="' + (state.ticketWalletView === id ? 'true' : 'false') + '"><span class="ticket-wallet-view-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + icon + '</svg></span><span>' + escapeHtml(label) + '</span></button>').join('') + '</div>';
 }
 function renderTicketWallet() {
-  const journeys = ticketWalletJourneys(); const orderedTickets = ticketWalletDisplayRecords(state.ticketWallet); const visibleTickets = ticketWalletFilteredRecords(orderedTickets);
   const ticketWalletCardLayout = TicketWalletLayout.normalize(state.ticketWalletCardLayout);
-  const ticketWalletFilterRow = state.ticketWalletEditorOpen || state.ticketWalletView !== 'tickets' ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
-  const ticketWalletPageBody = state.ticketWalletView === 'journeys' ? renderTicketWalletJourneys() : state.ticketWallet.length ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>' : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p></div>';
+  const ticketWalletFilterRow = ticketWalletFilterRowMarkup();
   const ticketWalletViewSwitcher = ticketWalletJourneyTabsMarkup();
   const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
-  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + (state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>' : '') + (state.ticketWalletEditorOpen ? renderTicketWalletEditor() : state.ticketWalletMemoryDraft ? renderTicketWalletMemoryEditor() : ticketWalletPageBody) + '</div></div></div></div>';
+  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + ticketWalletPageBodyMarkup() + '</div></div></div></div>';
 }
 
 function isValidAccountEmail(value) {
@@ -15229,6 +15383,8 @@ let pageSwipeAnimationGeneration = 0;
 let pageSwipeSuppressClickUntil = 0;
 let pageSwipeTrackState = null;
 let pageSwipeNavState = null;
+let ticketWalletPanelTransitionGeneration = 0;
+let ticketWalletPanelTransitionAnimations = [];
 let homePullGesture = null;
 let readerSurfaceGesture = null;
 let readerSelectionSuppressUntil = 0;
@@ -15655,8 +15811,9 @@ function setPageSwipeNavProgress(progress, animated = false) {
   // has already been established.
   const left = swipe.fromLeft + (swipe.toLeft - swipe.fromLeft) * amount;
   const width = swipe.fromWidth + (swipe.toWidth - swipe.fromWidth) * amount;
+  const top = swipe.vertical ? (swipe.toTop - swipe.fromTop) * amount : 0;
   swipe.indicator.style.setProperty('transition', animated ? 'transform .28s cubic-bezier(.22, .8, .22, 1), width .28s cubic-bezier(.22, .8, .22, 1)' : 'none', 'important');
-  swipe.indicator.style.transform = `translate3d(${left - swipe.fromLeft}px, 0, 0)`;
+  swipe.indicator.style.transform = `translate3d(${left - swipe.fromLeft}px, ${top}px, 0)`;
   swipe.indicator.style.width = Math.max(8, width) + 'px';
 }
 function beginPageSwipeNav(container, direction, targetTab = null) {
@@ -15671,10 +15828,17 @@ function beginPageSwipeNav(container, direction, targetTab = null) {
   const toRect = tabs[targetIndex].getBoundingClientRect();
   const fromLeft = fromRect.left - containerRect.left + container.scrollLeft;
   const toLeft = toRect.left - containerRect.left + container.scrollLeft;
+  const vertical = container.dataset.tabRail === 'ticket-filters';
+  const fromTop = vertical ? fromRect.bottom - containerRect.top - 2 : 0;
+  const toTop = vertical ? toRect.bottom - containerRect.top - 2 : 0;
   const indicator = document.createElement('i');
   indicator.className = 'page-swipe-nav-indicator';
   indicator.setAttribute('aria-hidden', 'true');
   indicator.style.transition = 'none';
+  if (vertical) {
+    indicator.style.top = fromTop + 'px';
+    indicator.style.bottom = 'auto';
+  }
   indicator.style.left = fromLeft + 'px';
   indicator.style.width = Math.max(8, fromRect.width) + 'px';
   container.classList.add('page-swipe-nav-dragging');
@@ -15686,6 +15850,9 @@ function beginPageSwipeNav(container, direction, targetTab = null) {
     indicator,
     fromLeft,
     toLeft,
+    fromTop,
+    toTop,
+    vertical,
     fromWidth: fromRect.width,
     toWidth: toRect.width,
     navDistance: Math.max(1, Math.abs(toLeft - fromLeft))
@@ -15749,7 +15916,7 @@ function finishTabSwipe() {
   settlePageSwipeNav(true);
   clearPageSwipeNav();
   if (isToolRail) selectTool(nextTab.dataset.tool);
-  else if (isTicketFilterRail) selectTicketWalletFilter(nextTab.dataset.ticketWalletFilter);
+  else if (isTicketFilterRail) applyTicketWalletFilter(nextTab.dataset.ticketWalletFilter, false);
   else selectHomeFeedSource(nextTab.dataset.feedSource);
   if (!isTicketFilterRail) requestAnimationFrame(() => gesture.container.querySelector('.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }));
 }
@@ -15928,7 +16095,7 @@ function settlePageSwipeBack() {
 }
 function selectPageSwipeItem(item) {
   if (item.kind === 'tool') return selectTool(item.id);
-  if (item.kind === 'ticket-filter') return selectTicketWalletFilter(item.id);
+  if (item.kind === 'ticket-filter') return applyTicketWalletFilter(item.id, false);
   if (item.kind === 'ticket-view') return selectTicketWalletView(item.id, false);
   return selectHomeFeedSource(item.id);
 }

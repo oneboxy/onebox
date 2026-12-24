@@ -5161,3 +5161,66 @@ body:has(.ticket-wallet-page) .page-swipe-nav-indicator {
     transition: none !important;
   }
 }
+
+/* On phone widths, keep every ticket category visible and wrap only when the
+   available width cannot hold the compact one-line set. */
+@media (max-width: 760px) {
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-row {
+    height: auto;
+    min-height: 0;
+    margin: 0 -14px 14px;
+    padding: 0 14px 3px;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    overflow: visible;
+    touch-action: pan-y;
+    overscroll-behavior-x: auto;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    gap: 2px 4px;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category,
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category.active,
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-filter-scroll .ticket-wallet-category:hover {
+    flex: 0 0 auto !important;
+    height: 32px;
+    min-height: 32px;
+    padding: 5px 6px 3px;
+    gap: 2px;
+    font-size: 11px;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-category-icon,
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-category-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page-head {
+    transition: row-gap .12s ease;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page-head:has(.ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "breadcrumb actions";
+    row-gap: 0;
+  }
+}
