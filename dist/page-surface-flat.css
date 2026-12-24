@@ -655,6 +655,334 @@ main:has(#workspace[data-tool="home"]) { background: transparent !important; }
   }
 }
 
+/* Ticket creation opens as a compact bottom sheet. Keep the wallet visible
+   underneath and use only theme neutrals for the editor controls. */
+body.ticket-wallet-add-sheet-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.ticket-wallet-add-overlay {
+  position: fixed;
+  z-index: 1205;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+  background: rgb(0 0 0 / .36);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  touch-action: none;
+}
+
+.ticket-wallet-add-overlay.is-closing {
+  cursor: default;
+}
+
+.ticket-wallet-add-overlay.is-closing .ticket-wallet-add-page {
+  pointer-events: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page {
+  display: block;
+  width: min(100%, 720px);
+  max-width: 720px;
+  max-height: min(90vh, 820px);
+  max-height: min(90dvh, 820px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 16px 20px calc(18px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 -10px 30px color-mix(in srgb, var(--ink) 12%, transparent);
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-editor-head {
+  position: sticky;
+  top: -16px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -16px -20px 14px;
+  padding: 12px 14px 10px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-editor-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-close,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-close:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-close:focus-visible {
+  position: static;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  outline-offset: 2px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+  transition: color .14s ease;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-close:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-close:focus-visible {
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-classification {
+  gap: 12px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category-picker legend,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-picker legend {
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 550;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-categories {
+  gap: 3px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category.active {
+  min-height: 36px;
+  gap: 5px;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 550;
+  transition: color .14s ease, background-color .14s ease;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category.active {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category-icon,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category.active .ticket-wallet-add-category-icon,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option.active .ticket-wallet-add-type-icon {
+  color: currentColor;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-types {
+  gap: 5px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option.active {
+  min-height: 34px;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 550;
+  box-shadow: none;
+  transition: color .14s ease, background-color .14s ease;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option.active {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category:focus-visible,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 32%, transparent);
+  outline-offset: 1px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-options {
+  gap: 6px;
+  margin-top: 12px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-option,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-option:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-option:focus-visible {
+  min-height: 44px;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  transform: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-option:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-option:focus-visible {
+  background: var(--soft);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-option-icon {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-create-option strong {
+  overflow: visible;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 550;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original-heading .ghost {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original-heading .ghost:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original-heading .ghost:focus-visible {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-dining-filter-option,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-dining-filter-option.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cafe-brand-option.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cafe-mood-pick,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cafe-mood-pick.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-drink-tag,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-drink-tag.active {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-dining-filter-option.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cafe-brand-option.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cafe-mood-pick.active,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-drink-tag.active {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-airline-scroll:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-airline-scroll:focus-visible {
+  border-color: var(--line);
+  background: var(--soft);
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-stage-actions {
+  justify-content: flex-end;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-stage-actions [data-ticket-wallet-save] {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--panel);
+  box-shadow: none;
+  transform: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-stage-actions [data-ticket-wallet-save]:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-stage-actions [data-ticket-wallet-save]:focus-visible {
+  border-color: var(--muted);
+  background: var(--muted);
+  color: var(--panel);
+  box-shadow: none;
+}
+
+@media (max-width: 500px) {
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page {
+    width: 100%;
+    padding-right: 14px;
+    padding-left: 14px;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-editor-head {
+    top: -16px;
+    margin-right: -14px;
+    margin-left: -14px;
+    padding-right: 12px;
+    padding-left: 14px;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-categories {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category {
+    min-height: 36px;
+    flex-direction: row;
+    padding: 4px 3px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category,
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option,
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-close {
+    transition: none !important;
+  }
+}
+
 /* Slim, content-sized line number gutters and keep output tools inside the
    output surface itself. */
 #workspace[data-tool="dev"] .dev-code-editor.dev-editor-with-lines,

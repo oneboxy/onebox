@@ -161,20 +161,44 @@ test('journey view is labeled Track and wallet tabs use content-only click trans
   assert.match(app, /const vertical = container\.dataset\.tabRail === 'ticket-filters'/);
 });
 
+test('ticket creation opens as a theme-neutral bottom sheet above the wallet', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/page-surface-flat.css');
+  const pageBody = app.match(/function ticketWalletPageBodyMarkup\(\)[\s\S]*?\n\}/)?.[0] || '';
+  const walletRenderer = app.match(/function renderTicketWallet\(\)[\s\S]*?\n\}/)?.[0] || '';
+  const brandPicker = app.match(/function ticketWalletCafeBrandPickerMarkup\([\s\S]*?\n\}/)?.[0] || '';
+  const addStyles = css.slice(css.lastIndexOf('/* Ticket creation opens as a compact bottom sheet.'));
+
+  assert.doesNotMatch(pageBody, /state\.ticketWalletEditorOpen\s*\?/);
+  assert.match(app, /function ticketWalletAddSheetMarkup\(\)[\s\S]*?renderTicketWalletEditor\(\)/);
+  assert.match(walletRenderer, /ticketWalletPageBodyMarkup\(\)[\s\S]*?ticketWalletAddSheetMarkup\(\)/);
+  assert.match(app, /role="dialog" aria-modal="true" aria-labelledby="ticketWalletAddSheetTitle"/);
+  assert.match(app, /translate3d\(0, 100%, 0\)[\s\S]*?translate3d\(0, 0, 0\)/);
+  assert.match(app, /function closeTicketWalletEditor\(animate = true\)[\s\S]*?ticketWalletAddSheetClosing = true;[\s\S]*?closeTicketWalletEditor\(false\)/);
+  assert.doesNotMatch(brandPicker, /Selected label|Swipe to choose|当前标签|点击选择/);
+  assert.match(addStyles, /\.ticket-wallet-add-overlay \{[\s\S]*?position: fixed;[\s\S]*?align-items: flex-end;/);
+  assert.match(addStyles, /\.ticket-wallet-add-page \{[\s\S]*?max-height: min\(90dvh, 820px\);[\s\S]*?overflow-y: auto;[\s\S]*?background: var\(--panel\);/);
+  assert.match(addStyles, /\.ticket-wallet-add-category\.active \{\s*background: var\(--soft\);\s*color: var\(--ink\);/);
+  assert.match(addStyles, /\.ticket-wallet-add-type-option\.active \{\s*background: var\(--soft\);\s*color: var\(--ink\);/);
+  assert.match(addStyles, /ticket-wallet-cafe-mood-pick\.active,[\s\S]*?background: var\(--soft\);\s*color: var\(--ink\);/);
+  assert.match(addStyles, /body\.ticket-wallet-add-sheet-open \{\s*overflow: hidden;/);
+  assert.match(app, /const ticketWalletAddSheetScrollTop = state\.ticketWalletEditorOpen[\s\S]*?sheet\.scrollTop = ticketWalletAddSheetScrollTop/);
+});
+
 test('app and service worker cache keys are bumped with the app version', () => {
   const app = read('dist/app.js');
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1266'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1267'/);
   assert.match(index, /style\.css\?v=2\.18\.979/);
-  assert.match(index, /app\.js\?v=2\.18\.1266/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.285/);
+  assert.match(index, /app\.js\?v=2\.18\.1267/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.286/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1581'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1582'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1266/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.285/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1267/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.286/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
@@ -325,7 +349,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.285/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1581'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.285/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.286/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1582'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.286/);
 });

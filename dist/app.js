@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1266';
+const APP_VERSION = '2.18.1267';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5234,9 +5234,50 @@ function openTicketWalletEditor(id = '') {
   state.ticketWalletDraft = normalizeTicketRecord({ type, title: ticketTypeLabel(type), template: ticketWalletDefaultTemplate(type), diningKind: type === 'dining' ? 'drink' : 'other', departAt: '', journey: '' });
   state.ticketWalletEditorStage = 'choose';
   state.ticketWalletRecognition = { status: 'idle', progress: 0, message: '' };
+  ticketWalletAddSheetClosing = false;
   state.ticketWalletEditorOpen = true; state.ticketWalletSelectedId = ''; state.ticketWalletMemoryDraft = null; render();
+  requestAnimationFrame(() => {
+    const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
+    if (!sheet) return;
+    sheet.querySelector('[data-ticket-wallet-cancel]')?.focus({ preventScroll: true });
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof sheet.animate !== 'function') return;
+    const overlay = sheet.closest('[data-ticket-wallet-add-overlay]');
+    overlay?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' }).finished.catch(() => {});
+    sheet.animate(
+      [{ transform: 'translate3d(0, 100%, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
+      { duration: 220, easing: 'cubic-bezier(.22, .8, .22, 1)' }
+    ).finished.catch(() => {});
+  });
 }
-function closeTicketWalletEditor() { state.ticketWalletEditorOpen = false; state.ticketWalletEditingId = ''; state.ticketWalletDraft = null; state.ticketWalletEditorStage = 'choose'; state.ticketWalletRecognition = { status: 'idle', progress: 0, message: '' }; render(); }
+function closeTicketWalletEditor(animate = true) {
+  if (!state.ticketWalletEditorOpen || ticketWalletAddSheetClosing) return;
+  const overlay = workspace.querySelector('[data-ticket-wallet-add-overlay]');
+  const sheet = overlay?.querySelector('[data-ticket-wallet-add-sheet]');
+  if (animate && overlay && sheet && typeof sheet.animate === 'function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    ticketWalletAddSheetClosing = true;
+    overlay.classList.add('is-closing');
+    const animations = [
+      sheet.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, 100%, 0)' }], { duration: 170, easing: 'cubic-bezier(.4, 0, 1, 1)' }),
+      overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in' })
+    ];
+    Promise.all(animations.map((animation) => animation.finished.catch(() => null))).then(() => {
+      if (!ticketWalletAddSheetClosing) return;
+      ticketWalletAddSheetClosing = false;
+      closeTicketWalletEditor(false);
+    });
+    return;
+  }
+  ticketWalletAddSheetClosing = false;
+  state.ticketWalletEditorOpen = false;
+  state.ticketWalletEditingId = '';
+  state.ticketWalletDraft = null;
+  state.ticketWalletEditorStage = 'choose';
+  state.ticketWalletRecognition = { status: 'idle', progress: 0, message: '' };
+  render();
+  requestAnimationFrame(() => {
+    if (isTicketWalletListPage() && !homeSourceAddFloatingButton.hidden) homeSourceAddFloatingButton.focus({ preventScroll: true });
+  });
+}
 function ticketWalletInlineFieldValue(record, field) {
   if (field === 'passengerName') return record.passengerName || ticketWalletPassengerParts(record.passenger).passengerName || '';
   if (field === 'passengerId') return record.passengerId || ticketWalletPassengerParts(record.passenger).passengerId || '';
@@ -5400,7 +5441,7 @@ async function saveTicketWalletRecord() {
   const index = state.ticketWallet.findIndex((item) => item.id === state.ticketWalletEditingId);
   if (index >= 0) state.ticketWallet[index] = { ...state.ticketWallet[index], ...next, id: state.ticketWalletEditingId, createdAt: state.ticketWallet[index].createdAt };
   else { state.ticketWallet.push(next); state.ticketWalletTypeFilter = ticketWalletCategoryForType(next.type); saveTicketWalletTypeFilter(); }
-  state.ticketWallet = normalizeTicketWallet(state.ticketWallet); saveTicketWallet(); closeTicketWalletEditor(); render(); void hydrateTicketWalletImages(); toast(index >= 0 ? t('ticketWalletSaved') : t('ticketWalletAdded'));
+  state.ticketWallet = normalizeTicketWallet(state.ticketWallet); saveTicketWallet(); closeTicketWalletEditor(false); render(); void hydrateTicketWalletImages(); toast(index >= 0 ? t('ticketWalletSaved') : t('ticketWalletAdded'));
 }
 async function importTicketWalletImage(file) {
   if (!file) return;
@@ -5592,7 +5633,7 @@ function ticketWalletCafeStickerMarkup(record, english, draft = false, editable 
 }
 function ticketWalletCafeBrandPickerMarkup(draft, english) {
   const providers = Object.values(TICKET_WALLET_CAFE_PROVIDERS);
-  return '<div class="ticket-wallet-cafe-brand-picker" role="tablist" aria-label="' + escapeHtml(english ? 'Choose coffee label' : '选择品牌标签') + '">' + providers.map((provider) => '<button type="button" class="ticket-wallet-cafe-brand-option' + (draft.cafeBrand === provider.id ? ' active' : '') + '" role="tab" aria-selected="' + (draft.cafeBrand === provider.id) + '" data-ticket-wallet-cafe-brand="' + provider.id + '"><span class="ticket-wallet-cafe-brand-mark"><img src="' + escapeHtml(provider.logo) + '" alt="" aria-hidden="true"></span><span><strong>' + escapeHtml(provider.label[english ? 1 : 0]) + '</strong><small>' + (draft.cafeBrand === provider.id ? (english ? 'Selected label' : '当前标签') : (english ? 'Swipe to choose' : '点击选择')) + '</small></span></button>').join('') + '</div>';
+  return '<div class="ticket-wallet-cafe-brand-picker" role="tablist" aria-label="' + escapeHtml(english ? 'Choose coffee label' : '选择品牌标签') + '">' + providers.map((provider) => '<button type="button" class="ticket-wallet-cafe-brand-option' + (draft.cafeBrand === provider.id ? ' active' : '') + '" role="tab" aria-selected="' + (draft.cafeBrand === provider.id) + '" data-ticket-wallet-cafe-brand="' + provider.id + '"><span class="ticket-wallet-cafe-brand-mark"><img src="' + escapeHtml(provider.logo) + '" alt="" aria-hidden="true"></span><span><strong>' + escapeHtml(provider.label[english ? 1 : 0]) + '</strong></span></button>').join('') + '</div>';
 }
 function ticketWalletDiningKindFilterMarkup(draft) {
   const english = state.language === 'en';
@@ -5701,14 +5742,17 @@ function renderTicketWalletEditor() {
   const stageTitle = stage === 'choose'
     ? (state.language === 'en' ? 'Choose ticket type' : '选择票据类型')
     : isCafe ? (state.language === 'en' ? (cafeKind === 'drink' ? 'Edit coffee cup label' : 'Edit ' + cafeKindLabel) : (cafeKind === 'drink' ? '填写饮品杯贴' : '填写' + cafeKindLabel)) : (state.language === 'en' ? 'Edit ticket on its face' : '在票面上编辑');
-  const selectionActions = '<div class="ticket-wallet-create-options" role="group" aria-label="' + (state.language === 'en' ? 'Choose how to start' : '选择添加方式') + '"><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-import-image><span class="ticket-wallet-create-option-icon" aria-hidden="true">' + imageIcon + '</span><span><strong>' + importLabel + '</strong><small>' + (state.language === 'en' ? 'Recognize details from a photo, then review them' : '识别图片信息，随后检查并填写模板') + '</small></span></button><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-create-empty="blank"><span class="ticket-wallet-create-option-icon ticket-wallet-create-option-plus" aria-hidden="true">＋</span><span><strong>' + createLabel + '</strong><small>' + (state.language === 'en' ? 'Start with a blank template' : '从空白模板开始填写') + '</small></span></button></div>';
+  const selectionActions = '<div class="ticket-wallet-create-options" role="group" aria-label="' + (state.language === 'en' ? 'Choose how to start' : '选择添加方式') + '"><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-import-image><span class="ticket-wallet-create-option-icon" aria-hidden="true">' + imageIcon + '</span><strong>' + importLabel + '</strong></button><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-create-empty="blank"><span class="ticket-wallet-create-option-icon ticket-wallet-create-option-plus" aria-hidden="true">＋</span><strong>' + createLabel + '</strong></button></div>';
   const currentTypeLabel = isCafe ? TICKET_WALLET_DINING_KINDS[normalizeTicketWalletDiningKind(draft.diningKind, 'drink')].label[state.language === 'en' ? 1 : 0] : (TICKET_TYPE_LABELS[draft.type] || TICKET_TYPE_LABELS.other)[state.language === 'en' ? 1 : 0];
   const currentTypeSummary = isCafe ? ticketWalletDiningKindFilterMarkup(draft) : '';
   const editActions = '<div class="ticket-wallet-editor-actions ticket-wallet-add-stage-actions"><button type="button" class="primary" data-ticket-wallet-save>' + (state.language === 'en' ? 'Save to wallet' : '保存到卡包') + '</button></div>';
   const detailMarkup = stage === 'details'
     ? recognitionMarkup + currentTypeSummary + ticketWalletAddTemplateMarkup(draft) + ticketWalletAddFieldsMarkup(draft) + '<div class="ticket-wallet-add-original-field"><div class="ticket-wallet-add-original-heading"><span class="ticket-wallet-add-field-label">' + originalTitle + '</span><button type="button" class="ghost" data-ticket-wallet-import-image>' + (state.language === 'en' ? 'Add / replace' : '添加 / 更换') + '</button></div>' + originalMarkup + '</div>' + editActions
     : ticketWalletAddTypeSelectorMarkup(draft) + selectionActions;
-  return '<section class="ticket-wallet-editor ticket-wallet-add-page" aria-label="' + escapeHtml(t('ticketWalletAddTicket')) + '"><div class="ticket-wallet-editor-head"><div><h2>' + stageTitle + '</h2><small>' + (stage === 'choose' ? (state.language === 'en' ? 'Select the category and type before importing or creating.' : '先选票据大类和类型，再导入原件或手动创建。') : isCafe ? (state.language === 'en' ? 'Tap the sticker text to edit it, then save.' : '点击便签上的文案直接编辑，确认后保存。') : (state.language === 'en' ? 'Tap the ticket text to edit, then save.' : '直接点击票面文字编辑，确认后保存。')) + '</small></div><button type="button" class="ticket-wallet-detail-close ticket-wallet-add-close" data-ticket-wallet-cancel aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button></div>' + detailMarkup + '</section>';
+  return '<section class="ticket-wallet-editor ticket-wallet-add-page" data-ticket-wallet-add-sheet role="dialog" aria-modal="true" aria-labelledby="ticketWalletAddSheetTitle" tabindex="-1"><div class="ticket-wallet-editor-head"><h2 id="ticketWalletAddSheetTitle">' + stageTitle + '</h2><button type="button" class="ticket-wallet-detail-close ticket-wallet-add-close" data-ticket-wallet-cancel aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button></div>' + detailMarkup + '</section>';
+}
+function ticketWalletAddSheetMarkup() {
+  return state.ticketWalletEditorOpen ? '<div class="ticket-wallet-add-overlay" data-ticket-wallet-add-overlay>' + renderTicketWalletEditor() + '</div>' : '';
 }
 function ticketWalletTrainDateParts(value) {
   const date = new Date(value); if (Number.isNaN(date.getTime())) return { date: '日期待补充', time: '' };
@@ -5897,20 +5941,18 @@ function ticketWalletCategoryMarkup(records) {
   return '<nav class="ticket-wallet-category-bar" data-tab-rail="ticket-filters" role="tablist" aria-label="票据分类">' + categories.map((item) => { const count = item.key === 'all' ? records.length : records.filter((record) => ticketWalletCategoryForType(record.type) === item.key).length; const active = state.ticketWalletTypeFilter === item.key; return '<button class="ticket-wallet-category ' + (active ? 'active' : '') + '" data-ticket-wallet-filter="' + item.key + '" role="tab" aria-selected="' + active + '" aria-pressed="' + active + '"><span class="ticket-wallet-category-icon">' + item.icon + '</span><span>' + escapeHtml(item.label) + '</span><b>' + count + '</b></button>'; }).join('') + '</nav>';
 }
 function ticketWalletFilterRowMarkup() {
-  return state.ticketWalletEditorOpen || state.ticketWalletView !== 'tickets' ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
+  return state.ticketWalletView !== 'tickets' ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
 }
 function ticketWalletPageBodyMarkup() {
   const orderedTickets = ticketWalletDisplayRecords(state.ticketWallet);
   const visibleTickets = ticketWalletFilteredRecords(orderedTickets);
-  const body = state.ticketWalletEditorOpen
-    ? renderTicketWalletEditor()
-    : state.ticketWalletMemoryDraft
-      ? renderTicketWalletMemoryEditor()
-      : state.ticketWalletView === 'journeys'
-        ? renderTicketWalletJourneys()
-        : state.ticketWallet.length
-          ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>'
-          : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p></div>';
+  const body = state.ticketWalletMemoryDraft
+    ? renderTicketWalletMemoryEditor()
+    : state.ticketWalletView === 'journeys'
+      ? renderTicketWalletJourneys()
+      : state.ticketWallet.length
+        ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>'
+        : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p></div>';
   const mapReturn = state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext
     ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>'
     : '';
@@ -7460,8 +7502,8 @@ function renderTicketWallet() {
   const ticketWalletCardLayout = TicketWalletLayout.normalize(state.ticketWalletCardLayout);
   const ticketWalletFilterRow = ticketWalletFilterRowMarkup();
   const ticketWalletViewSwitcher = ticketWalletJourneyTabsMarkup();
-  const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletEditorOpen && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
-  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + ticketWalletPageBodyMarkup() + '</div></div></div></div>';
+  const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
+  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + ticketWalletPageBodyMarkup() + '</div></div></div>' + ticketWalletAddSheetMarkup() + '</div>';
 }
 
 function isValidAccountEmail(value) {
@@ -15286,6 +15328,9 @@ function renderWorkspaceMarkup(markup, preserveHomeFeedImages = false) {
 }
 
 function render() {
+  const ticketWalletAddSheetScrollTop = state.ticketWalletEditorOpen
+    ? workspace.querySelector('[data-ticket-wallet-add-sheet]')?.scrollTop ?? 0
+    : null;
   if (!cloudModuleEnabled(currentRouteModule())) {
     const fallback = firstAvailableRoute();
     state.ticketWalletOpen = false;
@@ -15319,9 +15364,14 @@ function render() {
   nav.hidden = state.section !== 'tools' || state.tool === 'track';
   const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation, track: () => window.OneBoxTrack.render() };
   workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
+  document.body.classList.toggle('ticket-wallet-add-sheet-open', state.section === 'mine' && state.ticketWalletOpen && state.ticketWalletEditorOpen);
   document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
   const workspaceMarkup = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
   renderWorkspaceMarkup(workspaceMarkup, state.section === 'home' && !allModulesUnavailable);
+  if (ticketWalletAddSheetScrollTop !== null) {
+    const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
+    if (sheet) sheet.scrollTop = ticketWalletAddSheetScrollTop;
+  }
   syncHomeCategoryNav();
   if (state.section === 'mine' && state.minePage === 'pet') mountPetLevelCarousel(workspace.querySelector('[data-pet-level-carousel]'));
   injectCloudContent();
@@ -15385,6 +15435,7 @@ let pageSwipeTrackState = null;
 let pageSwipeNavState = null;
 let ticketWalletPanelTransitionGeneration = 0;
 let ticketWalletPanelTransitionAnimations = [];
+let ticketWalletAddSheetClosing = false;
 let homePullGesture = null;
 let readerSurfaceGesture = null;
 let readerSelectionSuppressUntil = 0;
@@ -18918,6 +18969,27 @@ persistentRecovery.then((restored) => {
 }).catch(() => { /* local persistence is optional */ });
 
 document.addEventListener('keydown', (event) => {
+  if (state.ticketWalletEditorOpen && event.key === 'Tab') {
+    const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
+    const focusable = [...(sheet?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])].filter((element) => element.getClientRects().length > 0);
+    if (!focusable.length) {
+      event.preventDefault();
+      sheet?.focus({ preventScroll: true });
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !sheet?.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+      return;
+    }
+    if (!event.shiftKey && (document.activeElement === last || !sheet?.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+      return;
+    }
+  }
   if (event.key === 'Escape') {
     const openPointsPopover = $('[data-pet-points-popover]:not([hidden])');
     if (openPointsPopover) { openPointsPopover.hidden = true; openPointsPopover.parentElement?.querySelector('[data-pet-points-info]')?.setAttribute('aria-expanded', 'false'); }
