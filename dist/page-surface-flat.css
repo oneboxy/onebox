@@ -945,6 +945,169 @@ body.ticket-wallet-add-sheet-open {
   box-shadow: none;
 }
 
+/* Keep manual ticket editing visually quiet and make the printed ticket face
+   independent from the browser's dark form-control appearance. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-direct-ticket-editor {
+  gap: 8px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-picker {
+  margin: 0;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-picker legend {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 550;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-option,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-option:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-option.active {
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px;
+  background: transparent !important;
+  color: var(--muted);
+  box-shadow: none !important;
+  transform: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-option.active {
+  border-color: var(--ink) !important;
+  background: var(--soft) !important;
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-option.active::after {
+  display: none !important;
+  content: none !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-options.is-airlines .ticket-wallet-template-option,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-options.is-airlines .ticket-wallet-template-option.active {
+  min-height: 50px;
+  padding: 7px 9px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-options.is-airlines {
+  gap: 6px;
+  padding: 1px 0 5px;
+  touch-action: pan-x pan-y;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-options.is-airlines .ticket-wallet-template-swatch {
+  width: 38px;
+  height: 30px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-options.is-airlines .ticket-wallet-template-option strong {
+  font-size: 10px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-options.is-airlines .ticket-wallet-template-option small {
+  font-size: 8px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft {
+  min-height: 0;
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  background: var(--physical-bg);
+  color: var(--physical-ink, var(--ink));
+  color-scheme: light;
+  box-shadow: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft .ticket-wallet-physical-route {
+  margin: 18px 0 14px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-meta.is-editable-fields {
+  gap: 10px 12px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft .ticket-wallet-physical-footer {
+  margin-top: 14px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft .ticket-wallet-physical-watermark {
+  right: 12px;
+  bottom: 8px;
+  font-size: 22px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page [contenteditable="true"] {
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: none !important;
+  caret-color: currentColor;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cup-label {
+  color-scheme: light;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cafe-label-editor {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-cafe-brand-picker {
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original-field {
+  margin-top: 8px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original-heading {
+  margin-bottom: 2px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original {
+  min-height: 42px;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original.is-ready:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original.is-ready:focus-visible {
+  background: var(--soft);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original > img {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-original .ticket-wallet-original-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-stage-actions {
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 @media (max-width: 500px) {
   #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page {
     width: 100%;

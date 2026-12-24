@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1267';
+const APP_VERSION = '2.18.1268';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5646,13 +5646,12 @@ function ticketWalletAddTemplateMarkup(draft) {
     const kindMeta = TICKET_WALLET_DINING_KINDS[kind];
     const itemName = english ? kindMeta.item[1] : kindMeta.item[0];
     const dateText = ticketWalletCafeDateText(draft.departAt);
-    const stickerTitle = english ? kindMeta.note[1] : kindMeta.note[0];
     if (kind !== 'drink') {
       const preview = '<article class="ticket-wallet-dining-note-preview" aria-label="' + escapeHtml(english ? 'Editable dining sticker' : '可编辑餐饮便签') + '"><span class="ticket-wallet-dining-type-badge">' + kindMeta.icon + ' ' + escapeHtml(kindMeta.label[english ? 1 : 0]) + '</span>' + ticketWalletCafeInlineMarkup('cafeDrink', draft.cafeDrink || draft.diningItem, itemName, itemName, 'strong', 'ticket-wallet-dining-note-item', 'drink') + '<div class="ticket-wallet-dining-note-row"><span>' + ticketWalletCafeInlineMarkup('carrier', draft.carrier, english ? 'Restaurant / shop' : '店铺 / 餐厅', english ? 'Restaurant / shop' : '店铺 / 餐厅', 'b', '', 'brand') + '</span><span>' + ticketWalletCafeInlineMarkup('departAt', dateText, english ? 'YYYY/MM/DD HH:mm' : '年/月/日 时:分', english ? 'Date and time' : '到店时间', 'i', '', 'date') + '</span></div><div class="ticket-wallet-dining-note-row ticket-wallet-dining-note-place">' + ticketWalletCafeInlineMarkup('cafeLocation', draft.cafeLocation, english ? 'Location' : '地点 / 街区', english ? 'Location' : '地点', 'span', '', 'location') + '</div><div class="ticket-wallet-dining-note-footer">' + ticketWalletCafeInlineMarkup('cafeMood', draft.cafeMood, english ? 'Sticker note' : '写一句手帐文案', english ? 'Sticker note' : '手帐贴纸', 'span', '', 'mood') + ticketWalletCafeDraftRatingMarkup(draft.cafeRating, english) + ticketWalletCafeInlineMarkup('price', draft.price, english ? 'Spend' : '花费', english ? 'Spend' : '花费', 'strong', '', 'price') + '</div></article>';
-      return '<section class="ticket-wallet-cafe-label-editor ticket-wallet-cafe-journal-editor"><div class="ticket-wallet-cafe-label-heading"><div><strong>' + escapeHtml(stickerTitle) + '</strong><small>' + (english ? 'Tap text on the note to edit it.' : '便签上的文字都可以直接编辑。') + '</small></div></div>' + preview + '</section>';
+      return '<section class="ticket-wallet-cafe-label-editor ticket-wallet-cafe-journal-editor">' + preview + '</section>';
     }
     const labelPreview = ticketWalletCafeStickerMarkup(draft, english, true);
-    return '<section class="ticket-wallet-cafe-label-editor"><div class="ticket-wallet-cafe-label-heading"><div><strong>' + (english ? 'Coffee cup label' : '咖啡杯贴') + '</strong><small>' + (english ? 'Edit all order details on the label; the watermark QR is decorative only.' : '标签上的品类、规格和文案都直接点选编辑；二维码带收藏水印，不可真实使用。') + '</small></div></div>' + ticketWalletCafeBrandPickerMarkup(draft, english) + labelPreview + '</section>';
+    return '<section class="ticket-wallet-cafe-label-editor">' + ticketWalletCafeBrandPickerMarkup(draft, english) + labelPreview + '</section>';
   }
   const isTrain = draft.type === 'train';
   const isFlight = draft.type === 'flight';
@@ -5664,12 +5663,14 @@ function ticketWalletAddTemplateMarkup(draft) {
   const legend = isFlight ? (state.language === 'en' ? 'Airline ticket style' : '航空公司票面') : (state.language === 'en' ? 'Ticket style' : '票面样式');
   const optionCards = options.map((item) => '<button type="button" class="ticket-wallet-template-option ' + (draft.template === item.id ? 'active' : '') + '" aria-pressed="' + (draft.template === item.id ? 'true' : 'false') + '" data-ticket-wallet-template="' + item.id + '"><span class="ticket-wallet-template-swatch ticket-wallet-template-swatch-' + item.swatch + '" aria-hidden="true"></span><span><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.note) + '</small></span></button>').join('');
   const picker = isFlight
-    ? '<fieldset class="ticket-wallet-template-picker"><legend>' + escapeHtml(legend) + '<small class="ticket-wallet-template-scroll-hint">左右滑动或点箭头选择</small></legend><div class="ticket-wallet-airline-rail"><button type="button" class="ticket-wallet-airline-scroll" data-ticket-wallet-template-scroll="-1" aria-label="向左查看航空公司">‹</button><div class="ticket-wallet-template-options' + layoutClass + '" tabindex="0" aria-label="航空公司票面，可左右滑动">' + optionCards + '</div><button type="button" class="ticket-wallet-airline-scroll" data-ticket-wallet-template-scroll="1" aria-label="向右查看航空公司">›</button></div></fieldset>'
-    : '<fieldset class="ticket-wallet-template-picker"><legend>' + escapeHtml(legend) + '</legend><div class="ticket-wallet-template-options' + layoutClass + '">' + optionCards + '</div></fieldset>';
+    ? '<fieldset class="ticket-wallet-template-picker"><legend>' + escapeHtml(legend) + '</legend><div class="ticket-wallet-template-options' + layoutClass + '" tabindex="0" aria-label="航空公司票面，可左右滑动">' + optionCards + '</div></fieldset>'
+    : options.length > 1
+      ? '<fieldset class="ticket-wallet-template-picker"><legend>' + escapeHtml(legend) + '</legend><div class="ticket-wallet-template-options' + layoutClass + '">' + optionCards + '</div></fieldset>'
+      : '';
   const preview = isTrain
     ? ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(draft), '', false, true)
     : ticketWalletPhysicalTicketMarkup(draft, true, true);
-  return '<section class="ticket-wallet-direct-ticket-editor"><p class="ticket-wallet-direct-ticket-hint">' + (state.language === 'en' ? 'Tap any text on the ticket to edit it.' : '直接点击票面文字填写或修改；保存后可继续点票面编辑。') + '</p>' + picker + '<div class="ticket-wallet-direct-ticket-preview">' + preview + '</div></section>';
+  return '<section class="ticket-wallet-direct-ticket-editor">' + picker + '<div class="ticket-wallet-direct-ticket-preview">' + preview + '</div></section>';
 }
 function updateTicketWalletCafeLabelPreview(activeNode = null) {
   const draft = state.ticketWalletDraft;
