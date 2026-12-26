@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 341190)
-... 316183 bytes omitted ...
-
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
 const APP_VERSION = '2.18.1271';
@@ -2372,7 +2369,13330 @@ function saveActiveToolPreference() {
 function saveActiveHomeFeedPreference() {
   try { localStorage.setItem(STORAGE.homeFeedActive, state.homeFeed.active); queuePersistentSnapshot(); } catch { /* private mode can deny storage */ }
 }
-function saveToolOrder() { saveStored(STORAGE.to…162152 tokens truncated…m' : '排序模式：再点一下目标位置');
+function saveToolOrder() { saveStored(STORAGE.toolOrder, state.toolOrder); }
+function swapToolOrder(from, to) {
+  if (from === to || from == null || to == null) return;
+  [state.toolOrder[from], state.toolOrder[to]] = [state.toolOrder[to], state.toolOrder[from]];
+  saveToolOrder(); renderNav();
+  toast(state.language === 'en' ? 'Tool order saved' : '工具顺序已保存');
+}
+function homeFeedSources() {
+  const visible = new Set(state.homeFeed.visible || DEFAULT_HOME_FEED_VISIBLE);
+  return state.homeFeed.order.map((id) => RSS_SOURCES.find((source) => source.id === id)).filter((source) => source && visible.has(source.id));
+}
+function homeFeedNewIds(sourceId = state.homeFeed.active) {
+  return new Set(Array.isArray(state.homeFeed.newItems?.[sourceId]) ? state.homeFeed.newItems[sourceId] : []);
+}
+function homeFeedPendingIds(sourceId = state.homeFeed.active) {
+  return new Set(Array.isArray(state.homeFeed.newItemsPending?.[sourceId]) ? state.homeFeed.newItemsPending[sourceId] : []);
+}
+function homeFeedPendingCount(sourceId = state.homeFeed.active, items = null) {
+  const ids = homeFeedPendingIds(sourceId);
+  if (!ids.size) return 0;
+  if (!Array.isArray(items)) return ids.size;
+  return items.reduce((count, item) => count + (ids.has(item.id) ? 1 : 0), 0);
+}
+function homeFeedNewActionLabel(count) {
+  return state.language === 'en' ? 'New ' + count + ' to view' : '新增 ' + count + ' 条查看';
+}
+function revealHomeFeedNew(sourceId = state.homeFeed.active) {
+  const pending = homeFeedPendingIds(sourceId);
+  if (!pending.size) return false;
+  state.homeFeed.newItemsPending[sourceId] = [];
+  persistHomeFeedCache();
+  if (state.section !== 'home') return true;
+  render();
+  requestAnimationFrame(() => scrollAppTo(0, 'smooth'));
+  return true;
+}
+function saveHomeFeedOrder() { saveStored(STORAGE.homeFeedOrder, state.homeFeed.order); }
+function saveHomeFeedVisibility() { saveStored(STORAGE.homeFeedVisibility, state.homeFeed.visible); }
+function swapHomeFeedSources(from, to) {
+  if (from === to || from == null || to == null) return;
+  [state.homeFeed.order[from], state.homeFeed.order[to]] = [state.homeFeed.order[to], state.homeFeed.order[from]];
+  saveHomeFeedOrder(); render();
+  toast(state.language === 'en' ? 'Feed order saved' : '订阅源顺序已保存');
+}
+function selectHomeFeedSource(sourceId) {
+  if (!homeTabIds().includes(sourceId)) return;
+  state.homeFeed.active = sourceId;
+  saveActiveHomeFeedPreference();
+  if (state.section === 'home') {
+    if (homeFeedRequests.has(sourceId)) markHomeFeedForeground(sourceId);
+    render();
+    if (sourceId !== 'footprint') void loadHomeFeeds(false, sourceId, { foreground: true, retry: true });
+    requestAnimationFrame(() => focusActiveHomeFeedTab(true));
+  } else {
+    renderTopNav();
+    if (sourceId !== 'footprint') void loadHomeFeeds(false, sourceId, { foreground: true, retry: true });
+  }
+  return undefined;
+}
+function setHomeTabVisibility(tabId, visible) {
+  if (!homeTabEntries().some((entry) => entry.id === tabId)) return;
+  if (tabId === 'footprint') {
+    state.footprint = visible;
+    saveFootprintPreference();
+  } else {
+    const selected = new Set(state.homeFeed.visible);
+    if (visible) selected.add(tabId); else selected.delete(tabId);
+    state.homeFeed.visible = DEFAULT_HOME_FEED_ORDER.filter((id) => selected.has(id));
+    saveHomeFeedVisibility();
+  }
+  if (!homeTabIds().includes(state.homeFeed.active)) {
+    state.homeFeed.active = homeTabIds()[0] || '';
+    saveActiveHomeFeedPreference();
+  }
+  render();
+  renderHomeSourceDialog();
+  requestAnimationFrame(() => focusActiveHomeFeedTab(false));
+  if (visible && tabId !== 'footprint') void loadHomeFeeds(false, tabId, { foreground: true, retry: true });
+}
+
+function focusActiveHomeFeedTab(smooth = false) {
+  const tabs = homeSourceNav.querySelector('.feed-source-tabs');
+  const active = tabs?.querySelector('.feed-source-tab.active');
+  if (!tabs || !active || tabs.scrollWidth <= tabs.clientWidth + 1) return;
+  const maxScroll = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+  const padding = 8;
+  const visibleLeft = tabs.scrollLeft + padding;
+  const visibleRight = tabs.scrollLeft + tabs.clientWidth - padding;
+  let target = tabs.scrollLeft;
+  if (active.offsetLeft < visibleLeft) target = active.offsetLeft - padding;
+  else if (active.offsetLeft + active.offsetWidth > visibleRight) target = active.offsetLeft + active.offsetWidth - tabs.clientWidth + padding;
+  target = Math.min(maxScroll, Math.max(0, target));
+  tabs.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'auto' });
+}
+function updateHomeFeedOverflowControls() {
+  const panel = homeSourceNav.querySelector('.feed-source-panel');
+  const tabs = homeSourceNav.querySelector('.feed-source-tabs');
+  const control = homeSourceNav.querySelector('[data-feed-source-scroll="toggle"]');
+  if (!panel || !tabs || !control) return;
+  const maxScroll = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+  const controlWidth = control.getBoundingClientRect().width || Number.parseFloat(getComputedStyle(control).width) || 24;
+  const reservedGutter = control.hidden ? 0 : controlWidth;
+  const hasOverflow = tabs.scrollWidth > tabs.clientWidth + reservedGutter + 1;
+  const threshold = Math.min(Math.max(1, Math.min((tabs.querySelector('.feed-source-tab')?.offsetWidth || 0) * .5, tabs.clientWidth * .12)), maxScroll * .5);
+  const hasScrolledRight = hasOverflow && tabs.scrollLeft > threshold;
+  const layoutChanged = panel.classList.contains('has-feed-overflow') !== hasOverflow || control.hidden === hasOverflow;
+  panel.classList.toggle('has-feed-overflow', hasOverflow);
+  panel.classList.toggle('is-scrolled-right', hasScrolledRight);
+  control.hidden = !hasOverflow;
+  const direction = hasScrolledRight ? 'left' : 'right';
+  if (control.dataset.scrollDirection !== direction) {
+    control.dataset.scrollDirection = direction;
+    control.setAttribute('aria-label', t(direction === 'left' ? 'feedTabPrevious' : 'feedTabNext'));
+    control.innerHTML = direction === 'left'
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.25 8.25 12 15 18.75"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.25 15.75 12 9 18.75"/></svg>';
+  }
+  if (layoutChanged) requestAnimationFrame(updateHomeFeedOverflowControls);
+}
+function scrollHomeFeedTabs(direction) {
+  const tabs = homeSourceNav.querySelector('.feed-source-tabs');
+  if (!tabs) return;
+  const tabItems = $$('.feed-source-tab', tabs);
+  if (!tabItems.length) return;
+  const maxScroll = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+  const distance = Math.max(120, Math.round(tabs.clientWidth * .72));
+  const desired = Math.max(0, Math.min(maxScroll, tabs.scrollLeft + direction * distance));
+  const boundary = direction > 0
+    ? tabItems.find((tab) => tab.offsetLeft >= desired - 1) || tabItems[tabItems.length - 1]
+    : [...tabItems].reverse().find((tab) => tab.offsetLeft <= desired + 1) || tabItems[0];
+  let target = direction > 0 && desired >= maxScroll - 1 ? maxScroll : direction < 0 && desired <= 1 ? 0 : Math.min(maxScroll, boundary.offsetLeft);
+  const activeTab = tabs.querySelector('.feed-source-tab.active');
+  if (activeTab && activeTab.offsetWidth <= tabs.clientWidth) {
+    const padding = 8;
+    const activeMin = Math.max(0, activeTab.offsetLeft + activeTab.offsetWidth - tabs.clientWidth + padding);
+    const activeMax = Math.min(maxScroll, activeTab.offsetLeft - padding);
+    if (activeMin <= activeMax) target = Math.max(activeMin, Math.min(activeMax, target));
+  }
+  tabs.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+}
+
+function feedText(value = '') { return String(value).replace(/<[^>]*>/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim(); }
+function safeExternalUrl(value = '') {
+  try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : ''; } catch { return ''; }
+}
+function parseFeedTimestamp(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const raw = String(value || '').trim();
+  if (!raw) return NaN;
+  const hasExplicitZone = /(?:Z|[+-]\d{2}:?\d{2}|GMT|UTC)$/i.test(raw);
+  const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (plain && !hasExplicitZone) {
+    // rss2json drops the original GMT suffix from several feeds. Its plain
+    // YYYY-MM-DD HH:mm:ss value is therefore UTC, not local device time.
+    return Date.UTC(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3]), Number(plain[4]), Number(plain[5]), Number(plain[6] || 0));
+  }
+  const normalized = raw.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2})?)$/, '$1T$2');
+  const parsed = Date.parse(normalized);
+  if (Number.isFinite(parsed)) return parsed;
+  return NaN;
+}
+function feedSource(item) { return RSS_SOURCES.find((source) => source.id === item?.source) || RSS_SOURCES[0]; }
+function feedItemTimestamp(item) {
+  const parsed = parseFeedTimestamp(item?.publishedAt);
+  if (Number.isFinite(parsed)) return parsed;
+  const value = Number(item?.publishedMs);
+  return Number.isFinite(value) && value > 0 ? value : NaN;
+}
+function feedDate(value, item) {
+  const timestamp = typeof value === 'object' ? feedItemTimestamp(value) : parseFeedTimestamp(value);
+  if (!Number.isFinite(timestamp)) return '';
+  const date = new Date(timestamp);
+  return new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(date);
+}
+function saveHomeFeedRead() { saveStored(STORAGE.homeFeedRead, state.homeFeedRead); }
+function saveHomeFeedActivity() { saveStored(STORAGE.homeFeedActivity, state.homeFeedActivity); }
+function compactFeedActivityItem(item) {
+  if (!item || typeof item !== 'object' || !item.id) return null;
+  return {
+    id: String(item.id), source: String(item.source || '').slice(0, 60),
+    title: String(item.title || '').slice(0, 500), link: safeExternalUrl(item.link) || '',
+    publishedMs: Number(feedItemTimestamp(item)) || 0,
+  };
+}
+function findHomeFeedItem(id) {
+  if (!id) return null;
+  for (const source of Object.values(state.homeFeed.sources || {})) {
+    const found = (source.items || []).find((item) => String(item.id) === String(id));
+    if (found) return found;
+    for (const category of Object.values(source.categoryItems || {})) {
+      const categoryItem = (category.items || []).find((item) => String(item.id) === String(id));
+      if (categoryItem) return categoryItem;
+    }
+  }
+  return state.homeFeedActivity[id]?.item || null;
+}
+function mergeHomeFeedActivity(localValue, remoteValue) {
+  const local = localValue && typeof localValue === 'object' && !Array.isArray(localValue) ? localValue : {};
+  const remote = remoteValue && typeof remoteValue === 'object' && !Array.isArray(remoteValue) ? remoteValue : {};
+  const merged = {};
+  [...new Set([...Object.keys(local), ...Object.keys(remote)])].forEach((id) => {
+    const left = local[id] && typeof local[id] === 'object' ? local[id] : {};
+    const right = remote[id] && typeof remote[id] === 'object' ? remote[id] : {};
+    const leftUpdatedAt = Number(left.updatedAt) || 0, rightUpdatedAt = Number(right.updatedAt) || 0;
+    const latest = rightUpdatedAt >= leftUpdatedAt ? right : left;
+    const other = latest === right ? left : right;
+    const leftReactionAt = Number(left.reactionAt) || 0, rightReactionAt = Number(right.reactionAt) || 0;
+    const reactionRecord = rightReactionAt >= leftReactionAt ? right : left;
+    const item = compactFeedActivityItem(latest.item) || compactFeedActivityItem(other.item);
+    merged[id] = {
+      ...(item ? { item } : {}),
+      readAt: Math.max(Number(left.readAt) || 0, Number(right.readAt) || 0),
+      reaction: String(reactionRecord.reaction || ''),
+      reactionAt: Math.max(leftReactionAt, rightReactionAt),
+      updatedAt: Math.max(leftUpdatedAt, rightUpdatedAt),
+    };
+  });
+  return merged;
+}
+function recordHomeFeedActivity(id, changes = {}, item = findHomeFeedItem(id)) {
+  if (!id) return;
+  const previous = state.homeFeedActivity[id] && typeof state.homeFeedActivity[id] === 'object' ? state.homeFeedActivity[id] : {};
+  const snapshot = compactFeedActivityItem(item) || compactFeedActivityItem(previous.item);
+  state.homeFeedActivity[id] = {
+    ...(snapshot ? { item: snapshot } : {}),
+    readAt: Math.max(Number(previous.readAt) || 0, Number(changes.readAt) || 0),
+    reaction: Object.prototype.hasOwnProperty.call(changes, 'reaction') ? String(changes.reaction || '') : String(previous.reaction || ''),
+    reactionAt: Object.prototype.hasOwnProperty.call(changes, 'reaction') ? Number(changes.reactionAt) || Date.now() : Number(previous.reactionAt) || 0,
+    updatedAt: Date.now(),
+  };
+  saveHomeFeedActivity();
+}
+function setHomeFeedReaction(id, reaction) {
+  if (!id || !['like', 'dislike', ''].includes(reaction)) return;
+  const current = state.homeFeedActivity[id]?.reaction || '';
+  recordHomeFeedActivity(id, { reaction: current === reaction ? '' : reaction, reactionAt: Date.now() });
+  if (state.section === 'home') {
+    const preservedPosition = captureHomeFeedPosition();
+    render();
+    restoreHomeFeedPosition(preservedPosition);
+  }
+}
+function markFeedRead(id) {
+  if (!id) return;
+  const currentReadAt = Number(state.homeFeedRead[id]) || 0;
+  if (!currentReadAt) {
+    state.homeFeedRead[id] = Date.now();
+    saveHomeFeedRead();
+    awardPetPoints(3, 'article', 'article:' + id);
+  }
+  const activity = state.homeFeedActivity[id];
+  if (!Number(activity?.readAt) || !activity?.item) recordHomeFeedActivity(id, { readAt: currentReadAt || Date.now() });
+}
+function feedImageUrl(value) {
+  const url = safeExternalUrl(value);
+  if (!url) return '';
+  if (url.includes('images.weserv.nl/')) return url;
+  return 'https://images.weserv.nl/?url=' + encodeURIComponent(url);
+}
+function feedImageExpired(value) {
+  const url = safeExternalUrl(value);
+  if (!url) return true;
+  try {
+    const expires = Number(new URL(url).searchParams.get('x-expires'));
+    return Number.isFinite(expires) && expires > 0 && expires * 1000 <= Date.now();
+  } catch { return false; }
+}
+function usableFeedImage(value, source) {
+  const url = safeExternalUrl(value);
+  if (!url) return '';
+  // Douyin hotboard cover URLs are signed CDN URLs. Once expired, keeping them
+  // in the cached feed only creates a broken-image box after a refresh.
+  return source?.id === 'douyin' && feedImageExpired(url) ? '' : url;
+}
+function feedImageSource(item = {}) {
+  const html = String(item.content || item.description || '');
+  const embedded = html.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] || html.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)[^)]*\)/i)?.[1] || '';
+  const value = item.thumbnail || item.enclosure?.link || item.enclosure?.url || item.image || embedded;
+  return safeExternalUrl(String(value).startsWith('//') ? 'https:' + value : value);
+}
+function feedCategoryLabel(item, source) {
+  const values = [item?.categoryLabel, item?.category, item?.node?.title, item?.node_title, item?.categories, item?.tags];
+  for (const value of values) {
+    const candidates = Array.isArray(value) ? value : [value];
+    for (const candidate of candidates) {
+      const label = feedText(typeof candidate === 'object' && candidate ? candidate.name || candidate.title || candidate.label || '' : candidate).trim();
+      if (label && label.length <= 18) return label;
+    }
+  }
+  return source.defaultCategory || '';
+}
+function feedCategoryClass(label, source) {
+  if (/热搜|热榜|热门/.test(label)) return 'rank';
+  if (/科普|知识|科学/.test(label)) return 'science';
+  if (/社区|步行街|问答/.test(label)) return 'network';
+  if (/发现|精选|原创/.test(label)) return 'original';
+  if (/评测|数码|科技/.test(label)) return 'review';
+  if (/快报|要闻|资讯|新闻|风闻/.test(label)) return 'deep-read';
+  return ({ huxiu: 'deep-read', zhihu: 'rank', v2ex: 'network', weibo: 'rank', bilibili: 'rank', guancha: 'deep-read', hupu: 'network', xiaohongshu: 'original', douyin: 'rank', thepaper: 'deep-read', jiemian: 'deep-read' })[source.id] || '';
+}
+const FEED_CATEGORY_HUE_PALETTE = [0, 180, 90, 270, 45, 225, 135, 315, 22, 202, 112, 292, 67, 247, 157, 337, 11, 191, 101, 281, 56, 236, 146, 326, 33, 213, 123];
+function feedCategoryHue(label) {
+  const normalized = String(label || '').trim().toLocaleLowerCase();
+  const knownCategoryIndex = ITHOME_CATEGORIES.findIndex((category) => category.label.toLocaleLowerCase() === normalized);
+  if (knownCategoryIndex >= 0) return FEED_CATEGORY_HUE_PALETTE[knownCategoryIndex];
+  let hash = 2166136261;
+  for (const character of normalized) {
+    hash ^= character.codePointAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.round(((hash >>> 0) * 137.50776405003785) % 360);
+}
+function normalizeFeedItem(item, source, overrides = {}) {
+  const title = feedText(item.title || item.name); const link = safeExternalUrl(item.link || item.guid);
+  if (!title || !link) return null;
+  const thumbnail = usableFeedImage(feedImageSource(item), source);
+  const publishedAt = item.pubDate || item.published || item.isoDate || item.date || '';
+  const categoryLabel = feedCategoryLabel(item, source);
+  return { id: source.id + ':' + link, source: source.id, title, link, description: feedText(item.description || item.content || '').slice(0, 180), thumbnail, publishedAt, publishedMs: parseFeedTimestamp(publishedAt), ...(categoryLabel ? { categoryLabel, categoryClass: feedCategoryClass(categoryLabel, source) } : {}), ...overrides };
+}
+function jinaReaderUrl(url) {
+  const value = String(url || '').trim();
+  if (!value) return '';
+  // Keep Reader URLs stable so cacheable sources can reuse the proxy cache.
+  // Sources marked noCache bypass it through the X-No-Cache header instead.
+  return 'https://r.jina.ai/http://' + value.replace(/^https?:\/\//i, '');
+}
+function jinaContent(value) {
+  const text = String(value || '').trim();
+  const marker = 'Markdown Content:';
+  const content = text.includes(marker) ? text.slice(text.indexOf(marker) + marker.length).trim() : text;
+  return content.replace(/^```(?:json|javascript|text)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+}
+function jinaJson(value) {
+  const content = jinaContent(value);
+  try { return JSON.parse(content); } catch {
+    const start = Math.min(...[content.indexOf('{'), content.indexOf('[')].filter((index) => index >= 0));
+    const end = Math.max(content.lastIndexOf('}'), content.lastIndexOf(']'));
+    if (Number.isFinite(start) && start >= 0 && end > start) {
+      try { return JSON.parse(content.slice(start, end + 1)); } catch { return null; }
+    }
+    return null;
+  }
+}
+function syntheticFeedTime(index) { return Date.now() - index * 60 * 1000; }
+function homeFeedLocalCity() {
+  const cards = Array.isArray(state?.weatherCards) ? state.weatherCards : [];
+  const place = cards.find((card) => card?.isCurrentLocation && card?.name) || cards.find((card) => card?.name) || cards[0];
+  const candidates = [place?.city, place?.admin2, place?.name, place?.admin1].map((value) => feedText(value).trim()).filter(Boolean);
+  const cityCandidate = candidates.find((value) => /(市|自治州|地区|盟)$/u.test(value))
+    || candidates.find((value) => !/(省|自治区|特别行政区)$/u.test(value))
+    || '';
+  const value = cityCandidate.replace(/(市|自治州|地区|盟)$/u, '');
+  return /^(当前位置|当前地点|Current location|Weather)$/i.test(value) ? '' : value;
+}
+function isStaleGeneratedLocalFeedItem(item) {
+  if (!item || !['xiaohongshu', 'douyin'].includes(item.source) || !/本地热门$/u.test(item.title || '')) return false;
+  const city = homeFeedLocalCity();
+  return !city || item.title !== city + '本地热门';
+}
+function xiaohongshuLocalSearchUrl(city) {
+  const keyword = String(city || '').trim();
+  return keyword ? 'https://www.xiaohongshu.com/search_result?keyword=' + encodeURIComponent(keyword) + '&type=51' : 'https://www.xiaohongshu.com/explore';
+}
+function douyinLocalSearchUrl(city) {
+  const keyword = String(city || '').trim();
+  return keyword ? 'https://www.douyin.com/search/' + encodeURIComponent(keyword) + '?type=general' : 'https://www.douyin.com/jingxuan';
+}
+function interleaveFeedItems(items, supplemental, gap = 6) {
+  if (!supplemental.length) return items;
+  return items.reduce((result, item, index) => {
+    result.push(item);
+    const supplementalIndex = Math.floor((index + 1) / gap) - 1;
+    if (supplemental[supplementalIndex]) result.push(supplemental[supplementalIndex]);
+    return result;
+  }, []).concat(supplemental.slice(Math.floor(items.length / gap)));
+}
+function xiaohongshuLocalItems(source) {
+  const city = homeFeedLocalCity();
+  return city ? [normalizeFeedItem({
+    title: city + (state.language === 'en' ? ' local picks' : '本地热门'),
+    link: xiaohongshuLocalSearchUrl(city),
+    description: state.language === 'en' ? 'Open Xiaohongshu to browse local recommendations.' : '进入小红书查看本地热门推荐。',
+  }, source, { categoryLabel: '本地', categoryClass: 'network', approximate: true, publishedMs: Date.now() + 1000 })].filter(Boolean) : [];
+}
+function xiaohongshuExploreItems(value, source) {
+  const content = jinaContent(value);
+  const localItems = xiaohongshuLocalItems(source);
+  const matches = [...content.matchAll(/(?:^|\n)\[([^\]\n]{2,160})\]\((https?:\/\/www\.xiaohongshu\.com\/explore\/[^)\s]+)\)/gm)];
+  const items = matches.map((match, index) => {
+    const start = match.index || 0;
+    const nearby = content.slice(Math.max(0, start - 520), start);
+    const imageMatches = [...nearby.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)/g)];
+    const image = imageMatches.length ? imageMatches[imageMatches.length - 1][1] : '';
+    const nextStart = matches[index + 1]?.index ?? content.length;
+    const description = feedText(content.slice(start + match[0].length, nextStart)).replace(/\s+/g, ' ').slice(0, 180);
+    return normalizeFeedItem({ title: match[1], link: match[2], description, image }, source, { approximate: true, publishedMs: syntheticFeedTime(index) });
+  }).filter(Boolean);
+  // Keep the city-level local entry visible at the top. The timestamp is also
+  // intentionally newer than network items because the feed renderer sorts by
+  // recency after merging cached and fresh results.
+  return [...localItems, ...items];
+}
+function douyinSupplementalItems(source) {
+  const city = homeFeedLocalCity();
+  const entries = [
+    { title: '抖音精选', link: 'https://www.douyin.com/jingxuan', description: '进入抖音官方精选页。', categoryLabel: '精选' },
+    { title: '抖音热门', link: 'https://www.douyin.com/hot', description: '进入抖音官方热门页。', categoryLabel: '热门' },
+    ...(city ? [{ title: city + '本地热门', link: douyinLocalSearchUrl(city), description: '进入抖音查看当前位置的本地热门。', categoryLabel: '本地' }] : []),
+  ];
+  return entries.map((entry, index) => normalizeFeedItem(entry, source, { categoryLabel: entry.categoryLabel, categoryClass: feedCategoryClass(entry.categoryLabel, source), approximate: true, publishedMs: Date.now() - (6 + index * 7) * 60 * 1000 })).filter(Boolean);
+}
+function douyinJingxuanItems(source) { return douyinSupplementalItems(source); }
+function hupuTimestamp(value, index) {
+  const match = String(value || '').match(/(?:^|\s)(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})(?:\s|$)/);
+  if (!match) return syntheticFeedTime(index);
+  const now = new Date();
+  const timestamp = new Date(now.getFullYear(), Number(match[1]) - 1, Number(match[2]), Number(match[3]), Number(match[4])).getTime();
+  return timestamp > Date.now() + 7 * 24 * 60 * 60 * 1000 ? new Date(now.getFullYear() - 1, Number(match[1]) - 1, Number(match[2]), Number(match[3]), Number(match[4])).getTime() : timestamp;
+}
+function rssMarkdownItems(value, source) {
+  const content = jinaContent(value);
+  const headings = [...content.matchAll(/^#{2,6}\s+\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gm)];
+  if (headings.length) return headings.map((match, index) => {
+    const blockStart = (match.index || 0) + match[0].length;
+    const nextStart = headings[index + 1]?.index ?? content.length;
+    return normalizeFeedItem({ title: match[1], link: match[2], description: content.slice(blockStart, nextStart) }, source, { approximate: true, publishedMs: syntheticFeedTime(index) });
+  }).filter(Boolean);
+  if (typeof DOMParser === 'undefined' || !/<(?:item|entry)\b/i.test(content)) return [];
+  const documentFragment = new DOMParser().parseFromString(content, 'text/xml');
+  const nodes = [...documentFragment.querySelectorAll('item, entry')];
+  return nodes.map((node, index) => {
+    const linkNode = node.querySelector('link');
+    const link = linkNode?.getAttribute('href') || linkNode?.textContent || node.querySelector('guid')?.textContent || '';
+    const enclosure = node.querySelector('enclosure');
+    const mediaContent = node.getElementsByTagName('media:content')[0] || node.getElementsByTagName('media:thumbnail')[0];
+    const itunesImage = node.getElementsByTagName('itunes:image')[0];
+    const publishedNode = node.querySelector('pubDate, published, updated') || node.getElementsByTagName('dc:date')[0];
+    const descriptionNode = node.querySelector('description, summary, content') || node.getElementsByTagName('content:encoded')[0];
+    const categories = [...node.getElementsByTagName('category'), ...node.getElementsByTagName('dc:subject')].map((category) => category.textContent).filter(Boolean);
+    return normalizeFeedItem({
+      title: node.querySelector('title')?.textContent,
+      link,
+      description: descriptionNode?.textContent,
+      categories,
+      pubDate: publishedNode?.textContent,
+      enclosure: { url: enclosure?.getAttribute('url') || mediaContent?.getAttribute('url') || itunesImage?.getAttribute('href') || '' },
+    }, source, { approximate: false, publishedMs: parseFeedTimestamp(publishedNode?.textContent) || syntheticFeedTime(index) });
+  }).filter(Boolean);
+}
+function jiemianClockTimestamp(hour, minute, index) {
+  if (!/^\d{1,2}$/.test(String(hour)) || !/^\d{2}$/.test(String(minute))) return syntheticFeedTime(index);
+  const now = new Date();
+  let timestamp = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(hour), Number(minute)).getTime();
+  if (timestamp > Date.now() + 5 * 60 * 1000) timestamp -= 24 * 60 * 60 * 1000;
+  return timestamp;
+}
+function jiemianNewsflashItems(value, source) {
+  const content = jinaContent(value);
+  const headings = [...content.matchAll(/^#{2,6}\s+\[([^\]]+)\]\((https?:\/\/www\.jiemian\.com\/article\/[^)\s]+)\)/gm)];
+  if (!headings.length) return rssMarkdownItems(value, source);
+  return headings.map((match, index) => {
+    const previousStart = headings[index - 1] ? (headings[index - 1].index || 0) + headings[index - 1][0].length : 0;
+    const prefix = content.slice(previousStart, match.index || 0);
+    const timeMatches = [...prefix.matchAll(/(?:^|\n)\s*\*\s+(\d{1,2}):(\d{2})\s*(?=\n|$)/g)];
+    const clock = timeMatches.at(-1);
+    const blockStart = (match.index || 0) + match[0].length;
+    const nextStart = headings[index + 1]?.index ?? content.length;
+    const description = feedText(content.slice(blockStart, nextStart))
+      .replace(/\s+\*\s+\d{1,2}:\d{2}\s*$/u, '')
+      .replace(/\s+声音提醒\s*$/u, '')
+      .trim()
+      .slice(0, 180);
+    return normalizeFeedItem({ title: match[1], link: match[2], description }, source, {
+      approximate: false,
+      publishedMs: clock ? jiemianClockTimestamp(clock[1], clock[2], index) : syntheticFeedTime(index),
+    });
+  }).filter(Boolean);
+}
+function thepaperRelativeTimestamp(value, index) {
+  const text = String(value || '');
+  const match = text.match(/(\d+)\s*(分钟|小时|天)前/);
+  if (match) {
+    const unit = match[2] === '分钟' ? 60 * 1000 : match[2] === '小时' ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    return Date.now() - Number(match[1]) * unit;
+  }
+  if (/刚刚|刚才/.test(text)) return Date.now();
+  if (/昨天/.test(text)) return Date.now() - 24 * 60 * 60 * 1000;
+  return syntheticFeedTime(index);
+}
+function thepaperChannelItems(value, source) {
+  const content = jinaContent(value);
+  const matches = [...content.matchAll(/\[([^\]\n]{2,240})\]\((https?:\/\/(?:www|m)\.thepaper\.cn\/(?:newsDetail_forward_|detail\/|papernews\/)[^)\s]+)\)/g)];
+  const seen = new Set();
+  return matches.map((match, index) => {
+    const rawTitle = feedText(match[1])
+      .replace(/^推荐\s+/u, '')
+      .replace(/^#+\s*/u, '')
+      .replace(/\s+#+\s*$/u, '')
+      .replace(/_+\s*$/u, '')
+      .trim();
+    const link = match[2].replace(/^http:/i, 'https:');
+    if (!rawTitle || seen.has(link)) return null;
+    seen.add(link);
+    const start = (match.index || 0) + match[0].length;
+    const nextMatch = matches[index + 1];
+    const block = content.slice(start, nextMatch?.index ?? content.length);
+    const nearby = content.slice(Math.max(0, (match.index || 0) - 720), match.index || 0);
+    const imageMatches = [...nearby.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)/g)];
+    const description = feedText(block).replace(/^(?:推荐\s*)?(?:[^\d\n]{1,24})?(?:\d+\s*(?:分钟前|小时前|天前)|刚刚|刚才|昨天)\s*/u, '').slice(0, 180);
+    return normalizeFeedItem({ title: rawTitle, link, description, image: imageMatches.at(-1)?.[1] || '' }, source, {
+      approximate: false,
+      publishedMs: thepaperRelativeTimestamp(block, index),
+    });
+  }).filter(Boolean);
+}
+function hupuBbsItems(value, source) {
+  const content = jinaContent(value);
+  // Keep only the topic link. Pagination links like /123-2.html were
+  // previously misread as separate feed entries titled "2".
+  const matches = [...content.matchAll(/\[([^\]]+)\]\((https?:\/\/(?:www\.)?bbs\.hupu\.com\/\d+\.html)\)([^\n]*)/g)];
+  return matches.map((match, index) => normalizeFeedItem({
+    title: match[1],
+    link: match[2].replace(/^http:/i, 'https:'),
+    description: feedText(match[3]).slice(0, 180),
+  }, source, { approximate: false, publishedMs: hupuTimestamp(match[3], index) })).filter(Boolean);
+}
+function structuredHotItems(payload, source, kind) {
+  if (!payload) return [];
+  if (kind === 'zhihu-hot') {
+    const values = Array.isArray(payload.hot_search_queries) ? payload.hot_search_queries : [];
+    return values.map((item, index) => {
+      const title = feedText(item.query || item.real_query || item.title);
+      if (!title) return null;
+      const link = 'https://www.zhihu.com/search?type=content&q=' + encodeURIComponent(title);
+      return normalizeFeedItem({ title, link, description: item.hot_value ? '热度 ' + item.hot_value : '' }, source, { approximate: true, publishedMs: syntheticFeedTime(index) });
+    }).filter(Boolean);
+  }
+  if (kind === 'bilibili-hot') {
+    const values = Array.isArray(payload.data?.trending?.list) ? payload.data.trending.list : Array.isArray(payload.data?.list) ? payload.data.list : [];
+    return values.map((item, index) => {
+      const title = feedText(item.show_name || item.keyword || item.name);
+      if (!title) return null;
+      const link = 'https://search.bilibili.com/all?keyword=' + encodeURIComponent(title);
+      const score = item.hot_value || item.score || item.heat;
+      return normalizeFeedItem({ title, link, description: score ? '热度 ' + score : '' }, source, { approximate: true, publishedMs: syntheticFeedTime(index) });
+    }).filter(Boolean);
+  }
+  if (kind === 'bilibili-hotword') {
+    const values = Array.isArray(payload.list) ? payload.list : Array.isArray(payload.data?.list) ? payload.data.list : [];
+    return values.map((item, index) => {
+      const title = feedText(item.show_name || item.keyword);
+      if (!title) return null;
+      return normalizeFeedItem({ title, link: 'https://search.bilibili.com/all?keyword=' + encodeURIComponent(title), description: item.pos ? '热搜第 ' + item.pos + ' 名' : '' }, source, { approximate: true, publishedMs: syntheticFeedTime(index) });
+    }).filter(Boolean);
+  }
+  if (kind === 'weibo-hot') {
+    const values = Array.isArray(payload.data) ? payload.data : Array.isArray(payload.data?.list) ? payload.data.list : Array.isArray(payload.list) ? payload.list : [];
+    const updateTime = payload.update_time || payload.data?.update_time || '';
+    return values.map((item, index) => {
+      const title = feedText(item.title || item.word || item.name);
+      if (!title) return null;
+      const link = 'https://s.weibo.com/weibo?q=' + encodeURIComponent(title) + '&xsort=hot&Refer=hotmore';
+      return normalizeFeedItem({ title, link, description: item.hot ? '热度 ' + item.hot : '' }, source, { publishedAt: updateTime, publishedMs: parseFeedTimestamp(updateTime) || syntheticFeedTime(index) });
+    }).filter(Boolean);
+  }
+  if (kind === 'weibo-hot-v2') {
+    const values = Array.isArray(payload.data?.realtime) ? payload.data.realtime : Array.isArray(payload.data?.list) ? payload.data.list : Array.isArray(payload.data) ? payload.data : Array.isArray(payload.list) ? payload.list : [];
+    return values.map((item, index) => {
+      const title = feedText(item.word || item.note || item.title);
+      if (!title) return null;
+      const link = 'https://s.weibo.com/weibo?q=' + encodeURIComponent(title) + '&xsort=hot&Refer=hotmore';
+      return normalizeFeedItem({ title, link, description: item.num ? '热度 ' + item.num : '' }, source, { approximate: true, publishedMs: syntheticFeedTime(index) });
+    }).filter(Boolean);
+  }
+  if (kind === 'v2ex-latest') {
+    const values = Array.isArray(payload) ? payload : [];
+    return values.map((item, index) => normalizeFeedItem({
+      title: item.title,
+      link: item.url || (item.id ? 'https://www.v2ex.com/t/' + item.id : ''),
+      description: item.content,
+      image: item.member?.avatar_normal,
+      node: item.node,
+      publishedAt: item.last_modified || item.created ? new Date(Number(item.last_modified || item.created) * 1000).toISOString() : '',
+    }, source, { publishedMs: parseFeedTimestamp(item.last_modified || item.created ? new Date(Number(item.last_modified || item.created) * 1000).toISOString() : '') || syntheticFeedTime(index) })).filter(Boolean);
+  }
+  if (kind === 'xiaohongshu-hotboard') {
+    const values = Array.isArray(payload.list) ? payload.list : Array.isArray(payload.items) ? payload.items : [];
+    const items = values.map((item, index) => {
+      const title = feedText(item.title || item.name);
+      if (!title) return null;
+      const link = safeExternalUrl(item.url) || xiaohongshuLocalSearchUrl(title);
+      return normalizeFeedItem({ title, link, description: item.hot_value ? '热度 ' + item.hot_value : '', image: item.cover || item.extra?.cover }, source, { categoryLabel: '热榜', categoryClass: 'rank', approximate: true, publishedMs: syntheticFeedTime(index) });
+    }).filter(Boolean);
+    return [...xiaohongshuLocalItems(source), ...items];
+  }
+  if (kind === 'douyin-hotboard') {
+    const values = Array.isArray(payload.list) ? payload.list : Array.isArray(payload.items) ? payload.items : [];
+    const items = values.map((item, index) => {
+      const title = feedText(item.title || item.name);
+      if (!title) return null;
+      const link = safeExternalUrl(item.url) || 'https://www.douyin.com/search/' + encodeURIComponent(title) + '?type=general';
+      return normalizeFeedItem({ title, link, description: item.hot_value ? '热度 ' + item.hot_value : '', image: item.cover || item.extra?.cover }, source, { categoryLabel: '热榜', categoryClass: 'rank', approximate: true, publishedMs: syntheticFeedTime(index) });
+    }).filter(Boolean);
+    return interleaveFeedItems(items, douyinSupplementalItems(source));
+  }
+  return [];
+}
+function guanchaRelativeTimestamp(value, index) {
+  const text = String(value || '');
+  const matches = [...text.matchAll(/(\d+)\s*(分钟|小时|天)前/g)];
+  const match = matches[matches.length - 1];
+  if (match) {
+    const unit = match[2] === '分钟' ? 60 * 1000 : match[2] === '小时' ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    return Date.now() - Number(match[1]) * unit;
+  }
+  if (/刚刚|刚才/.test(text)) return Date.now();
+  if (/昨天/.test(text)) return Date.now() - 24 * 60 * 60 * 1000;
+  return syntheticFeedTime(index);
+}
+function guanchaFengwenItems(value, source) {
+  const content = jinaContent(value);
+  const headings = [...content.matchAll(/#{2,6}\s+\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)]
+    .filter((match) => /\/main\/content(?:\?|$)/i.test(match[2]));
+  if (!headings.length) return [];
+  return headings.map((match, index) => {
+    const headingStart = match.index || 0;
+    const previousHeadingEnd = index ? (headings[index - 1].index || 0) + headings[index - 1][0].length : 0;
+    // Guancha prints each relative time immediately before its title.
+    const timestampContext = content.slice(Math.max(previousHeadingEnd, headingStart - 500), headingStart);
+    const blockStart = headingStart + match[0].length;
+    const nextStart = headings[index + 1]?.index ?? content.length;
+    const block = content.slice(blockStart, nextStart);
+    const description = feedText(block)
+      .replace(/^(?:置顶\s*)?(?:\d+\s*(?:分钟前|小时前|天前)|刚刚|刚才|昨天)\s*/i, '')
+      .split(/\s+(?:分享|收藏|评论|赞)/)[0]
+      .slice(0, 180);
+    const link = match[2].replace(/^http:/i, 'https:');
+    return normalizeFeedItem({ title: match[1], link, description, content: block }, source, {
+      approximate: false,
+      publishedMs: guanchaRelativeTimestamp(timestampContext, index),
+    });
+  }).filter(Boolean);
+}
+function mergeFeedItems(source, incoming) {
+  const existing = (state.homeFeed.sources[source.id]?.items || []).map((item) => ({
+    ...item,
+    description: feedText(item.description || ''),
+    thumbnail: item.thumbnail || feedImageSource(item),
+  })).filter((item) => {
+    // Local recommendations are generated from the current weather location.
+    // Drop an older generated city entry when a fresh result arrives so a
+    // street-level value cannot survive after the city resolver is corrected.
+    return !isStaleGeneratedLocalFeedItem(item);
+  });
+  const merged = new Map(existing.map((item) => [item.id, item]));
+  incoming.forEach((item) => merged.set(item.id, { ...merged.get(item.id), ...item }));
+  const cutoff = Date.now() - RSS_RETENTION_MS;
+  return [...merged.values()]
+    .filter((item) => { const timestamp = feedItemTimestamp(item); return !Number.isFinite(timestamp) || timestamp >= cutoff; })
+    .sort((a, b) => (feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0))
+    .slice(0, RSS_MAX_ITEMS_PER_SOURCE);
+}
+function ithomeCategoriesForView() { return ITHOME_CATEGORIES; }
+function mergeITHomeCategoryItems(categoryItems = state.homeFeed.sources.ithome?.categoryItems || {}) {
+  const merged = new Map();
+  ITHOME_CATEGORIES.forEach((category) => (categoryItems[category.id]?.items || []).forEach((item) => {
+    if (!merged.has(item.id)) merged.set(item.id, item);
+  }));
+  return [...merged.values()].sort((a, b) => (feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0)).slice(0, ITHOME_MAX_ITEMS);
+}
+function homeFeedSourceNeedsRefresh(source, now, force = false) {
+  if (force) return true;
+  if (source.id === 'ithome') {
+    const initialCategory = ithomeCategoriesForView().find((category) => category.id === 'latest') || ithomeCategoriesForView()[0];
+    const cache = state.homeFeed.sources.ithome?.categoryItems?.[initialCategory?.id];
+    return !cache?.items?.length || now - Number(cache.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
+  }
+  const cached = state.homeFeed.sources[source.id];
+  return !cached?.items?.length || now - Number(cached.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
+}
+async function fetchITHomeCategory(category) {
+  const url = 'https://m.ithome.com/api/news/newslistpageget?Tag=' + encodeURIComponent(category.tag) + '&page=1&hitCountAuthority=false';
+  const source = RSS_SOURCES.find((entry) => entry.id === 'ithome');
+  let payload = null;
+  if (!category.pageOnly) try {
+    const { response, text } = await fetchTextWithTimeout(jinaReaderUrl(url, true), { cache: 'no-store', headers: { Accept: 'application/json, text/plain', 'X-No-Cache': 'true' } }, HOME_FEED_REQUEST_TIMEOUT_MS);
+    if (response.ok) payload = jinaJson(text);
+  } catch {}
+  let items = payload?.Success === 1 && Array.isArray(payload.Result) ? payload.Result.map((item) => normalizeFeedItem({
+      title: item.title,
+      link: (() => { const link = String(item.WapNewsUrl || item.url || ''); try { return new URL(link, 'https://www.ithome.com/').href; } catch { return ''; } })(),
+      description: item.description,
+      image: item.image || item.imagelist?.[0],
+      pubDate: (() => { const date = String(item.orderdate || item.postdate || ''); return date && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(date) ? date + '+08:00' : date; })(),
+    }, source)).filter(Boolean).slice(0, ITHOME_CATEGORY_ITEM_LIMIT).map((item) => ({ ...item, category: category.id })) : [];
+  if (!items.length) items = await fetchITHomeCategoryPage(category, source);
+  if (!items.length) throw Error('Feed empty');
+  return { categoryId: category.id, items, updatedAt: Date.now(), feedUrl: url };
+}
+function ithomeFallbackTimestamp(value, index) {
+  const text = String(value || '');
+  const age = text.match(/(\d+)\s*(分钟|小时|天)前/);
+  if (age) return Date.now() - Number(age[1]) * (age[2] === '分钟' ? 60000 : age[2] === '小时' ? 3600000 : 86400000);
+  const clock = text.match(/(今天|昨日|昨天|前天)?\s*(\d{1,2}):(\d{2})/);
+  const monthDay = text.match(/(\d{1,2})月(\d{1,2})日/);
+  const shanghaiNow = new Date(Date.now() + 8 * 3600000);
+  if (clock || monthDay) {
+    const year = shanghaiNow.getUTCFullYear();
+    const month = monthDay ? Number(monthDay[1]) - 1 : shanghaiNow.getUTCMonth();
+    const day = monthDay ? Number(monthDay[2]) : shanghaiNow.getUTCDate() - ({ 今天: 0, 昨日: 1, 昨天: 1, 前天: 2 }[clock[1]] || 0);
+    const hour = clock ? Number(clock[2]) : 12;
+    const minute = clock ? Number(clock[3]) : 0;
+    let timestamp = Date.UTC(year, month, day, hour - 8, minute);
+    if (monthDay && timestamp > Date.now() + 7 * 86400000) timestamp = Date.UTC(year - 1, month, day, hour - 8, minute);
+    return timestamp;
+  }
+  if (/刚刚/.test(text)) return Date.now();
+  return syntheticFeedTime(index + 20);
+}
+async function fetchITHomeCategoryPage(category, source) {
+  const pageUrl = 'https://m.ithome.com/' + category.tag + '/';
+  const { response, text } = await fetchTextWithTimeout(jinaReaderUrl(pageUrl, true), { cache: 'no-store', headers: { Accept: 'text/plain', 'X-No-Cache': 'true' } }, HOME_FEED_REQUEST_TIMEOUT_MS);
+  if (!response.ok) throw Error('HTTP ' + response.status);
+  const markdown = jinaContent(text);
+  const links = [...markdown.matchAll(/^\[(.*)\]\((https?:\/\/m\.ithome\.com\/(?:html\/\d+\.htm|zt\/[^)\s]+))\)\s*$/gm)];
+  return links.slice(0, ITHOME_CATEGORY_ITEM_LIMIT).map((match, index) => {
+    const label = match[1];
+    const date = [...label.matchAll(/(?:今天|昨日|昨天|前天)?\s*\d{1,2}:\d{2}|\d{1,2}月\d{1,2}日|\d+\s*(?:分钟|小时|天)前/g)].at(-1)?.[0] || '';
+    const titleText = label.replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ').replace(/^\s*\d+\s*/, '');
+    const dateIndex = date ? titleText.lastIndexOf(date) : -1;
+    const title = feedText((date && dateIndex >= 0 ? titleText.slice(0, dateIndex) : titleText.replace(/\s+(?:专题|热榜)\s*$/, '')).trim());
+    const thumbnail = label.match(/!?\[[^\]]*\]\((https?:\/\/[^)\s]+)[^)]*\)/)?.[1] || '';
+    return normalizeFeedItem({ title, link: match[2], image: thumbnail, pubDate: date }, source, {
+      category: category.id,
+      publishedMs: ithomeFallbackTimestamp(date, index),
+    });
+  }).filter(Boolean);
+}
+async function fetchITHomeCategories(categories, onCategoryFetched = null, concurrency = ITHOME_CATEGORY_FETCH_CONCURRENCY) {
+  const cached = state.homeFeed.sources.ithome || {};
+  const categoryItems = { ...(cached.categoryItems || {}) };
+  const results = new Array(categories.length);
+  let nextCategoryIndex = 0;
+  const fetchWorker = async () => {
+    while (nextCategoryIndex < categories.length) {
+      const index = nextCategoryIndex++;
+      try {
+        const value = await fetchITHomeCategory(categories[index]);
+        results[index] = { status: 'fulfilled', value };
+        categoryItems[value.categoryId] = { items: value.items, updatedAt: value.updatedAt, feedUrl: value.feedUrl };
+        if (onCategoryFetched) onCategoryFetched({ items: mergeITHomeCategoryItems(categoryItems), categoryItems: { ...categoryItems }, updatedAt: value.updatedAt, feedUrl: value.feedUrl });
+      }
+      catch (reason) { results[index] = { status: 'rejected', reason }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, categories.length) }, fetchWorker));
+  let successfulCount = 0;
+  results.forEach((result) => {
+    if (result.status !== 'fulfilled') return;
+    successfulCount += 1;
+  });
+  if (!successfulCount) throw Error('Feed unavailable');
+  const items = mergeITHomeCategoryItems(categoryItems);
+  return { items, categoryItems, updatedAt: Date.now(), partialFailure: results.some((result) => result.status === 'rejected'), feedUrl: categories.map((category) => categoryItems[category.id]?.feedUrl).filter(Boolean).join(', ') };
+}
+async function fetchFeedSource(source) {
+  const fetchers = Array.isArray(source.fetchers) ? source.fetchers : (source.urls || []).map((url) => ({ kind: 'rss', url }));
+  const sourceController = new AbortController();
+  const fetchOne = async (fetcher) => {
+    const targetUrl = fetcher.direct ? fetcher.url : jinaReaderUrl(fetcher.url, fetcher.noCache);
+    const headers = { Accept: 'text/plain, application/json, application/xml' };
+    if (fetcher.noCache) headers['X-No-Cache'] = 'true';
+    const { response, text } = await fetchTextWithTimeout(targetUrl, { cache: 'no-store', headers }, fetcher.timeoutMs || HOME_FEED_REQUEST_TIMEOUT_MS, sourceController.signal);
+    if (!response.ok) throw Error('HTTP ' + response.status);
+    const payload = fetcher.kind === 'rss' || fetcher.kind === 'guancha-fengwen' ? null : jinaJson(text);
+    const items = fetcher.kind === 'rss' ? rssMarkdownItems(text, source) : fetcher.kind === 'jiemian-newsflash' ? jiemianNewsflashItems(text, source) : fetcher.kind === 'thepaper-channel' ? thepaperChannelItems(text, source) : fetcher.kind === 'hupu-bbs' ? hupuBbsItems(text, source) : fetcher.kind === 'guancha-fengwen' ? guanchaFengwenItems(text, source) : fetcher.kind === 'xiaohongshu-explore' ? xiaohongshuExploreItems(text, source) : fetcher.kind === 'douyin-jingxuan' ? douyinJingxuanItems(source) : structuredHotItems(payload, source, fetcher.kind);
+    if (!items.length) throw Error('Feed empty');
+    return { items, feedUrl: fetcher.url };
+  };
+  let successful;
+  let deadlineTimer;
+  try {
+    // Try one endpoint at a time. Racing every fallback for every source made
+    // each page load create a burst against Jina Reader's anonymous rate cap.
+    const fallbackRequest = (async () => {
+      let lastError = null;
+      for (const fetcher of fetchers) {
+        try { return await fetchOne(fetcher); }
+        catch (error) { lastError = error; }
+      }
+      throw lastError || Error('Feed unavailable');
+    })();
+    const configuredDeadline = Math.max(0, ...fetchers.map((fetcher) => Number(fetcher.deadlineMs) || 0));
+    const sequentialBudget = fetchers.reduce((total, fetcher) => total + (Number(fetcher.timeoutMs) || HOME_FEED_REQUEST_TIMEOUT_MS), 0);
+    const sourceDeadlineMs = configuredDeadline || Math.max(HOME_FEED_SOURCE_DEADLINE_MS, Math.min(sequentialBudget, 20000));
+    const sourceDeadline = new Promise((_, reject) => {
+      deadlineTimer = setTimeout(() => reject(Error('Feed timeout')), sourceDeadlineMs);
+    });
+    successful = await Promise.race([fallbackRequest, sourceDeadline]);
+  } catch {
+    throw Error('Feed unavailable');
+  } finally {
+    clearTimeout(deadlineTimer);
+    sourceController.abort();
+  }
+  const items = [...new Map(successful.items.map((item) => [item.id, item])).values()]
+    .sort((a, b) => (feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0))
+    .slice(0, RSS_MAX_ITEMS_PER_SOURCE);
+  return { items, updatedAt: Date.now(), feedUrl: successful.feedUrl };
+}
+function captureHomeFeedSourceSnapshot(sourceId) {
+  const cached = state.homeFeed.sources[sourceId] || {};
+  const categoryItems = cached.categoryItems || {};
+  const existingCategoryIds = new Set(Object.entries(categoryItems).filter(([, value]) => value?.items?.length).map(([id]) => id));
+  const previousIds = sourceId === 'ithome'
+    ? new Set(mergeITHomeCategoryItems(categoryItems).map((item) => item.id))
+    : new Set((cached.items || []).map((item) => item.id));
+  return { existingCategoryIds, previousIds };
+}
+function commitHomeFeedSourceResult(source, result, snapshot = captureHomeFeedSourceSnapshot(source.id)) {
+  const discoveredIds = snapshot.previousIds.size
+    ? result.items.filter((item) => !snapshot.previousIds.has(item.id) && (source.id !== 'ithome' || snapshot.existingCategoryIds.has(item.category))).map((item) => item.id)
+    : [];
+  const pendingBefore = homeFeedPendingIds(source.id);
+  const mergedItems = mergeFeedItems(source, result.items);
+  const availableIds = new Set(mergedItems.map((item) => item.id));
+  const pendingIds = [...new Set([...pendingBefore, ...discoveredIds])]
+    .filter((id) => availableIds.has(id))
+    .slice(-HOME_FEED_PENDING_LIMIT);
+  const currentNewIds = [...new Set([...pendingBefore, ...discoveredIds])]
+    .filter((id) => availableIds.has(id));
+  state.homeFeed.newItems[source.id] = currentNewIds;
+  state.homeFeed.newItemsPending[source.id] = pendingIds;
+  state.homeFeed.sources[source.id] = { ...result, items: mergedItems };
+  state.homeFeed.updatedAt = Date.now();
+  state.homeFeed.cacheVersion = HOME_FEED_CACHE_SCHEMA_VERSION;
+  delete state.homeFeed.errors[source.id];
+  if (source.id === 'ithome' && result.partialFailure) state.homeFeed.stale[source.id] = true;
+  else delete state.homeFeed.stale[source.id];
+  return discoveredIds.length > 0;
+}
+function updateHomeFeedProgress(source, result, requestToken = null) {
+  if (requestToken && homeFeedRequests.get(source.id) !== requestToken) return;
+  const isActive = state.section === 'home' && state.homeFeed.active === source.id;
+  const cached = state.homeFeed.sources[source.id] || {};
+  state.homeFeed.sources[source.id] = { ...cached, ...result, items: mergeFeedItems(source, result.items) };
+  state.homeFeed.updatedAt = Date.now();
+  state.homeFeed.cacheVersion = HOME_FEED_CACHE_SCHEMA_VERSION;
+  delete state.homeFeed.slow[source.id];
+  if (requestToken) {
+    homeFeedForegroundRequests.delete(source.id);
+    clearHomeFeedForegroundTimer(source.id);
+  }
+  syncHomeFeedLoading();
+  queueHomeFeedCachePersistence();
+  // Keep accepting category results into memory, but don't rebuild the home
+  // feed for each response. The caller renders once when the batch completes.
+  if (!isActive && state.section !== 'home') renderTopNav();
+}
+async function prefetchITHomeCategories() {
+  if (ithomeCategoryPrefetchPromise) return ithomeCategoryPrefetchPromise;
+  if (homeFeedRequests.has('ithome') || state.homeFeed.stale.ithome) return null;
+  const now = Date.now();
+  const categories = ithomeCategoriesForView().filter((category) => {
+    if (category.id === 'latest') return false;
+    const cached = state.homeFeed.sources.ithome?.categoryItems?.[category.id];
+    return !cached?.items?.length || now - Number(cached.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
+  });
+  if (!categories.length) return null;
+  const source = RSS_SOURCES.find((entry) => entry.id === 'ithome');
+  const snapshot = captureHomeFeedSourceSnapshot('ithome');
+  const requestToken = Symbol('ithome-prefetch');
+  homeFeedRequests.set('ithome', requestToken);
+  homeFeedBackgroundRequests.add('ithome');
+  let requestPromise;
+  requestPromise = (async () => {
+    try {
+      const result = await fetchITHomeCategories(categories, (partial) => updateHomeFeedProgress(source, partial, requestToken), 2);
+      const isActive = state.section === 'home' && state.homeFeed.active === 'ithome';
+      const preservedPosition = isActive ? captureHomeFeedPosition() : null;
+      const discoveredNewItems = commitHomeFeedSourceResult(source, result, snapshot);
+      state.homeFeed.hasNew = state.section === 'home' ? false : state.homeFeed.hasNew || discoveredNewItems;
+      persistHomeFeedCache();
+      syncHomeFeedLoading();
+      if (isActive) { render(); restoreHomeFeedPosition(preservedPosition); }
+    } catch {
+      state.homeFeed.stale.ithome = true;
+      persistHomeFeedCache();
+    }
+  })().finally(() => {
+    if (homeFeedRequests.get('ithome') === requestToken) homeFeedRequests.delete('ithome');
+    if (homeFeedRequestPromises.get('ithome') === requestPromise) homeFeedRequestPromises.delete('ithome');
+    homeFeedForegroundRequests.delete('ithome');
+    homeFeedBackgroundRequests.delete('ithome');
+    clearHomeFeedForegroundTimer('ithome');
+    delete state.homeFeed.slow.ithome;
+    ithomeCategoryPrefetchPromise = null;
+    syncHomeFeedLoading();
+  });
+  ithomeCategoryPrefetchPromise = requestPromise;
+  homeFeedRequestPromises.set('ithome', requestPromise);
+  return ithomeCategoryPrefetchPromise;
+}
+async function refreshHomeFeedSource(source, requestToken, force = false) {
+  const snapshot = captureHomeFeedSourceSnapshot(source.id);
+  let result = null;
+  let error = '';
+  try {
+    if (source.id === 'ithome') {
+      const allCategories = ithomeCategoriesForView();
+      const now = Date.now();
+      const staleCategories = allCategories.filter((category) => {
+        const cached = state.homeFeed.sources.ithome?.categoryItems?.[category.id];
+        return force || !cached?.items?.length || now - Number(cached.updatedAt || 0) >= RSS_REFRESH_INTERVAL;
+      });
+      const initialCategory = staleCategories.find((category) => category.id === 'latest') || staleCategories[0] || allCategories.find((category) => category.id === 'latest') || allCategories[0];
+      const initialCategories = force ? staleCategories : (initialCategory ? [initialCategory] : []);
+      const backgroundCategories = force ? [] : staleCategories.filter((category) => category.id !== initialCategory?.id);
+      if (!initialCategories.length) throw Error('Feed unavailable');
+      result = await fetchITHomeCategories(initialCategories, (partial) => updateHomeFeedProgress(source, partial, requestToken));
+      if (backgroundCategories.length) window.setTimeout(() => { void prefetchITHomeCategories(); }, 250);
+    } else result = await fetchFeedSource(source);
+  }
+  catch (reason) { error = reason?.message || 'RSS unavailable'; }
+  if (homeFeedRequests.get(source.id) !== requestToken) return;
+  const isActive = state.section === 'home' && state.homeFeed.active === source.id;
+  const preservedPosition = isActive ? captureHomeFeedPosition() : null;
+  let discoveredNewItems = false;
+  if (result) {
+    discoveredNewItems = commitHomeFeedSourceResult(source, result, snapshot);
+  } else if (state.homeFeed.sources[source.id]?.items?.length) {
+    state.homeFeed.stale[source.id] = true;
+  } else {
+    state.homeFeed.errors[source.id] = error;
+  }
+  homeFeedRequests.delete(source.id);
+  homeFeedForegroundRequests.delete(source.id);
+  homeFeedBackgroundRequests.delete(source.id);
+  clearHomeFeedForegroundTimer(source.id);
+  delete state.homeFeed.slow[source.id];
+  state.homeFeed.hasNew = state.section === 'home' ? false : state.homeFeed.hasNew || discoveredNewItems;
+  persistHomeFeedCache();
+  syncHomeFeedLoading();
+  if (isActive) {
+    render();
+    restoreHomeFeedPosition(preservedPosition);
+    requestAnimationFrame(() => focusActiveHomeFeedTab(false));
+  } else if (state.section !== 'home') renderTopNav();
+}
+function scheduleHomeFeedPrefetch() {
+  if (state.section !== 'home' || homeFeedPrefetchTimer || homeFeedPrefetchPromise) return;
+  homeFeedPrefetchTimer = setTimeout(() => {
+    homeFeedPrefetchTimer = null;
+    const activeAtStart = state.homeFeed.active;
+    homeFeedPrefetchPromise = (async () => {
+      const activeRequest = homeFeedRequestPromises.get(activeAtStart);
+      if (activeRequest) await activeRequest.catch(() => {});
+      if (state.section !== 'home' || state.homeFeed.active !== activeAtStart) return;
+      if (activeAtStart === 'ithome') void prefetchITHomeCategories();
+      const sources = homeFeedSources();
+      let next = 0;
+      const prefetchWorker = async () => {
+        while (next < sources.length && state.section === 'home' && state.homeFeed.active === activeAtStart) {
+          const source = sources[next++];
+          if (source.id === activeAtStart || state.homeFeed.errors[source.id] || state.homeFeed.stale[source.id]) continue;
+          if (source.id === 'ithome') {
+            if (homeFeedSourceNeedsRefresh(source, Date.now())) await loadHomeFeeds(false, source.id, { background: true });
+            void prefetchITHomeCategories();
+            continue;
+          }
+          if (homeFeedSourceNeedsRefresh(source, Date.now())) await loadHomeFeeds(false, source.id, { background: true });
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(HOME_FEED_PREFETCH_CONCURRENCY, sources.length) }, prefetchWorker));
+    })().finally(() => {
+      homeFeedPrefetchPromise = null;
+      if (state.section === 'home' && state.homeFeed.active !== activeAtStart) scheduleHomeFeedPrefetch();
+    });
+  }, HOME_FEED_PREFETCH_DELAY_MS);
+}
+function loadHomeFeeds(force = false, sourceId = '', options = {}) {
+  const visibleSources = homeFeedSources();
+  const candidates = sourceId && sourceId !== 'footprint'
+    ? visibleSources.filter((source) => source.id === sourceId)
+    : force
+      ? [...visibleSources].sort((left, right) => Number(right.id === state.homeFeed.active) - Number(left.id === state.homeFeed.active))
+      : visibleSources.filter((source) => source.id === state.homeFeed.active);
+  const pendingPromises = candidates.map((source) => homeFeedRequestPromises.get(source.id)).filter(Boolean);
+  if (options.foreground) candidates.forEach((source) => { if (homeFeedRequests.has(source.id)) markHomeFeedForeground(source.id); });
+  const now = Date.now();
+  const sourcesToLoad = candidates.filter((source) => {
+    if (homeFeedRequests.has(source.id)) return false;
+    if (!force && (state.homeFeed.errors[source.id] || state.homeFeed.stale[source.id])) return options.retry === true;
+    if (force) return true;
+    return homeFeedSourceNeedsRefresh(source, now, false);
+  });
+  if (!sourcesToLoad.length) { syncHomeFeedLoading(); return Promise.allSettled(pendingPromises); }
+  const preservedPosition = captureHomeFeedPosition();
+  sourcesToLoad.forEach((source) => {
+    const requestToken = Symbol(source.id);
+    homeFeedRequests.set(source.id, requestToken);
+    if (options.background) homeFeedBackgroundRequests.add(source.id);
+    else markHomeFeedForeground(source.id);
+    delete state.homeFeed.errors[source.id];
+    delete state.homeFeed.stale[source.id];
+    delete state.homeFeed.slow[source.id];
+  });
+  syncHomeFeedLoading();
+  if (state.section === 'home') { render(); restoreHomeFeedPosition(preservedPosition); }
+  else renderTopNav();
+  let nextSource = 0;
+  const refreshWorker = async () => {
+    while (nextSource < sourcesToLoad.length) {
+      const source = sourcesToLoad[nextSource++];
+      const requestToken = homeFeedRequests.get(source.id);
+      const promise = refreshHomeFeedSource(source, requestToken, force).finally(() => {
+        if (homeFeedRequestPromises.get(source.id) === promise) homeFeedRequestPromises.delete(source.id);
+        homeFeedBackgroundRequests.delete(source.id);
+      });
+      homeFeedRequestPromises.set(source.id, promise);
+      await promise;
+    }
+  };
+  const workers = Math.min(HOME_FEED_CONCURRENCY, sourcesToLoad.length);
+  const workerPromises = Array.from({ length: workers }, () => refreshWorker());
+  return Promise.allSettled([...pendingPromises, ...workerPromises]);
+}
+function feedReactionActionsMarkup(id) {
+  const reaction = state.homeFeedActivity[id]?.reaction || '';
+  return '<span class="feed-item-reactions" role="group" aria-label="' + escapeHtml(t('feedArticleFeedback')) + '"><button class="feed-reaction-button ' + (reaction === 'like' ? 'is-active is-like' : '') + '" type="button" data-feed-reaction="like" aria-label="' + escapeHtml(t('feedLike')) + '" title="' + escapeHtml(t('feedLike')) + '" aria-pressed="' + (reaction === 'like') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v10H4V10h3Zm3 10h7.2a2 2 0 0 0 1.96-1.6l1.4-7A2 2 0 0 0 18.6 9H14l.65-3.1A2.4 2.4 0 0 0 12.3 3L8 10v10Z"/></svg></button><button class="feed-reaction-button ' + (reaction === 'dislike' ? 'is-active is-dislike' : '') + '" type="button" data-feed-reaction="dislike" aria-label="' + escapeHtml(t('feedDislike')) + '" title="' + escapeHtml(t('feedDislike')) + '" aria-pressed="' + (reaction === 'dislike') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V4h3v10h-3Zm-3-10H6.8a2 2 0 0 0-1.96 1.6l-1.4 7A2 2 0 0 0 5.4 15H10l-.65 3.1A2.4 2.4 0 0 0 11.7 21l4.3-7V4Z"/></svg></button></span>';
+}
+function renderFeedItem(item, extraClass = '') {
+  const source = feedSource(item);
+  const rawThumbnail = usableFeedImage(item.thumbnail, source);
+  const thumbnail = feedImageUrl(rawThumbnail) || rawThumbnail;
+  const image = rawThumbnail ? '<span class="feed-item-media"><img class="feed-item-image" src="' + escapeHtml(thumbnail) + '" data-fallback="' + escapeHtml(rawThumbnail) + '" alt="" loading="lazy" onerror="if(this.dataset.fallback&&this.getAttribute(\'src\')!==this.dataset.fallback){this.src=this.dataset.fallback;return;}var media=this.closest(\'.feed-item-media\');if(media)media.remove();var side=this.closest(\'.feed-item-side\');if(side&&!side.children.length)side.remove();var article=this.closest(\'.feed-item\');if(article)article.classList.remove(\'has-media\');"></span>' : '';
+  const ithomeCategory = source.id === 'ithome' ? ITHOME_CATEGORIES.find((category) => category.id === item.category) || ITHOME_CATEGORIES[0] : null;
+  const categoryLabel = homeFeedCategoryLabel(item, source);
+  const safeCategoryClass = ['rank', 'deep-read', 'original', 'review', 'network', 'science'].includes(item.categoryClass) ? item.categoryClass : feedCategoryClass(categoryLabel, source);
+  const categoryBadgeClass = ithomeCategory ? ithomeCategory.id : safeCategoryClass;
+  const categoryAction = ' data-feed-category-filter data-category-source="' + escapeHtml(source.id) + '" data-category-label="' + escapeHtml(categoryLabel) + '"';
+  const categoryBadge = categoryLabel ? '<button class="feed-item-category has-category-hue' + (categoryBadgeClass ? ' is-' + categoryBadgeClass : '') + '" style="--feed-category-hue:' + feedCategoryHue(categoryLabel) + '" type="button"' + categoryAction + ' aria-label="' + escapeHtml((state.language === 'en' ? 'More from ' : '查看') + categoryLabel) + '">' + escapeHtml(categoryLabel) + '</button>' : '';
+  const meta = '<div class="feed-item-meta' + (categoryBadge ? ' has-ithome-category' : '') + '"><span class="feed-source-tag ' + source.className + '"><b><img src="' + escapeHtml(source.icon) + '" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.style.display=\'inline\'"><span class="feed-source-fallback">' + escapeHtml(source.badge) + '</span></b>' + escapeHtml(source.name) + '</span><time datetime="' + escapeHtml(new Date(feedItemTimestamp(item) || Date.now()).toISOString()) + '">' + escapeHtml(feedDate(item)) + '</time>' + categoryBadge + feedReactionActionsMarkup(item.id) + '</div>';
+  const read = Boolean(state.homeFeedRead[item.id]);
+  return '<article class="feed-item ' + (extraClass ? escapeHtml(extraClass) + ' ' : '') + (thumbnail ? 'has-media ' : '') + (read ? 'is-read' : '') + '" data-feed-id="' + escapeHtml(item.id) + '" data-feed-link="' + escapeHtml(item.link) + '" tabindex="0" role="link"><div class="feed-item-body"><h2>' + escapeHtml(item.title) + '</h2>' + (item.description ? '<p>' + escapeHtml(item.description) + '</p>' : '') + '</div>' + (image ? '<div class="feed-item-side">' + image + '</div>' : '') + meta + '</article>';
+}
+function isMobileSurface() {
+  return Boolean(navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia?.('(max-width: 760px)').matches);
+}
+function mobileFeedLink(item) {
+  const link = safeExternalUrl(item?.link);
+  if (!link || !isMobileSurface()) return link;
+  const source = feedSource(item);
+  if (source.id === 'ithome') {
+    try {
+      const url = new URL(link);
+      const match = url.pathname.match(/^\/(\d)\/(\d{3})\/(\d{3})\.htm$/i);
+      if (match) return 'https://m.ithome.com/html/' + match[1] + match[2] + match[3] + '.htm';
+      url.hostname = 'm.ithome.com';
+      return url.href;
+    } catch { return link; }
+  }
+  if (source.id === 'weibo') {
+    try {
+      const url = new URL(link);
+      const query = url.searchParams.get('q') || url.searchParams.get('query') || url.pathname.split('/').filter(Boolean).pop() || '';
+      return 'https://m.weibo.cn/search?containerid=100103type=61&q=' + encodeURIComponent(query);
+    } catch { return link; }
+  }
+  if (source.id === 'bilibili') return link.replace('https://search.bilibili.com/all', 'https://m.bilibili.com/search');
+  if (source.id === 'hupu') {
+    try {
+      const url = new URL(link);
+      const match = url.pathname.match(/^\/(\d+)(-\d+)?\.html$/i);
+      if (match) return 'https://m.hupu.com/bbs/' + match[1] + (match[2] || '') + '.html';
+      url.hostname = 'm.hupu.com';
+      return url.href;
+    } catch { return link; }
+  }
+  if (!source.mobileHost) return link;
+  try {
+    const url = new URL(link);
+    url.hostname = source.mobileHost;
+    if ((source.id === 'zhihu' || source.id === 'huxiu') && document.documentElement.dataset.theme === 'dark') url.searchParams.set('theme', 'dark');
+    return url.href;
+  } catch { return link; }
+}
+function feedItemByLink(link) {
+  return RSS_SOURCES.flatMap((source) => state.homeFeed.sources[source.id]?.items || []).find((item) => item.link === link) || recentFeedItems().find((item) => item.link === link) || { link };
+}
+function appScrollElement() {
+  return (isIosSafariBrowser() || isStandalonePwa()) ? (document.scrollingElement || document.documentElement) : $('main');
+}
+function appScrollTop() {
+  const scrollElement = appScrollElement();
+  if (!scrollElement) return 0;
+  return scrollElement === document.documentElement ? (window.scrollY || document.documentElement.scrollTop || 0) : scrollElement.scrollTop;
+}
+function scrollAppTo(top, behavior = 'auto') {
+  const scrollElement = appScrollElement();
+  if (!scrollElement) return;
+  const targetTop = Math.max(0, Number(top) || 0);
+  if (behavior === 'instant') {
+    const previousBehavior = scrollElement.style.scrollBehavior;
+    scrollElement.style.scrollBehavior = 'auto';
+    scrollElement.scrollTop = targetTop;
+    scrollElement.style.scrollBehavior = previousBehavior;
+    return;
+  }
+  scrollElement.scrollTo({ top: targetTop, behavior });
+}
+function scrollAppToTopDamped() {
+  const scrollElement = appScrollElement();
+  const startTop = Math.max(0, appScrollTop());
+  if (!scrollElement || startTop <= 1) return Promise.resolve(true);
+  const duration = Math.min(1450, Math.max(520, startTop * .45));
+  const previousScrollBehavior = scrollElement.style.scrollBehavior;
+  scrollElement.style.scrollBehavior = 'auto';
+
+  return new Promise((resolve) => {
+    let animationFrame = 0;
+    let startedAt = 0;
+    let finished = false;
+    const cleanup = () => {
+      window.removeEventListener('wheel', interrupt, true);
+      window.removeEventListener('touchstart', interrupt, true);
+      window.removeEventListener('pointerdown', interrupt, true);
+      window.removeEventListener('keydown', interrupt, true);
+      scrollElement.style.scrollBehavior = previousScrollBehavior;
+    };
+    const finish = (reachedTop) => {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(animationFrame);
+      if (reachedTop) scrollElement.scrollTop = 0;
+      cleanup();
+      resolve(reachedTop);
+    };
+    const interrupt = (event) => {
+      if (event.type === 'keydown') {
+        if (!['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return;
+        if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      }
+      finish(false);
+    };
+    const tick = (now) => {
+      if (!startedAt) startedAt = now;
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - progress, 4);
+      scrollElement.scrollTop = startTop * (1 - eased);
+      if (progress >= 1) finish(true);
+      else animationFrame = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('wheel', interrupt, { capture: true, passive: true });
+    window.addEventListener('touchstart', interrupt, { capture: true, passive: true });
+    window.addEventListener('pointerdown', interrupt, true);
+    window.addEventListener('keydown', interrupt, true);
+    animationFrame = requestAnimationFrame(tick);
+  });
+}
+function captureHomeFeedPosition() {
+  if (state.section !== 'home') return null;
+  return { top: appScrollTop(), sourceLeft: homeSourceNav.querySelector('.feed-source-tabs')?.scrollLeft || 0 };
+}
+function restoreHomeFeedPosition(position) {
+  if (!position || state.section !== 'home') return;
+  const restore = () => {
+    const scrollElement = appScrollElement();
+    if (scrollElement) {
+      const maxTop = Math.max(0, scrollElement.scrollHeight - scrollElement.clientHeight);
+      scrollAppTo(Math.min(Math.max(0, Number(position.top) || 0), maxTop), 'instant');
+    }
+    const tabs = homeSourceNav.querySelector('.feed-source-tabs');
+    if (tabs) tabs.scrollLeft = Math.max(0, Number(position.sourceLeft) || 0);
+  };
+  requestAnimationFrame(restore);
+  window.setTimeout(restore, 120);
+  window.setTimeout(restore, 420);
+}
+
+// Page mascot ---------------------------------------------------------------
+// page-mascot uses two aligned 3×3 sheets: one for the direction the
+// character looks and one for the short reaction after a click. Keep that
+// rendering model, but mount it as a dependency-free OneBox surface so it
+// survives route renders and works in the static PWA.
+const MASCOT_ASSETS = {
+  directions: 'https://cdn.jsdelivr.net/gh/nilbuild/page-mascot@main/public/mascots/fox-directions.webp',
+  reactions: 'https://cdn.jsdelivr.net/gh/nilbuild/page-mascot@main/public/mascots/fox-reactions.webp',
+};
+const MASCOT_DIRECTIONS = ['up-left', 'up', 'up-right', 'left', 'center', 'right', 'down-left', 'down', 'down-right'];
+const MASCOT_REACTIONS = ['blink', 'heart', 'sparkle', 'surprised', 'wink', 'bashful', 'sleepy', 'dizzy', 'delighted'];
+const MASCOT_FULL_BODY_MARKUP = '<img class="onebox-mascot-fullbody" src="icons/mascot-fox-full.png?v=2.18.264" alt="" draggable="false">';
+const MASCOT_FULL_BODY_REACTIONS = 'icons/mascot-fox-full-reactions.png?v=2.18.264';
+const MASCOT_CLOCKWISE = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
+const MASCOT_SECTOR = (Math.PI * 2) / MASCOT_CLOCKWISE.length;
+const MASCOT_HYSTERESIS = 0.12;
+const MASCOT_DEAD_ZONE = 46;
+const MASCOT_DOCK_DELAY = 3000;
+const MASCOT_EDGE_SWIPE_DISTANCE = 34;
+const MASCOT_IDLE_MIN = 5200;
+const MASCOT_IDLE_MAX = 9800;
+const MASCOT_IDLE_MESSAGES = ['今天也要轻轻松松哦', '我在这里陪你', '风吹过来啦', '摸摸我会有好运', '要不要看看今天的天气？'];
+const MASCOT_DRAG_MESSAGES = ['抓到我啦', '轻一点，我会晃晕的', '放这里刚刚好', '我也想换个位置'];
+const MASCOT_EDGE_MESSAGES = ['我先躲到边边～', '边边的位置刚刚好', '需要我时再叫我哦'];
+const mascotRuntime = { root: null, button: null, panel: null, speech: null, directionLayer: null, reactionLayer: null, drag: null, dockTimer: 0, reactionTimer: 0, actionTimer: 0, idleTimer: 0, speechTimer: 0, singleClickTimer: 0, tapAt: 0, boopAt: 0, boops: 0, suppressClickUntil: 0, sector: -1, position: null, lastReaction: '', lastSpeech: '', topActionAnnounced: false, topReturnFlight: false, launchTimer: 0, ballTimer: 0, sceneTimer: 0 };
+function mascotCellStyle(index) {
+  return { backgroundPosition: (index % 3) * 50 + '% ' + Math.floor(index / 3) * 50 + '%' };
+}
+function syncMascotDisplayMode(adjustPosition = false) {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  const previousHeight = root.offsetHeight || 0;
+  const mode = state.mascotDisplayMode === 'full' ? 'full' : 'half';
+  root.dataset.mascotDisplay = mode;
+  if (mascotRuntime.reactionLayer) {
+    const reactionAsset = mode === 'full' ? MASCOT_FULL_BODY_REACTIONS : MASCOT_ASSETS.reactions;
+    mascotRuntime.reactionLayer.style.backgroundImage = 'url("' + reactionAsset + '")';
+  }
+  const nextHeight = root.offsetHeight || previousHeight;
+  if (adjustPosition && mascotRuntime.position && nextHeight !== previousHeight) {
+    mascotSetPosition(mascotRuntime.position.left, mascotRuntime.position.top - (nextHeight - previousHeight) / 2);
+  }
+  mascotSyncPanelSide();
+}
+function syncMascotOutfit() {
+  const root = mascotRuntime.root;
+  const outfitNode = root?.querySelector('.onebox-mascot-outfit');
+  if (!root || !outfitNode) return;
+  const outfit = petOutfitById(state.petProfile?.activeOutfit);
+  outfitNode.textContent = outfit.glyph;
+  root.dataset.outfit = outfit.id;
+  outfitNode.setAttribute('aria-label', outfit.name[state.language] || outfit.name.zh);
+}
+function mascotWrapAngle(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
+function mascotPositionValue() {
+  const value = parseStored(STORAGE.mascotPosition, null);
+  if (!value || !Number.isFinite(Number(value.left)) || !Number.isFinite(Number(value.top))) return null;
+  return { left: Number(value.left), top: Number(value.top) };
+}
+function mascotClampPosition(left, top) {
+  const root = mascotRuntime.root;
+  const width = root?.offsetWidth || 82;
+  const height = root?.offsetHeight || 82;
+  return {
+    left: Math.max(8, Math.min(Math.max(8, window.innerWidth - width - 8), Number(left) || 0)),
+    top: Math.max(8, Math.min(Math.max(8, window.innerHeight - height - 8), Number(top) || 0)),
+  };
+}
+function mascotSetPosition(left, top, persist = true) {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  const position = mascotClampPosition(left, top);
+  mascotRuntime.position = position;
+  root.style.left = position.left + 'px';
+  root.style.top = position.top + 'px';
+  root.style.right = 'auto';
+  root.dataset.edge = position.left + (root.offsetWidth || 82) / 2 < window.innerWidth / 2 ? 'left' : 'right';
+  if (persist) saveStored(STORAGE.mascotPosition, position);
+}
+function mascotSyncPanelSide() {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  const rect = root.getBoundingClientRect();
+  root.dataset.panelSide = rect.left + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
+}
+function mascotTopSafeInset(root = mascotRuntime.root) {
+  const safeArea = Number.parseFloat(getComputedStyle(root || document.documentElement).getPropertyValue('--mascot-safe-top')) || 0;
+  return Math.max(12, window.visualViewport?.offsetTop || 0, safeArea) + 8;
+}
+function mascotUpdateOverlayLayout() {
+  const root = mascotRuntime.root;
+  const indicator = root?.querySelector('[data-mascot-sync-progress]');
+  if (!root || !indicator) return;
+  const anchors = [mascotRuntime.panel, mascotRuntime.speech]
+    .filter((node) => node && !node.hidden)
+    .map((node) => node.getBoundingClientRect());
+  const rootRect = root.getBoundingClientRect();
+  const indicatorHeight = indicator.offsetHeight || 38;
+  const topLimit = mascotTopSafeInset(root);
+  const topAnchor = anchors.length ? Math.min(...anchors.map((rect) => rect.top)) : null;
+  const roomAbove = topAnchor == null ? rootRect.top - topLimit : topAnchor - topLimit;
+  const roomBelow = window.innerHeight - rootRect.bottom - 8;
+
+  if (roomAbove < indicatorHeight + 10 && roomBelow >= indicatorHeight + 10) {
+    indicator.dataset.syncPlace = 'below';
+    indicator.style.removeProperty('--mascot-sync-stack-offset');
+    return;
+  }
+
+  indicator.dataset.syncPlace = 'above';
+  const stackOffset = topAnchor == null ? 7 : Math.max(7, rootRect.top - topAnchor + 12);
+  indicator.style.setProperty('--mascot-sync-stack-offset', Math.ceil(stackOffset) + 'px');
+}
+function mascotKeepBriefingVisible() {
+  const root = mascotRuntime.root;
+  const panel = mascotRuntime.panel;
+  if (!root || !panel || panel.hidden) return;
+  mascotSyncPanelSide();
+  const rootRect = root.getBoundingClientRect();
+  const topLimit = mascotTopSafeInset(root);
+  const panelGap = 20;
+  const maxRootTop = Math.max(8, window.innerHeight - rootRect.height - 8);
+  const maxPanelHeight = Math.max(80, Math.min(520, maxRootTop - topLimit - panelGap));
+  panel.style.maxHeight = Math.floor(maxPanelHeight) + 'px';
+  const contentHeight = Math.max(panel.scrollHeight, panel.offsetHeight);
+  panel.style.overflowY = contentHeight > maxPanelHeight ? 'auto' : 'visible';
+  const desiredTop = Math.min(maxRootTop, topLimit + Math.min(contentHeight, maxPanelHeight) + panelGap);
+  if (rootRect.top < desiredTop - 1) {
+    mascotSetPosition(rootRect.left, desiredTop, true);
+    mascotSyncPanelSide();
+  }
+  mascotUpdateOverlayLayout();
+}
+function mascotClearDockTimer() {
+  clearTimeout(mascotRuntime.dockTimer);
+  mascotRuntime.dockTimer = 0;
+}
+function mascotScheduleDock() {
+  mascotClearDockTimer();
+  if (!mascotRuntime.root || mascotRuntime.topReturnFlight || !state.mascotVisible || state.githubSync?.active || state.githubSync?.error || !mascotRuntime.panel?.hidden || mascotRuntime.drag) return;
+  mascotRuntime.dockTimer = window.setTimeout(() => {
+    if (!mascotRuntime.drag && mascotRuntime.panel?.hidden && !state.githubSync?.active && !state.githubSync?.error) {
+      mascotRuntime.root.classList.add('is-docked');
+      mascotRuntime.root.classList.remove('is-top-action');
+      mascotSetReaction('sleepy', 1500);
+      mascotSetAction('dock', 900);
+      syncMascotContext();
+    }
+  }, MASCOT_DOCK_DELAY);
+}
+function mascotReveal() {
+  const wasDocked = mascotRuntime.root?.classList.contains('is-docked');
+  mascotRuntime.root?.classList.remove('is-docked');
+  mascotClearDockTimer();
+  mascotSyncPanelSide();
+  if (wasDocked) mascotSetAction('peek', 520);
+}
+function mascotSetAction(action = '', duration = 0) {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  clearTimeout(mascotRuntime.actionTimer);
+  if (action) root.dataset.action = action;
+  else delete root.dataset.action;
+  if (action && duration > 0) mascotRuntime.actionTimer = window.setTimeout(() => { delete root.dataset.action; }, duration);
+}
+function mascotSetReaction(reaction = null, duration = null) {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  clearTimeout(mascotRuntime.reactionTimer);
+  if (reaction) root.dataset.reaction = reaction;
+  else { delete root.dataset.reaction; return; }
+  const index = Math.max(0, MASCOT_REACTIONS.indexOf(reaction));
+  mascotRuntime.reactionLayer.style.backgroundPosition = mascotCellStyle(index).backgroundPosition;
+  const visibleFor = duration ?? (reaction === 'dizzy' ? 1100 : reaction === 'sleepy' ? 1500 : 760);
+  mascotRuntime.reactionTimer = window.setTimeout(() => { delete root.dataset.reaction; }, visibleFor);
+}
+function mascotRandomMessage(messages) {
+  const pool = messages.filter((message) => message !== mascotRuntime.lastSpeech);
+  return pool[Math.floor(Math.random() * pool.length)] || messages[0];
+}
+function mascotShowSpeech(message, duration = 2200, mood = '') {
+  const root = mascotRuntime.root;
+  const speech = mascotRuntime.speech;
+  if (!root || !speech || !message) return;
+  clearTimeout(mascotRuntime.speechTimer);
+  mascotRuntime.lastSpeech = message;
+  speech.textContent = message;
+  root.dataset.speechMood = mood;
+  speech.hidden = false;
+  root.classList.add('has-speech');
+  mascotUpdateOverlayLayout();
+  mascotRuntime.speechTimer = window.setTimeout(() => {
+    speech.hidden = true;
+    root.classList.remove('has-speech');
+    delete root.dataset.speechMood;
+    mascotUpdateOverlayLayout();
+  }, duration);
+}
+function syncMascotVisibility() {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  if (!state.mascotVisible) {
+    mascotClearDockTimer();
+    clearTimeout(mascotRuntime.idleTimer);
+    mascotHideSpeech();
+    if (mascotRuntime.panel) mascotRuntime.panel.hidden = true;
+    root.classList.remove('has-briefing', 'is-top-action');
+    mascotUpdateOverlayLayout();
+    const syncVisible = Boolean(state.githubSync?.active || state.githubSync?.error);
+    root.classList.toggle('is-sync-only', syncVisible);
+    root.classList.remove('is-docked');
+    root.hidden = !syncVisible;
+    return;
+  }
+  root.classList.remove('is-sync-only');
+  root.hidden = false;
+  syncMascotContext();
+  mascotScheduleDock();
+  mascotScheduleIdle();
+}
+function mascotHideSpeech() {
+  clearTimeout(mascotRuntime.speechTimer);
+  if (mascotRuntime.speech) mascotRuntime.speech.hidden = true;
+  mascotRuntime.root?.classList.remove('has-speech');
+  if (mascotRuntime.root) delete mascotRuntime.root.dataset.speechMood;
+  mascotUpdateOverlayLayout();
+}
+function mascotPlayReaction(preferred = null) {
+  const now = Date.now();
+  const count = now - (mascotRuntime.boopAt || 0) < 1600 ? Number(mascotRuntime.boops || 0) + 1 : 1;
+  mascotRuntime.boops = count >= 4 ? 0 : count;
+  mascotRuntime.boopAt = now;
+  const randomChoices = MASCOT_REACTIONS.filter((reaction) => reaction !== mascotRuntime.lastReaction);
+  const randomReaction = randomChoices[Math.floor(Math.random() * randomChoices.length)] || 'blink';
+  const reaction = preferred || (count >= 4 ? 'dizzy' : count === 2 ? 'heart' : count === 3 ? 'sparkle' : count === 1 ? 'blink' : randomReaction);
+  mascotRuntime.lastReaction = reaction;
+  mascotSetReaction(reaction);
+  mascotSetAction(reaction === 'sleepy' ? 'sleep' : reaction === 'dizzy' ? 'dizzy' : 'happy', reaction === 'dizzy' ? 1100 : reaction === 'sleepy' ? 1500 : 820);
+  return reaction;
+}
+function mascotScheduleIdle() {
+  clearTimeout(mascotRuntime.idleTimer);
+  if (!mascotRuntime.root) return;
+  const delay = MASCOT_IDLE_MIN + Math.random() * (MASCOT_IDLE_MAX - MASCOT_IDLE_MIN);
+  mascotRuntime.idleTimer = window.setTimeout(() => {
+    if (!mascotRuntime.drag && mascotRuntime.panel?.hidden && !mascotRuntime.root.classList.contains('is-docked') && !mascotTopActionActive()) {
+      mascotPlayReaction();
+      mascotShowSpeech(mascotRandomMessage(MASCOT_IDLE_MESSAGES), 2200, 'idle');
+    }
+    mascotScheduleIdle();
+  }, delay);
+}
+function mascotSetDirectionFromVector(dx, dy) {
+  if (!mascotRuntime.directionLayer || Math.hypot(dx, dy) < 8) return;
+  const angle = Math.atan2(dy, dx);
+  const sector = (Math.round(angle / MASCOT_SECTOR) + MASCOT_CLOCKWISE.length) % MASCOT_CLOCKWISE.length;
+  const direction = MASCOT_CLOCKWISE[sector];
+  mascotRuntime.directionLayer.style.backgroundPosition = mascotCellStyle(MASCOT_DIRECTIONS.indexOf(direction)).backgroundPosition;
+}
+function mascotFutureSixHours(weather) {
+  const times = weather?.hourly?.time || [];
+  const start = currentHourIndex(weather);
+  if (start < 0 || !times.length) return state.language === 'en' ? 'The next six hours look fairly steady.' : '未来 6 小时天气比较稳定，按计划安排就好。';
+  const end = Math.min(times.length, start + 6);
+  const codes = (weather.hourly.weather_code || []).slice(start, end).map(Number);
+  const rainChance = Math.max(...(weather.hourly.precipitation_probability || []).slice(start, end).map((value) => Number(value) || 0), 0);
+  const temperatures = (weather.hourly.temperature_2m || []).slice(start, end).map(Number).filter(Number.isFinite);
+  const winds = (weather.hourly.wind_speed_10m || []).slice(start, end).map(Number).filter(Number.isFinite);
+  const rainy = rainChance >= 50 || codes.some((code) => [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code));
+  const wind = Math.max(...winds, 0);
+  const temperatureDelta = temperatures.length > 1 ? temperatures[temperatures.length - 1] - temperatures[0] : 0;
+  if (rainy) return state.language === 'en' ? 'A shower may arrive in the next six hours — keep an umbrella nearby.' : '未来 6 小时有下雨可能，出门记得带伞。';
+  if (wind >= 30) return state.language === 'en' ? 'Wind may pick up in the next six hours — keep light items secure.' : '未来 6 小时风力可能增强，轻小物品要收好。';
+  if (temperatureDelta >= 4) return state.language === 'en' ? 'It should warm up through the next six hours.' : '未来 6 小时会慢慢升温，早晚温差留意一下。';
+  if (temperatureDelta <= -4) return state.language === 'en' ? 'It should cool down through the next six hours.' : '未来 6 小时会逐渐转凉，记得添衣。';
+  return state.language === 'en' ? 'The next six hours look fairly steady — make plans with ease.' : '未来 6 小时天气比较稳定，按计划安排就好。';
+}
+const MASCOT_DAILY_GREETINGS = Object.freeze([
+  ['今天，慢慢来也很好', 'Take today at your own pace'],
+  ['愿今天有一点小惊喜', 'May today bring a small surprise'],
+  ['新的一天，继续向前', 'A new day, one step forward'],
+  ['今天也值得好好期待', 'Today is worth looking forward to'],
+  ['给自己一个轻松的开始', 'Give yourself an easy start'],
+  ['忙里偷闲，也算生活', 'A quiet moment belongs to the day'],
+  ['愿你今天自在从容', 'Wishing you an unhurried day'],
+  ['每一步，都算数', 'Every small step counts'],
+]);
+const MASCOT_CLASSIC_POEMS = Object.freeze([
+  { text: '行到水穷处，坐看云起时。', author: '王维', title: '《终南别业》', en: 'Where the stream ends, sit and watch clouds rise.', authorEn: 'Wang Wei · Zhongnan Retreat' },
+  { text: '采菊东篱下，悠然见南山。', author: '陶渊明', title: '《饮酒·其五》', en: 'Picking chrysanthemums by the eastern fence, I glimpse the southern hills.', authorEn: 'Tao Yuanming · Drinking Wine V' },
+  { text: '长风破浪会有时，直挂云帆济沧海。', author: '李白', title: '《行路难》', en: 'Someday I will ride the wind and cleave the waves.', authorEn: 'Li Bai · Hard Is the Way' },
+  { text: '人间有味是清欢。', author: '苏轼', title: '《浣溪沙》', en: 'The finest flavor in this world is quiet joy.', authorEn: 'Su Shi · Huanxi Sha' },
+  { text: '莫听穿林打叶声，何妨吟啸且徐行。', author: '苏轼', title: '《定风波》', en: 'Let the rain beat leaves; walk on at your own pace.', authorEn: 'Su Shi · Ding Feng Bo' },
+  { text: '欲穷千里目，更上一层楼。', author: '王之涣', title: '《登鹳雀楼》', en: 'To see a thousand miles farther, climb one more story.', authorEn: 'Wang Zhihuan · Climbing Stork Tower' },
+]);
+function mascotDailyIndex(length, date = new Date()) {
+  const [year, month, day] = dateKey(date).split('-').map(Number);
+  return Math.floor(Date.UTC(year, month - 1, day) / 86400000) % length;
+}
+let mascotPoemOverride = { hourKey: '', offset: 0 };
+let mascotPoemTimer = null;
+function mascotPoemHourKey(date = new Date()) { return dateKey(date) + '-' + date.getHours(); }
+function mascotDailyPoem() {
+  const now = new Date();
+  const [year, month, day] = dateKey(now).split('-').map(Number);
+  const hourSlot = Math.floor(Date.UTC(year, month - 1, day) / 86400000) * 24 + now.getHours();
+  const key = mascotPoemHourKey(now);
+  const offset = mascotPoemOverride.hourKey === key ? mascotPoemOverride.offset : 0;
+  return MASCOT_CLASSIC_POEMS[((hourSlot + offset) % MASCOT_CLASSIC_POEMS.length + MASCOT_CLASSIC_POEMS.length) % MASCOT_CLASSIC_POEMS.length];
+}
+function mascotPoemMarkup() {
+  const english = state.language === 'en';
+  const poem = mascotDailyPoem();
+  const changeLabel = english ? 'Change poem' : '更换诗词';
+  return '<figure class="onebox-mascot-poem"><div class="onebox-mascot-poem-head"><span>' + (english ? 'Poem of the hour' : '每小时一诗') + '</span><button type="button" data-mascot-poem-next aria-label="' + changeLabel + '" title="' + changeLabel + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 1-2.35-5.66L20 8"></path><path d="M20 3v5h-5"></path></svg></button></div><blockquote>' + escapeHtml(english ? poem.en : poem.text) + '</blockquote><figcaption>' + escapeHtml(english ? poem.authorEn : '——' + poem.author + ' · ' + poem.title) + '</figcaption></figure>';
+}
+function refreshMascotPoem() {
+  const current = mascotRuntime.panel?.querySelector('.onebox-mascot-poem');
+  if (!current || mascotRuntime.panel.hidden) return;
+  const template = document.createElement('template');
+  template.innerHTML = mascotPoemMarkup();
+  current.replaceWith(template.content.firstElementChild);
+}
+function scheduleMascotPoemChange() {
+  clearTimeout(mascotPoemTimer);
+  if (!mascotRuntime.panel || mascotRuntime.panel.hidden) return;
+  const now = new Date();
+  const nextHour = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1);
+  mascotPoemTimer = setTimeout(() => {
+    mascotPoemOverride = { hourKey: '', offset: 0 };
+    refreshMascotPoem();
+    scheduleMascotPoemChange();
+  }, Math.max(1000, nextHour.getTime() - now.getTime() + 30));
+}
+function changeMascotPoem() {
+  const hourKey = mascotPoemHourKey();
+  mascotPoemOverride = { hourKey, offset: mascotPoemOverride.hourKey === hourKey ? mascotPoemOverride.offset + 1 : 1 };
+  refreshMascotPoem();
+  const button = mascotRuntime.panel?.querySelector('[data-mascot-poem-next]');
+  button?.classList.add('is-refreshing');
+  window.setTimeout(() => button?.classList.remove('is-refreshing'), 480);
+}
+async function refreshMascotWeatherForCurrentPlace() {
+  const card = state.weatherCards[0];
+  const current = card?.isCurrentLocation ? card : null;
+  if (!card || state.weatherLoading) return;
+  state.weatherLoading = true;
+  try {
+    let place = { latitude: Number(card.latitude), longitude: Number(card.longitude), name: card.name, admin1: card.admin1, admin2: card.admin2, country: card.country, isCurrentLocation: Boolean(current) };
+    let moved = false;
+    if (current && navigator.geolocation && navigator.permissions?.query) {
+      try {
+        const permission = await navigator.permissions.query({ name: 'geolocation' });
+        if (permission.state === 'granted') {
+          const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { maximumAge: 5 * 60 * 1000, timeout: 3500, enableHighAccuracy: false }));
+          moved = Math.abs(position.coords.latitude - place.latitude) > .015 || Math.abs(position.coords.longitude - place.longitude) > .015;
+          if (moved) place = await reverseGeocode(position.coords.latitude, position.coords.longitude);
+        }
+      } catch { /* Use the last saved coordinates if location lookup is unavailable. */ }
+    }
+    if (!moved && Date.now() - Number(card.updatedAt || 0) < 30 * 60 * 1000) return;
+    const data = await getWeatherData(place.latitude, place.longitude);
+    Object.assign(card, data, place, { updatedAt: Date.now(), loading: false, loadError: false });
+    saveWeatherCards();
+  } catch {
+    card.loading = false;
+  } finally {
+    state.weatherLoading = false;
+    refreshMascotBriefing();
+  }
+}
+function mascotDateLabel(date = new Date()) {
+  const dateText = new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(date);
+  if (state.language === 'en') return dateText;
+  const lunar = lunarFor(date);
+  if (!lunar) return dateText;
+  const lunarMonth = lunar.monthText.replace(/^十一月$/, '冬月').replace(/^十二月$/, '腊月');
+  return dateText + '（农历' + lunarMonth + lunar.dayText + '）';
+}
+function mascotReadingMarkup() {
+  const book = [...(state.library || [])].filter((item) => Number(item.lastOpenedAt) > 0).sort((a, b) => Number(b.lastOpenedAt) - Number(a.lastOpenedAt))[0];
+  if (!book) return '';
+  const progress = typeof book.progress === 'number' ? book.progress : Number(book.progress?.percent || 0);
+  const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const readingLabel = state.language === 'en' ? 'Reading now' : '正在读';
+  const bookName = book.name || (state.language === 'en' ? 'Untitled book' : '未命名文档');
+  return '<button type="button" class="onebox-mascot-reading-line" data-mascot-action="reader" aria-label="' + escapeHtml(readingLabel + ' ' + bookName) + '"><span class="onebox-mascot-reading-content"><span class="onebox-mascot-reading-label"><span class="onebox-mascot-line-icon" aria-hidden="true">' + TOOL_DEFS.reader.icon + '</span><small>' + escapeHtml(readingLabel) + '</small></span><span class="onebox-mascot-reading-book"><strong>' + escapeHtml(bookName) + '</strong><em>' + percent + '%</em></span></span></button>';
+}
+function mascotWeatherMarkup() {
+  const weather = state.weatherCards[0];
+  if (!weather) return '<p class="onebox-mascot-empty">' + escapeHtml(state.language === 'en' ? 'Add a weather place first' : '还没有天气卡片') + '</p>';
+  if (weather.loading && !weather.current) return '<p class="onebox-mascot-empty">' + escapeHtml(t('weatherLoading')) + '</p>';
+  const current = weather.current || {};
+  const condition = weatherCode(current.weather_code);
+  const temp = Number.isFinite(Number(current.temperature_2m)) ? Math.round(Number(current.temperature_2m)) + '°' : '—';
+  const place = weather.name || (state.language === 'en' ? 'Weather' : '天气');
+  const meta = [condition[1], weatherWindLabel(current.wind_speed_10m), (state.language === 'en' ? 'Humidity ' : '湿度 ') + (current.relative_humidity_2m ?? '—') + '%', (state.language === 'en' ? 'Elevation ' : '海拔 ') + weatherElevationLabel(weather.elevation)].join(' · ');
+  return '<div class="onebox-mascot-weather-inline"><div class="onebox-mascot-weather-now"><span class="onebox-mascot-weather-symbol" aria-hidden="true">' + weatherIconMarkup(current.weather_code) + '</span><span><strong>' + escapeHtml(place) + ' ' + escapeHtml(temp) + '</strong><span class="onebox-mascot-weather-condition"><span class="onebox-mascot-weather-meta">' + escapeHtml(meta) + '</span></span></span></div><p class="onebox-mascot-weather-insight">' + escapeHtml(mascotFutureSixHours(weather)) + '</p></div>';
+}
+function mascotActionButton(action, label, icon) {
+  return '<button type="button" data-mascot-action="' + action + '" aria-label="' + escapeHtml(label) + '"><span class="onebox-mascot-action-icon" aria-hidden="true">' + icon + '</span><span class="onebox-mascot-action-label">' + escapeHtml(label) + '</span></button>';
+}
+function mascotBriefingMarkup() {
+  const todayLabel = mascotDateLabel();
+  const language = state.language === 'en';
+  const hello = MASCOT_DAILY_GREETINGS[mascotDailyIndex(MASCOT_DAILY_GREETINGS.length)][language ? 1 : 0];
+  const hint = language ? 'Tap to return to top · long-press and drag to the bottom for a rocket.' : '点我回顶 · 长按拖到底部发射火箭';
+  const label = (zh, en) => language ? en : zh;
+  const icon = (id) => TOOL_DEFS[id]?.icon || SECTION_DEFS[id]?.icon || '';
+  const actionRows = '<div class="onebox-mascot-action-row onebox-mascot-action-row-interactions">' + mascotActionButton('pat', label('摸摸头', 'Pat me'), '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10-8.8 10s-8.8-4.8-8.8-10A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z"/></svg>') + mascotActionButton('ball', label('玩玩球', 'Play ball'), '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 5.1 1.1 4.2-3.4 2.5M15.5 5.1l-1.1 4.2 3.4 2.5M7.3 15.3h4.1l2.5 3.5M16.7 15.3h-4.1l-2.5 3.5"/></svg>') + mascotActionButton('snack', label('喂零食', 'Treat'), '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14l-1.3 10H6.3L5 8.5Z"/><path d="M8 8.5a4 4 0 0 1 8 0M9 12h.01M12 14h.01M15 12h.01"/></svg>') + mascotActionButton('highfive', label('击个掌', 'High five'), '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 12.2V5.6a1.4 1.4 0 0 1 2.8 0v4.2-5.6a1.4 1.4 0 0 1 2.8 0v5.3-4.3a1.4 1.4 0 0 1 2.8 0v5.2-2.1a1.4 1.4 0 0 1 2.8 0v5.3c0 3.3-2.7 6-6 6h-1.1c-2.3 0-4.3-1.3-5.3-3.3L5.6 13a1.6 1.6 0 0 1 2.9-.8Z"/></svg>') + mascotActionButton('nap', label('打个盹', 'Nap'), '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5h16M6 16.5V12a6 6 0 0 1 12 0v4.5M9 8V5M12 7V3M15 8V5"/></svg>') + '</div><div class="onebox-mascot-action-row onebox-mascot-action-row-tools">' + mascotActionButton('weather', label('天气', 'Weather'), icon('weather')) + mascotActionButton('calendar', label('日历', 'Calendar'), icon('calendar')) + mascotActionButton('reader', label('阅读', 'Reading'), icon('reader')) + mascotActionButton('navigation', label('导航', 'Navigation'), icon('navigation')) + mascotActionButton('calculator', label('计算', 'Calculator'), icon('calculator')) + '</div><div class="onebox-mascot-action-row onebox-mascot-action-row-sections">' + mascotActionButton('home', label('首页', 'Home'), icon('home')) + mascotActionButton('messages', label('消息', 'Messages'), icon('messages')) + mascotActionButton('mine', label('我的', 'Me'), icon('mine')) + '</div>';
+  return '<div class="onebox-mascot-cloud"><div class="onebox-mascot-cloud-head"><div class="onebox-mascot-date"><div><strong>' + escapeHtml(hello) + '</strong><small>' + escapeHtml(todayLabel) + '</small></div></div><button type="button" class="onebox-mascot-cloud-close" data-close-mascot aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="onebox-mascot-cloud-story">' + mascotWeatherMarkup() + mascotPoemMarkup() + mascotReadingMarkup() + '</div><div class="onebox-mascot-cloud-actions">' + actionRows + '</div><p class="onebox-mascot-cloud-hint">' + escapeHtml(hint) + '</p></div>';
+}
+function refreshMascotBriefing() {
+  if (mascotRuntime.panel && !mascotRuntime.panel.hidden) {
+    mascotRuntime.panel.innerHTML = mascotBriefingMarkup();
+    requestAnimationFrame(mascotKeepBriefingVisible);
+  }
+}
+function closeMascotBriefing() {
+  if (!mascotRuntime.panel) return;
+  const wasOpen = !mascotRuntime.panel.hidden;
+  mascotRuntime.panel.hidden = true;
+  mascotRuntime.root?.classList.remove('has-briefing');
+  mascotHideSpeech();
+  if (wasOpen) mascotSetAction('peek', 480);
+  clearTimeout(mascotPoemTimer);
+  mascotScheduleDock();
+}
+function openMascotBriefing() {
+  if (!mascotRuntime.panel) return;
+  mascotReveal();
+  mascotHideSpeech();
+  mascotRuntime.panel.innerHTML = mascotBriefingMarkup();
+  mascotRuntime.panel.hidden = false;
+  mascotRuntime.root.classList.add('has-briefing');
+  requestAnimationFrame(mascotKeepBriefingVisible);
+  mascotPlayReaction('delighted');
+  void refreshMascotWeatherForCurrentPlace();
+  scheduleMascotPoemChange();
+  const year = new Date().getFullYear();
+  Promise.resolve(ensureHolidayYear(year)).then(() => { if (!mascotRuntime.panel?.hidden) refreshMascotBriefing(); }).catch(() => {});
+}
+function mascotPlayTrick() {
+  closeMascotBriefing();
+  mascotClearDockTimer();
+  mascotSetReaction('dizzy');
+  mascotSetAction('dizzy', 1100);
+  mascotShowSpeech(state.language === 'en' ? 'Whoa, too fast!' : '哎呀，转晕啦！', 1800, 'dizzy');
+}
+function mascotTopActionActive() {
+  return state.section === 'home' && appScrollTop() > 84;
+}
+function syncHomeSourceTopFloatingButton() {
+  const threshold = 320;
+  homeSourceTopFloatingButton.hidden = state.section !== 'home' || appScrollTop() < threshold;
+}
+function syncMascotContext() {
+  const root = mascotRuntime.root;
+  const button = mascotRuntime.button;
+  if (!root || !button) return;
+  const topAction = mascotRuntime.topReturnFlight || mascotTopActionActive();
+  const wasTopAction = root.classList.contains('is-top-action');
+  root.classList.toggle('is-top-action', topAction);
+  button.setAttribute('aria-label', topAction ? (state.language === 'en' ? 'Back to top' : '回到顶部') : (state.language === 'en' ? 'Open today overview' : '查看今日速览'));
+  if (topAction && !wasTopAction && !mascotRuntime.topActionAnnounced) {
+    mascotRuntime.topActionAnnounced = true;
+    let showTopHint = true;
+    try {
+      showTopHint = sessionStorage.getItem('onebox-mascot-top-action-hint') !== 'shown';
+      if (showTopHint) sessionStorage.setItem('onebox-mascot-top-action-hint', 'shown');
+    } catch { showTopHint = false; }
+    if (showTopHint) mascotShowSpeech(state.language === 'en' ? 'Tap to return to top.' : '点我回顶', 1600, 'top');
+  }
+  mascotSyncPanelSide();
+}
+function updateMascotScrollState() {
+  syncHomeSourceTopFloatingButton();
+  const scrollingHome = state.section === 'home';
+  if (scrollingHome) {
+    mascotReveal();
+    mascotClearDockTimer();
+  }
+  const topAction = mascotTopActionActive();
+  if (topAction && mascotRuntime.panel && !mascotRuntime.panel.hidden) {
+    mascotRuntime.panel.hidden = true;
+    mascotRuntime.root?.classList.remove('has-briefing');
+    mascotClearDockTimer();
+  }
+  syncMascotContext();
+  if (scrollingHome) mascotScheduleDock();
+}
+async function mascotFlyBackToTop({ fromRocket = false } = {}) {
+  const root = mascotRuntime.root;
+  if (!root || mascotRuntime.topReturnFlight) return;
+  mascotClearDockTimer();
+  clearTimeout(mascotRuntime.idleTimer);
+  mascotRuntime.topReturnFlight = true;
+  root.classList.add('is-top-return-flight');
+  mascotSetReaction('delighted', 1600);
+  if (!fromRocket) mascotSetAction('', 0);
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  try {
+    if (reducedMotion) scrollAppTo(0, 'auto');
+    else await scrollAppToTopDamped();
+  } finally {
+    root.classList.remove('is-top-return-flight');
+    mascotRuntime.topReturnFlight = false;
+    syncMascotContext();
+    if (!fromRocket || !root.classList.contains('is-launching')) mascotSetAction('', 0);
+    mascotSetReaction('delighted', 820);
+    mascotScheduleDock();
+  }
+}
+function mascotAim(pointer) {
+  const root = mascotRuntime.root;
+  if (!root || root.classList.contains('is-docked') || root.classList.contains('is-dragging')) return;
+  const box = root.getBoundingClientRect();
+  const dx = pointer.x - (box.left + box.width / 2);
+  const dy = pointer.y - (box.top + box.height / 2);
+  if (Math.hypot(dx, dy) < MASCOT_DEAD_ZONE) {
+    mascotRuntime.sector = -1;
+    mascotRuntime.directionLayer.style.backgroundPosition = '50% 50%';
+    return;
+  }
+  const angle = Math.atan2(dy, dx);
+  if (mascotRuntime.sector !== -1 && Math.abs(mascotWrapAngle(angle - mascotRuntime.sector * MASCOT_SECTOR)) < MASCOT_SECTOR / 2 + MASCOT_HYSTERESIS) return;
+  mascotRuntime.sector = (Math.round(angle / MASCOT_SECTOR) + MASCOT_CLOCKWISE.length) % MASCOT_CLOCKWISE.length;
+  const direction = MASCOT_CLOCKWISE[mascotRuntime.sector];
+  mascotRuntime.directionLayer.style.backgroundPosition = mascotCellStyle(MASCOT_DIRECTIONS.indexOf(direction)).backgroundPosition;
+}
+function mascotFinishDrag(event) {
+  const drag = mascotRuntime.drag;
+  if (!drag || (event.pointerId != null && event.pointerId !== drag.pointerId)) return;
+  const cancelled = event.type === 'pointercancel';
+  mascotRuntime.drag = null;
+  mascotRuntime.root.classList.remove('is-dragging');
+  try { if (mascotRuntime.button.hasPointerCapture?.(drag.pointerId)) mascotRuntime.button.releasePointerCapture(drag.pointerId); } catch {}
+  if (drag.moved) {
+    mascotRuntime.suppressClickUntil = Date.now() + 500;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const droppedAtBottom = event.clientY >= window.innerHeight - Math.max(72, (mascotRuntime.root.offsetHeight || 82) * .9);
+    if (!cancelled && droppedAtBottom) {
+      mascotLaunchRocket();
+      return;
+    }
+    const isEdgeSwipe = Math.abs(dx) >= MASCOT_EDGE_SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy) * 1.2;
+    if (isEdgeSwipe) {
+      const width = mascotRuntime.root.offsetWidth || 82;
+      const edge = dx < 0 ? 'left' : 'right';
+      const left = edge === 'left' ? 8 : window.innerWidth - width - 8;
+      const top = mascotClampPosition(mascotRuntime.position?.left ?? drag.left, mascotRuntime.position?.top ?? drag.top).top;
+      mascotSetPosition(left, top);
+      mascotRuntime.root.dataset.edge = edge;
+      mascotRuntime.root.classList.add('is-docked');
+      mascotSyncPanelSide();
+      mascotClearDockTimer();
+      mascotSetReaction('wink', 760);
+      mascotSetAction('dock', 760);
+      mascotShowSpeech(mascotRandomMessage(MASCOT_EDGE_MESSAGES), 1800, 'edge');
+      return;
+    }
+    const position = mascotRuntime.position || { left: drag.left, top: drag.top };
+    mascotSetPosition(position.left, position.top);
+    mascotSyncPanelSide();
+    mascotScheduleDock();
+    mascotSetReaction('delighted', 760);
+    mascotSetAction('land', 760);
+    mascotShowSpeech(mascotRandomMessage(MASCOT_DRAG_MESSAGES), 1800, 'land');
+    return;
+  }
+  if (!cancelled) {
+    mascotSetReaction('blink', 520);
+    mascotSetAction(mascotTopActionActive() ? 'hop' : 'tap', 520);
+    mascotHandleTap();
+  }
+}
+function mascotUpdateDrag(event) {
+  const drag = mascotRuntime.drag;
+  if (!drag || (event.pointerId != null && event.pointerId !== drag.pointerId)) return;
+  const dx = event.clientX - drag.startX; const dy = event.clientY - drag.startY;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true;
+  if (event.cancelable) event.preventDefault();
+  mascotSetAction('drag');
+  mascotSetDirectionFromVector(dx, dy);
+  mascotSetPosition(drag.left + dx, drag.top + dy, false);
+}
+function mascotHandleTap() {
+  if (Date.now() < mascotRuntime.suppressClickUntil) return;
+  if (mascotRuntime.topReturnFlight) return;
+  const now = Date.now();
+  clearTimeout(mascotRuntime.singleClickTimer);
+  if (now - mascotRuntime.tapAt < 340) {
+    mascotRuntime.tapAt = 0;
+    mascotPlayTrick();
+    return;
+  }
+  mascotRuntime.tapAt = now;
+  mascotRuntime.singleClickTimer = window.setTimeout(() => {
+    if (mascotRuntime.root?.classList.contains('is-top-action')) { void mascotFlyBackToTop(); return; }
+    openMascotBriefing();
+  }, 250);
+}
+function mascotLaunchRocket() {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  clearTimeout(mascotRuntime.launchTimer);
+  closeMascotBriefing();
+  mascotClearDockTimer();
+  mascotReveal();
+  root.classList.remove('is-playing-ball');
+  root.classList.add('is-launching');
+  mascotSetReaction('delighted', 1100);
+  mascotSetAction('rocket', 1100);
+  mascotShowSpeech(state.language === 'en' ? 'Rocket ride to the top!' : '火箭带你回顶！', 1600, 'rocket');
+  void mascotFlyBackToTop({ fromRocket: true });
+  mascotRuntime.launchTimer = window.setTimeout(() => {
+    root.classList.remove('is-launching');
+    mascotSetAction('', 0);
+    mascotScheduleDock();
+  }, 1150);
+}
+function mascotPlayBall() {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  clearTimeout(mascotRuntime.ballTimer);
+  closeMascotBriefing();
+  mascotClearDockTimer();
+  mascotReveal();
+  root.classList.remove('is-launching');
+  root.classList.add('is-playing-ball');
+  mascotSetReaction('heart', 1200);
+  mascotSetAction('ball', 1200);
+  mascotShowSpeech(state.language === 'en' ? 'Catch it!' : '接住球球！', 1800, 'ball');
+  mascotRuntime.ballTimer = window.setTimeout(() => {
+    root.classList.remove('is-playing-ball');
+    mascotSetAction('', 0);
+    mascotScheduleDock();
+  }, 1300);
+}
+function mascotPlayScene(kind) {
+  const root = mascotRuntime.root;
+  if (!root) return;
+  const scenes = {
+    snack: { className: 'is-feeding', reaction: 'delighted', action: 'happy', message: state.language === 'en' ? 'A tasty little treat!' : '好吃！能量补充完毕～', duration: 1500 },
+    highfive: { className: 'is-highfiving', reaction: 'heart', action: 'happy', message: state.language === 'en' ? 'High five!' : '啪！击掌成功～', duration: 1250 },
+    nap: { className: 'is-taking-nap', reaction: 'sleepy', action: 'sleep', message: state.language === 'en' ? 'Just a tiny recharge...' : '我先打个小盹，马上回来～', duration: 3300 },
+  }[kind];
+  if (!scenes) return;
+  clearTimeout(mascotRuntime.sceneTimer);
+  clearTimeout(mascotRuntime.ballTimer);
+  clearTimeout(mascotRuntime.launchTimer);
+  closeMascotBriefing();
+  mascotClearDockTimer();
+  mascotReveal();
+  ['is-launching', 'is-playing-ball', 'is-feeding', 'is-highfiving', 'is-taking-nap'].forEach((className) => root.classList.remove(className));
+  root.classList.add(scenes.className);
+  mascotSetReaction(scenes.reaction, scenes.duration);
+  mascotSetAction(scenes.action, scenes.duration);
+  mascotShowSpeech(scenes.message, scenes.duration + 350, kind);
+  mascotRuntime.sceneTimer = window.setTimeout(() => {
+    root.classList.remove(scenes.className);
+    mascotSetAction('', 0);
+    mascotScheduleDock();
+  }, scenes.duration + 80);
+}
+function mountMascot() {
+  if (mascotRuntime.root) return;
+  const root = document.createElement('aside');
+  root.id = 'oneboxMascotRoot'; root.className = 'onebox-mascot-root'; root.dataset.edge = 'right'; root.dataset.panelSide = 'right';
+  root.innerHTML = '<span class="onebox-mascot-rocket" aria-hidden="true">🚀</span><span class="onebox-mascot-ball" aria-hidden="true">⚽</span><span class="onebox-mascot-snack" aria-hidden="true">🍪</span><span class="onebox-mascot-highfive" aria-hidden="true">🖐️</span><span class="onebox-mascot-nap" aria-hidden="true">💤</span><div class="onebox-mascot-speech" role="status" aria-live="polite" hidden></div><div class="onebox-mascot-panel" hidden></div><div class="onebox-mascot-sync-progress" data-mascot-sync-progress data-sync-place="above" hidden><button type="button" class="onebox-mascot-sync-trigger" data-mascot-sync-trigger aria-live="polite"><span class="onebox-mascot-sync-dot" aria-hidden="true"></span><strong data-mascot-sync-message></strong><span class="onebox-mascot-sync-ring" data-mascot-sync-ring aria-hidden="true"><em data-mascot-sync-percent>0%</em></span></button><button type="button" class="onebox-mascot-sync-dismiss" data-mascot-sync-dismiss aria-label="关闭同步状态" title="关闭" hidden>' + LUCIDE_X_MARKUP + '</button></div><button type="button" class="onebox-mascot-button" aria-label="查看今日速览"><span class="onebox-mascot-visual" aria-hidden="true">' + MASCOT_FULL_BODY_MARKUP + '<span class="onebox-mascot-layer onebox-mascot-direction"></span><span class="onebox-mascot-layer onebox-mascot-reaction"></span><span class="onebox-mascot-outfit" aria-hidden="true"></span><img class="onebox-mascot-fallback" src="icons/mascot-fox-full.png?v=2.18.264" alt="" draggable="false"></span></button>';
+  document.body.appendChild(root);
+  mascotRuntime.root = root; mascotRuntime.button = $('.onebox-mascot-button', root); mascotRuntime.panel = $('.onebox-mascot-panel', root); mascotRuntime.speech = $('.onebox-mascot-speech', root); mascotRuntime.directionLayer = $('.onebox-mascot-direction', root); mascotRuntime.reactionLayer = $('.onebox-mascot-reaction', root);
+  mascotRuntime.directionLayer.style.backgroundImage = 'url("' + MASCOT_ASSETS.directions + '")';
+  mascotRuntime.reactionLayer.style.backgroundImage = 'url("' + MASCOT_ASSETS.reactions + '")';
+  syncMascotDisplayMode();
+  syncMascotOutfit();
+  const saved = mascotPositionValue();
+  if (saved) mascotSetPosition(saved.left, saved.top, false);
+  else mascotSyncPanelSide();
+  let loaded = 0;
+  const markAssetLoaded = () => { loaded += 1; if (loaded === 2) root.classList.add('assets-loaded'); };
+  const markAssetFailed = () => root.classList.add('assets-fallback');
+  [MASCOT_ASSETS.directions, MASCOT_ASSETS.reactions].forEach((src) => { const image = new Image(); image.onerror = markAssetFailed; image.onload = markAssetLoaded; image.src = src; });
+  root.addEventListener('pointerdown', (event) => {
+    if (!event.target.closest?.('.onebox-mascot-button')) return;
+    if (event.button != null && event.button !== 0) return;
+    mascotReveal(); closeMascotBriefing();
+    mascotHideSpeech();
+    mascotSetAction('grab');
+    const rect = root.getBoundingClientRect();
+    mascotRuntime.drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, moved: false };
+    try { mascotRuntime.button.setPointerCapture?.(event.pointerId); } catch {}
+  });
+  mascotRuntime.button.addEventListener('pointermove', mascotUpdateDrag, { passive: false });
+  mascotRuntime.button.addEventListener('pointerup', mascotFinishDrag, { passive: false });
+  mascotRuntime.button.addEventListener('pointercancel', mascotFinishDrag, { passive: false });
+  mascotRuntime.button.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); mascotHandleTap(); } });
+  $('[data-mascot-sync-trigger]', root)?.addEventListener('click', () => renderGithubDialog());
+  $('[data-mascot-sync-dismiss]', root)?.addEventListener('click', dismissGithubSyncIndicator);
+  mascotRuntime.panel.addEventListener('click', (event) => {
+    if (event.target.closest('[data-mascot-poem-next]')) { event.preventDefault(); event.stopPropagation(); changeMascotPoem(); return; }
+    if (event.target.closest('[data-close-mascot]')) { closeMascotBriefing(); return; }
+    const action = event.target.closest('[data-mascot-action]')?.dataset.mascotAction;
+    if (action && !petInteractionUnlocked(action)) return;
+    if (action === 'pat') {
+      closeMascotBriefing();
+      mascotPlayReaction('heart');
+      mascotShowSpeech(state.language === 'en' ? 'That tickles!' : '嘿嘿，好痒呀！', 1800, 'pat');
+    }
+    if (action === 'ball') mascotPlayBall();
+    if (['snack', 'highfive', 'nap'].includes(action)) mascotPlayScene(action);
+    if (['weather', 'calendar', 'reader', 'navigation', 'calculator'].includes(action)) {
+      closeMascotBriefing();
+      mascotPlayReaction('sparkle');
+      selectTool(action);
+    }
+    if (['home', 'messages', 'mine'].includes(action)) {
+      closeMascotBriefing();
+      mascotPlayReaction('sparkle');
+      selectSection(action);
+    }
+  });
+  document.addEventListener('pointerdown', (event) => { if (mascotRuntime.panel && mascotRuntime.root && !mascotRuntime.root.contains(event.target)) closeMascotBriefing(); }, true);
+  if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) window.addEventListener('pointermove', (event) => mascotAim({ x: event.clientX, y: event.clientY }), { passive: true });
+  const syncMascotViewport = () => {
+    if (mascotRuntime.position) mascotSetPosition(mascotRuntime.position.left, mascotRuntime.position.top, false);
+    mascotSyncPanelSide();
+    if (mascotRuntime.panel && !mascotRuntime.panel.hidden) mascotKeepBriefingVisible();
+    else mascotUpdateOverlayLayout();
+  };
+  window.addEventListener('resize', syncMascotViewport, { passive: true });
+  window.visualViewport?.addEventListener('resize', syncMascotViewport, { passive: true });
+  syncMascotVisibility();
+  renderGithubSyncIndicator();
+}
+let pendingNavigationRestore = null;
+let navigationRestoreTimers = [];
+function saveNavigationPosition() {
+  try {
+    const tabs = $('.feed-source-tabs');
+    sessionStorage.setItem(NAVIGATION_SESSION_KEY, JSON.stringify({ hash: location.hash, section: state.section, tool: state.tool, homeFeedActive: state.homeFeed.active, mainScrollTop: appScrollTop(), sourceScrollLeft: tabs?.scrollLeft || 0, savedAt: Date.now() }));
+  } catch { /* session storage may be disabled */ }
+}
+function clearNavigationRestoreTimers() {
+  navigationRestoreTimers.forEach((timer) => clearTimeout(timer));
+  navigationRestoreTimers = [];
+}
+function applyNavigationPosition(saved) {
+  if (!saved || saved.hash !== location.hash) return;
+  clearPageSwipeTrack();
+  if (state.section === 'home' && homeTabIds().includes(saved.homeFeedActive) && state.homeFeed.active !== saved.homeFeedActive) {
+    state.homeFeed.active = saved.homeFeedActive;
+    render();
+  }
+  const tabs = $('.feed-source-tabs');
+  const scrollElement = appScrollElement();
+  if (scrollElement) {
+    const requestedTop = Math.max(0, Number(saved.mainScrollTop) || 0);
+    const maxTop = Math.max(0, scrollElement.scrollHeight - scrollElement.clientHeight);
+    scrollAppTo(Math.min(requestedTop, maxTop), 'instant');
+  }
+  if (tabs) tabs.scrollLeft = Math.max(0, Number(saved.sourceScrollLeft) || 0);
+}
+function restoreNavigationPosition() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(NAVIGATION_SESSION_KEY) || 'null'); sessionStorage.removeItem(NAVIGATION_SESSION_KEY); } catch { saved = null; }
+  if (!saved || saved.hash !== location.hash || Date.now() - Number(saved.savedAt || 0) > 30 * 60 * 1000) return;
+  clearNavigationRestoreTimers();
+  pendingNavigationRestore = saved;
+  const restore = () => {
+    if (pendingNavigationRestore !== saved || saved.hash !== location.hash) return;
+    applyNavigationPosition(saved);
+  };
+  requestAnimationFrame(restore);
+  [100, 240, 420, 720, 1200, 1800].forEach((delay) => {
+    navigationRestoreTimers.push(window.setTimeout(restore, delay));
+  });
+  navigationRestoreTimers.push(window.setTimeout(() => {
+    if (pendingNavigationRestore === saved) pendingNavigationRestore = null;
+    clearNavigationRestoreTimers();
+  }, 2400));
+}
+let feedNavigationPending = false;
+let feedNavigationTimer = null;
+function clearFeedNavigationPending() {
+  feedNavigationPending = false;
+  clearTimeout(feedNavigationTimer);
+  feedNavigationTimer = null;
+  $$('.feed-item.is-opening').forEach((item) => {
+    item.classList.remove('is-opening');
+    item.removeAttribute('aria-busy');
+  });
+}
+function recoverHomeLayoutAfterReturn() {
+  syncOneBoxViewportMetrics();
+  clearPageSwipeTrack();
+  pageSwipeAnimationToken = 0;
+  pageSwipeGesture = null;
+  clearFeedNavigationPending();
+  if (state.section !== 'home') return;
+  const currentTop = pendingNavigationRestore ? Math.max(0, Number(pendingNavigationRestore.mainScrollTop) || 0) : appScrollTop();
+  // A bfcache return should keep the already-rendered feed stable. Rebuild
+  // only when the document lost its home view or there are no cached items;
+  // otherwise the extra loading render is visible as a flash/jump.
+  const hasCachedItems = homeFeedSources().some((source) => state.homeFeed.sources[source.id]?.items?.length);
+  if (!workspace.querySelector('.home-page') || !hasCachedItems) render();
+  else loadHomeFeeds();
+  const restore = () => {
+    syncOneBoxViewportMetrics();
+    syncHomeFeedSurface();
+    const scrollElement = appScrollElement();
+    if (scrollElement) {
+      const maxTop = Math.max(0, scrollElement.scrollHeight - scrollElement.clientHeight);
+      const targetTop = Math.min(Math.max(0, currentTop), maxTop);
+      if (Math.abs(scrollElement.scrollTop - targetTop) > 1) scrollAppTo(targetTop, 'instant');
+    }
+  };
+  requestAnimationFrame(restore);
+  window.setTimeout(restore, 180);
+  window.setTimeout(restore, 420);
+}
+function openFeedLink(link, forceNewTab = false) {
+  const target = mobileFeedLink(feedItemByLink(link));
+  if (!target) {
+    toast(state.language === 'en' ? 'This article link is unavailable' : '这篇文章暂时没有可用链接', 'error');
+    return false;
+  }
+  if (!navigator.onLine) {
+    toast(state.language === 'en' ? 'You are offline. Please try again later.' : '当前处于离线状态，请联网后重试', 'error');
+    return false;
+  }
+  if (feedNavigationPending) return false;
+  const item = $$('.feed-item').find((node) => node.dataset.feedLink === link);
+  item?.classList.add('is-opening');
+  item?.setAttribute('aria-busy', 'true');
+  feedNavigationPending = true;
+  if (forceNewTab || state.openMode === 'new-tab') {
+    const opened = window.open(target, '_blank', 'noopener,noreferrer');
+    clearFeedNavigationPending();
+    if (!opened) toast(state.language === 'en' ? 'The new tab was blocked by the browser' : '浏览器拦截了新标签页，请允许后重试', 'error');
+    return Boolean(opened);
+  }
+  saveNavigationPosition();
+  feedNavigationTimer = window.setTimeout(() => {
+    if (document.visibilityState === 'visible') {
+      clearFeedNavigationPending();
+      toast(state.language === 'en' ? 'The article could not be opened. Please try again.' : '文章页面暂时无法打开，请稍后重试', 'error');
+    }
+  }, 4200);
+  try { window.location.assign(target); return true; }
+  catch {
+    clearFeedNavigationPending();
+    toast(state.language === 'en' ? 'The article could not be opened' : '文章页面打开失败', 'error');
+    return false;
+  }
+}
+function homeSourceTabsMarkup() {
+  const sources = homeFeedSources();
+  const sourceTabs = sources.map((source, index) => {
+    return '<button class="feed-source-tab ' + (state.homeFeed.active === source.id ? 'active' : '') + '" draggable="true" data-feed-source="' + source.id + '" data-feed-source-index="' + index + '">' + homeTabMarkMarkup(source) + '<span>' + escapeHtml(source.name) + '</span></button>';
+  }).join('');
+  const footprintTab = state.footprint ? '<button class="feed-source-tab ' + (state.homeFeed.active === 'footprint' ? 'active' : '') + '" data-feed-source="footprint" aria-label="' + homeFeedFootprintName() + '">' + homeTabMarkMarkup({ id: 'footprint' }) + '<span>' + homeFeedFootprintName() + '</span></button>' : '';
+  return footprintTab + sourceTabs;
+}
+function homeSourcePickerMarkup() {
+  const entries = homeTabEntries();
+  const options = entries.map((entry) => {
+    const selected = homeTabIsVisible(entry.id);
+    const actionLabel = selected ? t('homeSourceRemove') : t('homeSourceAdd');
+    return '<button class="home-source-option ' + (selected ? 'is-selected' : '') + '" type="button" data-home-source-toggle="' + escapeHtml(entry.id) + '" aria-pressed="' + selected + '" aria-label="' + escapeHtml(actionLabel + ' ' + entry.name) + '"><span class="home-source-option-mark">' + homeTabMarkMarkup(entry) + '</span><span class="home-source-option-copy"><strong>' + escapeHtml(entry.name) + '</strong></span></button>';
+  }).join('');
+  return '<div class="dialog-card home-source-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><div><h2>' + escapeHtml(t('homeSourceManage')) + '</h2></div><button class="home-source-dialog-close" type="button" data-close-home-source aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="home-source-options">' + (options || '<p class="empty compact">' + escapeHtml(t('homeSourceEmpty')) + '</p>') + '</div></div>';
+}
+function renderHomeSourceDialog() {
+  const dialog = $('#homeSourceDialog');
+  if (!dialog) return;
+  dialog.innerHTML = homeSourcePickerMarkup();
+  dialog.hidden = !state.homeSourceDialogOpen;
+}
+function openHomeSourceDialog() {
+  state.homeSourceDialogOpen = true;
+  renderHomeSourceDialog();
+}
+function closeHomeSourceDialog() {
+  const dialog = $('#homeSourceDialog');
+  if (dialog) dialog.hidden = true;
+  state.homeSourceDialogOpen = false;
+}
+function isTicketWalletListPage() {
+  return state.section === 'mine'
+    && state.minePage === 'journey'
+    && state.ticketWalletOpen
+    && state.ticketWalletView === 'tickets'
+    && !state.ticketWalletSelectedId
+    && !state.ticketWalletEditorOpen
+    && !state.ticketWalletMemoryDraft;
+}
+function renderHomeSourceNav() {
+  const inHome = state.section === 'home';
+  const inTicketList = isTicketWalletListPage();
+  homeSourceNav.hidden = !inHome;
+  homeSourceAddFloatingButton.hidden = !inHome && !inTicketList;
+  homeSourceRefreshFloatingButton.hidden = !inHome;
+  syncHomeSourceTopFloatingButton();
+  const addLabel = inTicketList ? t('ticketWalletAddTicket') : t('homeSourceManage');
+  homeSourceAddFloatingButton.setAttribute('aria-label', addLabel);
+  homeSourceAddFloatingButton.title = inTicketList ? addLabel : (state.language === 'en' ? 'Add sources · Drag to move' : '添加信息源 · 拖动调整位置');
+  homeSourceRefreshFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
+  homeSourceRefreshFloatingButton.title = (state.language === 'en' ? 'Refresh home feeds' : '刷新首页信息');
+  homeSourceTopFloatingButton.setAttribute('aria-label', state.language === 'en' ? 'Back to top' : '返回顶部');
+  homeSourceTopFloatingButton.title = (state.language === 'en' ? 'Back to top' : '返回顶部');
+  if (!homeSourceAddFloatingButton.hidden) restoreHomeSourceFloatingPosition();
+  const nextMarkup = !inHome ? '' : '<div class="feed-source-panel"><div class="feed-source-tabs" role="tablist" aria-label="RSS 来源">' + homeSourceTabsMarkup() + '</div></div>';
+  // Feed responses trigger renders while source tabs themselves remain
+  // unchanged. Replacing this rail every time hides the overflow arrow then
+  // shows it again on the next frame, which looks like a flashing tab icon.
+  if (homeSourceNav.innerHTML === nextMarkup) return;
+  const previousTabs = homeSourceNav.querySelector('.feed-source-tabs');
+  const previousScrollLeft = previousTabs?.scrollLeft || 0;
+  homeSourceNav.innerHTML = nextMarkup;
+  const nextTabs = homeSourceNav.querySelector('.feed-source-tabs');
+  if (nextTabs) {
+    nextTabs.scrollLeft = Math.min(previousScrollLeft, Math.max(0, nextTabs.scrollWidth - nextTabs.clientWidth));
+  }
+}
+function syncHomeCategoryNav() {
+  const source = state.section === 'home' ? workspace.querySelector('.home-feed-category-tags') : null;
+  if (!source) {
+    homeCategoryNav.hidden = true;
+    homeCategoryNav.replaceChildren();
+    return;
+  }
+  const scrollLeft = homeCategoryNav.firstElementChild?.scrollLeft || 0;
+  homeCategoryNav.innerHTML = source.outerHTML;
+  homeCategoryNav.firstElementChild.scrollLeft = scrollLeft;
+  source.classList.add('is-layout-placeholder');
+  source.setAttribute('aria-hidden', 'true');
+  homeCategoryNav.hidden = false;
+}
+homeCategoryNav.addEventListener('click', (event) => {
+  const categoryFilter = event.target.closest('[data-feed-category-filter]');
+  if (categoryFilter && state.section === 'home') {
+    event.preventDefault();
+    event.stopPropagation();
+    selectHomeFeedCategory(categoryFilter.dataset.categorySource || state.homeFeed.active, categoryFilter.dataset.categoryLabel || '');
+    return;
+  }
+  const activityFilterButton = event.target.closest('[data-feed-activity-filter]');
+  if (!activityFilterButton || state.section !== 'home') return;
+  event.preventDefault();
+  event.stopPropagation();
+  const preservedPosition = captureHomeFeedPosition();
+  state.homeFeed.activityFilter = ['read', 'like', 'dislike'].includes(activityFilterButton.dataset.feedActivityFilter) ? activityFilterButton.dataset.feedActivityFilter : 'read';
+  render();
+  restoreHomeFeedPosition(preservedPosition);
+});
+function homeCategorySourceItems(sourceId) {
+  if (sourceId === 'ithome') {
+    const cached = mergeITHomeCategoryItems();
+    return cached.length ? cached : (state.homeFeed.sources.ithome?.items || []);
+  }
+  return (state.homeFeed.sources[sourceId]?.items || []).filter((item) => !isStaleGeneratedLocalFeedItem(item));
+}
+function homeFeedCategoryLabel(item, source = feedSource(item)) {
+  if (source.id === 'ithome') return ITHOME_CATEGORIES.find((category) => category.id === item.category)?.label || ITHOME_CATEGORIES[0].label;
+  return item.categoryLabel || item.category || source.defaultCategory || '';
+}
+function homeFeedCategoryLabels(sourceId) {
+  const source = RSS_SOURCES.find((entry) => entry.id === sourceId);
+  if (!source) return [];
+  const items = homeCategorySourceItems(sourceId);
+  return [...new Set(items.filter((item) => feedSource(item).id === sourceId).map((item) => homeFeedCategoryLabel(item, source)).filter((label) => label && label !== '全部'))];
+}
+function renderHomeFeedCategoryTags(sourceId) {
+  const labels = homeFeedCategoryLabels(sourceId);
+  if (!labels.length) return '';
+  const selected = state.homeFeed.categoryFilters[sourceId] || '';
+  return '<div class="home-feed-category-tags" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Article categories' : '文章分类') + '">' + labels.map((label) => {
+    const active = selected === label;
+    const hue = label ? ' style="--feed-category-hue:' + feedCategoryHue(label) + '"' : '';
+    const categoryClass = label ? feedCategoryClass(label, RSS_SOURCES.find((entry) => entry.id === sourceId)) : '';
+    return '<button type="button" class="feed-item-category home-feed-category-tag' + (label ? ' has-category-hue' : '') + (categoryClass ? ' is-' + escapeHtml(categoryClass) : '') + (active ? ' is-active' : '') + '"' + hue + ' data-feed-category-filter data-category-source="' + escapeHtml(sourceId) + '" data-category-label="' + escapeHtml(label) + '" aria-pressed="' + active + '">' + escapeHtml(label) + '</button>';
+  }).join('') + '</div>';
+}
+function selectHomeFeedCategory(sourceId, label) {
+  if (!RSS_SOURCES.some((source) => source.id === sourceId)) return;
+  state.homeFeed.active = sourceId;
+  const currentCategory = state.homeFeed.categoryFilters[sourceId] || '';
+  state.homeFeed.categoryFilters[sourceId] = label && label !== currentCategory ? label : '';
+  state.homeFeed.categoryTagsVisible[sourceId] = true;
+  saveActiveHomeFeedPreference();
+  try { localStorage.setItem(HOME_FEED_CATEGORY_TAGS_VISIBLE_KEY, JSON.stringify(state.homeFeed.categoryTagsVisible)); } catch { /* storage may be unavailable */ }
+  render();
+  requestAnimationFrame(() => scrollAppTo(0, 'instant'));
+}
+function renderHome() {
+  const isFootprint = state.homeFeed.active === 'footprint';
+  const sourceItems = isFootprint ? recentFeedItems() : state.homeFeed.active === 'ithome'
+    ? (() => {
+      const cached = mergeITHomeCategoryItems();
+      return cached.length ? cached : (state.homeFeed.sources.ithome?.items || []);
+    })()
+    : (state.homeFeed.sources[state.homeFeed.active]?.items || []);
+  const cutoff = Date.now() - RSS_RETENTION_MS;
+  // Also clean the already-rendered cache. A previous build could have saved
+  // a street-level local item, so waiting for another network refresh would
+  // otherwise keep showing both the old and the city-level entry.
+  const allItems = sourceItems.filter((item) => !isStaleGeneratedLocalFeedItem(item)).filter((item) => isFootprint || !Number.isFinite(feedItemTimestamp(item)) || feedItemTimestamp(item) >= cutoff);
+  const pendingIds = homeFeedPendingIds(state.homeFeed.active);
+  const newIds = homeFeedNewIds(state.homeFeed.active);
+  const newCount = isFootprint ? 0 : homeFeedPendingCount(state.homeFeed.active, allItems);
+  let items = isFootprint ? allItems : allItems.filter((item) => !pendingIds.has(item.id));
+  const selectedCategory = !isFootprint ? (state.homeFeed.categoryFilters[state.homeFeed.active] || '') : '';
+  if (selectedCategory) items = items.filter((item) => homeFeedCategoryLabel(item, feedSource(item)) === selectedCategory);
+  if (!isFootprint) items.sort((a, b) => {
+    const newOrder = Number(newIds.has(b.id)) - Number(newIds.has(a.id));
+    return newOrder || ((feedItemTimestamp(b) || 0) - (feedItemTimestamp(a) || 0));
+  });
+  const listItems = items;
+  const sourceItemLimit = state.homeFeed.active === 'ithome' ? ITHOME_MAX_ITEMS : RSS_MAX_ITEMS_PER_SOURCE;
+  const renderLimit = isFootprint || homeFeedExpanded.has(state.homeFeed.active) ? sourceItemLimit : HOME_FEED_RENDER_LIMIT;
+  const visibleItems = listItems.slice(0, renderLimit);
+  const hasMoreItems = !isFootprint && listItems.length > visibleItems.length;
+  const hasItems = visibleItems.length > 0;
+  const categoryTagsVisible = !isFootprint && Boolean(state.homeFeed.categoryTagsVisible[state.homeFeed.active]);
+  let separatorShown = false;
+  const feedList = visibleItems.map((item, index) => {
+    const isNew = !isFootprint && newIds.has(item.id);
+    const previousIsNew = index > 0 && newIds.has(visibleItems[index - 1].id);
+    const separator = !isFootprint && !separatorShown && previousIsNew && !isNew ? '<div class="feed-new-divider" role="separator"><span>' + (state.language === 'en' ? 'Previous items' : '历史信息') + '</span></div>' : '';
+    if (separator) separatorShown = true;
+    const nextItem = visibleItems[index + 1];
+    const followsNewItems = !isFootprint && isNew && nextItem && !newIds.has(nextItem.id);
+    const itemClasses = [followsNewItems ? 'has-history-divider' : '', categoryTagsVisible && index === 0 ? 'category-filter-first' : ''].filter(Boolean).join(' ');
+    return separator + renderFeedItem(item, itemClasses);
+  }).join('');
+  const emptyActivityKey = state.homeFeed.activityFilter === 'like' ? 'feedFootprintEmptyLike' : state.homeFeed.activityFilter === 'dislike' ? 'feedFootprintEmptyDislike' : 'feedFootprintEmptyRead';
+  const slowLoadingMessage = state.language === 'en' ? 'This feed is taking longer than expected. It will keep loading in the background.' : '信息源响应较慢，仍会在后台继续加载。';
+  const feedBody = state.homeFeed.loading && !hasItems && !isFootprint ? '<div class="feed-loading"><span></span><span></span><span></span></div>' : hasItems ? '<div class="feed-list">' + feedList + '</div>' : state.homeFeed.slow[state.homeFeed.active] && !isFootprint ? '<p class="empty feed-empty" role="status">' + escapeHtml(slowLoadingMessage) + '</p>' : '<p class="empty feed-empty">' + (isFootprint ? t(emptyActivityKey) : selectedCategory ? (state.language === 'en' ? 'No articles in this category' : '暂无此分类文章') : t('feedEmpty')) + '</p>';
+  const refreshState = state.homeFeed.loading ? '<div class="feed-refresh-state" role="status" aria-label="' + escapeHtml(t('feedLoading')) + '"><span></span></div>' : '';
+  const newContentAction = !state.homeFeed.loading && !homeFeedSourceRequesting() && newCount ? '<div class="feed-new-content-action-wrap"><button class="feed-new-content-action" type="button" data-feed-only-new>' + escapeHtml(homeFeedNewActionLabel(newCount)) + '</button></div>' : '';
+  const loadMoreAction = hasMoreItems ? '<div class="feed-load-more-wrap"><button class="feed-load-more" type="button" data-feed-load-more>' + escapeHtml(t('feedLoadMore')) + '</button></div>' : '';
+  const categoryTags = isFootprint ? (state.homeFeed.activityFiltersVisible ? renderHomeFeedActivityFilters() : '') : (categoryTagsVisible ? renderHomeFeedCategoryTags(state.homeFeed.active) : '');
+  return '<div class="home-page feed-home"><section class="feed-panel">' + categoryTags + refreshState + newContentAction + feedBody + loadMoreAction + '<p class="feed-hint">' + t('feedProxyHint') + (state.homeFeed.updatedAt ? ' · ' + t('feedLastRefresh') + ' ' + escapeHtml(feedDate(state.homeFeed.updatedAt)) : '') + '</p></section></div>';
+}
+function navigationIconMarkup(site, extraClass = '') {
+  const generatedSources = navigationIconSources(site?.url);
+  // A service URL can be the only reliable source for a site. It is still a
+  // valid cached result and must be preferred on the next render/reload.
+  const preferredIcon = navigationIconForSite(site?.icon, site?.url);
+  const preferGenerated = navigationUsesQQMailBrandIcon(site?.url) || navigationUsesSpotifyBrandIcon(site?.url) || navigationUsesDesktopBrandIcon(site?.url) || navigationUsesOneBoxBrandIcon(site?.url);
+  const sources = preferGenerated
+    ? [...new Set([...generatedSources, preferredIcon].filter(Boolean))]
+    : [...new Set([preferredIcon, ...(navigationIsAutoFillIcon(preferredIcon, site?.url) ? [] : [navigationAutoFillIconUrl(site?.url)]), ...generatedSources].filter(Boolean))];
+  const icon = sources.shift() || '';
+  const fallbackAttribute = sources.length ? ' data-fallback-sources="' + escapeHtml(sources.join('|')) + '"' : '';
+  const siteUrlAttribute = navigationSafeUrl(site?.url) ? ' data-navigation-url="' + escapeHtml(site.url) + '"' : '';
+  return '<span class="navigation-site-icon ' + extraClass + '"><img src="' + escapeHtml(icon) + '" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer"' + siteUrlAttribute + fallbackAttribute + ' onload="handleNavigationIconLoad(this)" onerror="handleNavigationIconError(this)"><span class="navigation-icon-fallback" hidden aria-hidden="true"><span class="navigation-fallback-glyph"><i></i><i></i><i></i><i></i></span></span></span>';
+}
+function navigationIconPreviewImageMarkup(value, refreshIndex = 0) {
+  const url = navigationSafeUrl(value);
+  if (!url) return '';
+  let sources = navigationIconSources(url);
+  const cachedIcon = navigationCachedIcon(url);
+  if (refreshIndex > 0) {
+    if (cachedIcon) sources = sources.filter((source) => source !== cachedIcon);
+    if (sources.length) {
+      const offset = (refreshIndex - 1) % sources.length;
+      sources = [...sources.slice(offset), ...sources.slice(0, offset)];
+    }
+  }
+  let icon = sources.shift() || '';
+  if (!icon) return '';
+  if (refreshIndex > 0) {
+    try {
+      const refreshed = new URL(icon);
+      refreshed.searchParams.set('onebox_refresh', String(Date.now()));
+      icon = refreshed.href;
+    } catch {}
+  }
+  const fallbackAttribute = sources.length ? ' data-fallback-sources="' + escapeHtml(sources.join('|')) + '"' : '';
+  return '<span class="navigation-refresh-preview"><img class="navigation-direct-icon" src="' + escapeHtml(icon) + '" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-navigation-url="' + escapeHtml(url) + '"' + fallbackAttribute + ' onload="handleNavigationIconLoad(this)" onerror="handleNavigationPreviewIconError(this)"><svg class="navigation-icon-refresh-mark lucide lucide-loader-circle" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span>';
+}
+function navigationIconCandidateSources(value) {
+  const url = navigationSafeUrl(value);
+  if (!url) return [];
+  try {
+    const parsed = new URL(url);
+    const direct = ['apple-touch-icon.png', 'favicon.ico', 'favicon.png'].map((path) => new URL(path, parsed.origin + '/').href);
+    const providers = [
+      'https://www.google.com/s2/favicons?domain_url=' + encodeURIComponent(parsed.origin) + '&sz=256',
+      'https://icons.duckduckgo.com/ip3/' + parsed.hostname + '.ico',
+      'https://ico.faviconkit.net/favicon/' + encodeURIComponent(parsed.hostname) + '?sz=128',
+      'https://favicon.gg/api/favicon/' + encodeURIComponent(parsed.hostname) + '?size=256&fallback=404',
+      'https://icon.horse/icon/' + parsed.hostname + '/256?fallback=404'
+    ];
+    const discovered = navigationIconSources(url);
+    const brandIcon = navigationUsesQQMailBrandIcon(url) || navigationUsesSpotifyBrandIcon(url) || navigationUsesDesktopBrandIcon(url) || navigationUsesOneBoxBrandIcon(url) ? discovered[0] : '';
+    return [...new Set([navigationCachedIcon(url), brandIcon, ...direct, ...providers].filter(Boolean))].slice(0, 10);
+  } catch { return []; }
+}
+function navigationIconCandidateImageUrl(value, refreshIndex = 0) {
+  const source = navigationSafeUrl(value);
+  if (!source || refreshIndex <= 0) return source;
+  try {
+    const parsed = new URL(source);
+    parsed.searchParams.set('onebox_refresh', String(refreshIndex) + '-' + Date.now());
+    return parsed.href;
+  } catch { return source; }
+}
+function navigationIconCandidatesMarkup(value, refreshIndex = 0, selectedIcon = '') {
+  const sources = navigationIconCandidateSources(value);
+  if (!sources.length) return '';
+  return sources.map((source, index) => {
+    const iconUrl = navigationIconCandidateImageUrl(source, refreshIndex);
+    const label = state.language === 'en' ? 'Choose icon ' + (index + 1) : '选择图标 ' + (index + 1);
+    return '<button class="navigation-icon-candidate' + (source === selectedIcon ? ' is-selected' : '') + '" type="button" data-navigation-icon-choice data-icon-url="' + escapeHtml(source) + '" aria-label="' + escapeHtml(label) + '"><img src="' + escapeHtml(iconUrl) + '" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="handleNavigationIconCandidateLoad(this)" onerror="handleNavigationIconCandidateError(this)"></button>';
+  }).join('');
+}
+async function navigationIconCandidateVisualHash(image) {
+  if (!image || typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return '';
+  try {
+    const response = await fetch(image.currentSrc || image.src, { mode: 'cors', credentials: 'omit', cache: 'force-cache', signal: AbortSignal.timeout(2500) });
+    if (!response.ok) return '';
+    const bitmap = await createImageBitmap(await response.blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = 9;
+    canvas.height = 8;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) { bitmap.close?.(); return ''; }
+    context.clearRect(0, 0, 9, 8);
+    context.drawImage(bitmap, 0, 0, 9, 8);
+    bitmap.close?.();
+    const pixels = context.getImageData(0, 0, 9, 8).data;
+    const luminance = [];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const alpha = pixels[i + 3] / 255;
+      luminance.push((pixels[i] * .299 + pixels[i + 1] * .587 + pixels[i + 2] * .114) * alpha + 255 * (1 - alpha));
+    }
+    let hash = '';
+    for (let y = 0; y < 8; y += 1) {
+      for (let x = 0; x < 8; x += 1) hash += luminance[y * 9 + x] >= luminance[y * 9 + x + 1] ? '1' : '0';
+    }
+    return hash;
+  } catch { return ''; }
+}
+function collapseNavigationIconCandidates(form) {
+  if (!form) return;
+  const images = $$('[data-navigation-icon-choice] img[data-visual-hash]', form);
+  const selected = form.dataset.selectedIcon || '';
+  for (let i = 0; i < images.length; i += 1) {
+    for (let j = i + 1; j < images.length; j += 1) {
+      const first = images[i];
+      const second = images[j];
+      if (!first?.isConnected || !second?.isConnected) continue;
+      const firstHash = first.dataset.visualHash;
+      const secondHash = second.dataset.visualHash;
+      if (!firstHash || !secondHash || firstHash.length !== secondHash.length) continue;
+      let distance = 0;
+      for (let bit = 0; bit < firstHash.length; bit += 1) if (firstHash[bit] !== secondHash[bit] && ++distance > 2) break;
+      if (distance > 2) continue;
+      const firstButton = first.closest('[data-navigation-icon-choice]');
+      const secondButton = second.closest('[data-navigation-icon-choice]');
+      if (firstButton?.dataset.iconUrl === selected) secondButton?.remove();
+      else if (secondButton?.dataset.iconUrl === selected) firstButton?.remove();
+      else secondButton?.remove();
+    }
+  }
+}
+async function handleNavigationIconCandidateLoad(image) {
+  const form = image?.closest?.('#navigationSiteForm');
+  if (form && Number(form.dataset.navigationCandidatesPending || 0) > 0) {
+    form.dataset.navigationCandidatesPending = String(Number(form.dataset.navigationCandidatesPending) - 1);
+    if (Number(form.dataset.navigationCandidatesPending) === 0) $('[data-navigation-refresh-icons]', form)?.classList.remove('is-refreshing');
+  }
+  const visualHash = await navigationIconCandidateVisualHash(image);
+  if (!visualHash || !image?.isConnected) return;
+  image.dataset.visualHash = visualHash;
+  collapseNavigationIconCandidates(form);
+}
+function handleNavigationIconCandidateError(image) {
+  const button = image?.closest?.('[data-navigation-icon-choice]');
+  const form = image?.closest?.('#navigationSiteForm');
+  button?.remove();
+  if (form && Number(form.dataset.navigationCandidatesPending || 0) > 0) {
+    form.dataset.navigationCandidatesPending = String(Number(form.dataset.navigationCandidatesPending) - 1);
+    if (Number(form.dataset.navigationCandidatesPending) === 0) $('[data-navigation-refresh-icons]', form)?.classList.remove('is-refreshing');
+  }
+}
+function navigationSelectedIconMarkup(value, selectedIcon = '') {
+  const url = navigationSafeUrl(value);
+  const selected = navigationIconForSite(selectedIcon, url) || navigationIconUrl(url);
+  const alternatives = navigationIconSources(url).filter((source) => source !== selected);
+  const fallback = alternatives.length ? ' data-fallback-sources="' + escapeHtml(alternatives.join('|')) + '"' : '';
+  const imageSource = selected ? ' src="' + escapeHtml(selected) + '"' : '';
+  return '<span class="navigation-selected-icon-wrap"' + (selected ? '' : ' hidden') + '><img class="navigation-selected-icon" data-navigation-selected-icon data-icon-url="' + escapeHtml(selected) + '"' + imageSource + (selected ? '' : ' hidden') + ' alt="" loading="eager" decoding="async" referrerpolicy="no-referrer"' + fallback + ' onerror="handleNavigationIconError(this)"></span>';
+}
+function finishNavigationIconRefresh(element) {
+  const button = element?.matches?.('[data-navigation-refresh-icon]') ? element : element?.closest?.('[data-navigation-refresh-icon]');
+  if (!button) return;
+  button.classList.remove('is-refreshing');
+  clearTimeout(button._navigationRefreshTimer);
+  button._navigationRefreshTimer = 0;
+}
+function handleNavigationPreviewIconError(image) {
+  if (advanceNavigationIcon(image)) return;
+  finishNavigationIconRefresh(image);
+  if (image) image.hidden = true;
+}
+function advanceNavigationIcon(image, allowLowResolution = false) {
+  if (!image?.dataset?.fallbackSources) return false;
+  if (allowLowResolution && Number(image.naturalWidth || 0) >= 64) return false;
+  const sources = image.dataset.fallbackSources.split('|').filter(Boolean);
+  const next = sources.shift();
+  image.dataset.fallbackSources = sources.join('|');
+  if (!next) return false;
+  image.src = next;
+  return true;
+}
+function showNavigationIconFallback(image) {
+  if (!image) return;
+  image.hidden = true;
+  image.nextElementSibling?.removeAttribute('hidden');
+}
+function rememberNavigationIcon(image, source = '') {
+  const url = navigationSafeUrl(image?.dataset?.navigationUrl);
+  const icon = navigationSafeUrl(source || image?.currentSrc || image?.src);
+  if (!url || !icon) return;
+  navigationRememberCachedIcon(url, icon);
+  const site = navigationEverySite().find((item) => item.url === url);
+  if (!site || site.icon === icon) return;
+  site.icon = icon;
+  saveNavigation();
+}
+function handleNavigationIconLoad(image) {
+  if (!image) return;
+  finishNavigationIconRefresh(image);
+  const width = Number(image.naturalWidth || 0);
+  if (width >= 64) {
+    rememberNavigationIcon(image);
+    return;
+  }
+  if (advanceNavigationIcon(image, true)) return;
+  // A 16/32px favicon is still a valid result. The old code hid it after the
+  // high-resolution candidates were exhausted, which made successful QQ Mail
+  // and other subdomain-specific favicons look like a fetch failure.
+  if (width > 0) {
+    rememberNavigationIcon(image);
+    image.hidden = false;
+    image.nextElementSibling?.setAttribute('hidden', '');
+    return;
+  }
+  showNavigationIconFallback(image);
+}
+function handleNavigationIconError(image) {
+  if (advanceNavigationIcon(image)) return;
+  showNavigationIconFallback(image);
+}
+function navigationItemMarkup(item, index = 0, folderId = '') {
+  const folderAttribute = folderId ? ' data-navigation-folder-id="' + escapeHtml(folderId) + '"' : '';
+  const indexAttribute = ' data-navigation-index="' + index + '"';
+  const deleteButton = '<button class="navigation-delete-action" type="button" data-navigation-delete="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(t('navigationRemove') + ' ' + item.name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5M14 11v5"/></svg></button>';
+  const editButton = item.type === 'site' ? '<button class="navigation-edit-action" type="button" data-navigation-edit="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(t('navigationEdit') + ' ' + item.name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 16.5-.7 3.2 3.2-.7L18.8 7.7a2.2 2.2 0 0 0-3.1-3.1L5 16.5Z"/><path d="m14.5 6.5 3 3"/></svg></button>' : '';
+  const openButton = '<button class="navigation-open-action" type="button" data-navigation-open-action aria-label="' + escapeHtml(t('navigationOpen') + ' ' + item.name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>';
+  const actionButtons = '<span class="navigation-card-actions" role="group" aria-label="' + escapeHtml(t('navigationTitle')) + '"><span class="navigation-primary-actions">' + openButton + '</span><span class="navigation-secondary-actions">' + editButton + deleteButton + '</span></span>';
+  if (item.type === 'folder') {
+    const preview = item.children.slice(0, 4).map((site) => navigationIconMarkup(site, 'navigation-folder-site-icon')).join('') || '<span class="navigation-folder-empty-icon">＋</span>';
+    return '<article class="navigation-card navigation-folder-card" data-navigation-item data-navigation-type="folder" data-navigation-id="' + escapeHtml(item.id) + '"' + indexAttribute + '>' + actionButtons + '<button class="navigation-card-main" type="button" data-navigation-open-folder="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(item.name) + '"><span class="navigation-folder-preview">' + preview + '</span><strong>' + escapeHtml(item.name) + '</strong></button></article>';
+  }
+  const target = state.openMode === 'new-tab' ? ' target="_blank" rel="noreferrer"' : '';
+  return '<article class="navigation-card navigation-site-card" data-navigation-item data-navigation-type="site" data-navigation-id="' + escapeHtml(item.id) + '"' + folderAttribute + indexAttribute + '>' + actionButtons + '<a class="navigation-card-main" data-navigation-open-site draggable="false" href="' + escapeHtml(item.url) + '"' + target + ' aria-label="' + escapeHtml(t('navigationOpen') + ' ' + item.name) + '">' + navigationIconMarkup(item) + '<strong>' + escapeHtml(item.name) + '</strong></a></article>';
+}
+function navigationFindFolder(id) { return state.navigation.items.find((item) => item.type === 'folder' && item.id === id) || null; }
+function navigationFindRootItem(id) { return state.navigation.items.find((item) => item.id === id) || null; }
+function navigationFindSite(id, folderId = '') {
+  if (folderId) return navigationFindFolder(folderId)?.children.find((site) => site.id === id) || null;
+  return state.navigation.items.find((item) => item.type === 'site' && item.id === id) || null;
+}
+function navigationEverySite() {
+  return state.navigation.items.flatMap((item) => item.type === 'folder' ? item.children : [item]).filter((item) => item.type === 'site');
+}
+function saveNavigation() { saveStored(STORAGE.navigation, state.navigation); }
+function openNavigationSite(link) {
+  const url = safeExternalUrl(link?.getAttribute('href'));
+  if (!url) return false;
+  if (link?.target === '_blank') {
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      // Safari can return null for a successful tab open when opener access is
+      // disabled. Keep a native-anchor fallback for browsers that reject the
+      // scripted call, while still executing it inside the user's click.
+      const fallback = document.createElement('a');
+      fallback.href = url;
+      fallback.target = '_blank';
+      fallback.rel = 'noreferrer';
+      fallback.hidden = true;
+      document.body.appendChild(fallback);
+      fallback.click();
+      fallback.remove();
+    }
+    return true;
+  }
+  window.location.assign(url);
+  return true;
+}
+function clearNavigationActionCards(except = null) {
+  $$('#workspace[data-tool="navigation"] .navigation-card.navigation-actions-visible').forEach((card) => {
+    if (card !== except) card.classList.remove('navigation-actions-visible');
+  });
+}
+function clearNavigationFolderActionCards(except = null) {
+  $$('#navigationDialog .navigation-folder-sites .navigation-card.navigation-actions-visible').forEach((card) => {
+    if (card !== except) card.classList.remove('navigation-actions-visible');
+  });
+}
+function renderNavigation() {
+  const items = state.navigation.items || [];
+  const emptyBody = '<button class="navigation-card navigation-empty-add-card" type="button" data-open-navigation-add aria-label="' + escapeHtml(t('navigationAdd')) + '"><span class="navigation-add-glyph">＋</span><strong>' + escapeHtml(t('navigationFolderAddShort')) + '</strong><small>' + escapeHtml(t('navigationEmpty')) + '</small></button>';
+  const body = items.length ? items.map((item, index) => navigationItemMarkup(item, index)).join('') + '<button class="navigation-card navigation-add-card" type="button" data-open-navigation-add aria-label="' + escapeHtml(t('navigationAdd')) + '"><span class="navigation-add-glyph">＋</span><strong>' + escapeHtml(t('navigationFolderAddShort')) + '</strong></button>' : emptyBody;
+  return '<div class="section-page navigation-page' + (state.navigationShowNames ? '' : ' navigation-names-hidden') + '"><div class="navigation-grid">' + body + '</div></div>';
+}
+function renderNavigationAddDialog(folderId = '', site = null) {
+  const dialog = $('#navigationDialog'); if (!dialog) return;
+  const folder = folderId ? navigationFindFolder(folderId) : null;
+  const editing = Boolean(site);
+  const title = editing ? (state.language === 'en' ? 'Edit' : '编辑') : folder ? t('navigationAddToFolder') : (state.language === 'en' ? 'Add' : '添加');
+  const url = site?.url || '';
+  const name = site?.name || '';
+  const addressLabel = state.language === 'en' ? 'Address' : '地址';
+  const nameLabel = state.language === 'en' ? 'Name' : '名称';
+  const subtitle = folder && !editing ? '<p class="navigation-dialog-subtitle">' + escapeHtml(folder.name) + '</p>' : '';
+  const action = editing ? t('navigationEditSave') : t('navigationSave');
+  const placeholder = state.language === 'en' ? 'Enter' : '请输入';
+  const safeAddress = Boolean(navigationSafeUrl(url));
+  const canSave = safeAddress && Boolean(String(name).trim());
+  const iconLabel = state.language === 'en' ? 'Refresh website icons' : '重新获取网站图标';
+  const clearIcon = LUCIDE_X_MARKUP;
+  const addressClearButton = '<button class="navigation-input-clear" type="button" data-navigation-clear="navigationUrl" aria-label="' + escapeHtml(state.language === 'en' ? 'Clear address' : '清除地址') + '" ' + (String(url).trim() ? '' : 'hidden') + '>' + clearIcon + '</button>';
+  const nameClearButton = '<button class="navigation-input-clear" type="button" data-navigation-clear="navigationName" aria-label="' + escapeHtml(state.language === 'en' ? 'Clear name' : '清除名称') + '" ' + (String(name).trim() ? '' : 'hidden') + '>' + clearIcon + '</button>';
+  const initialCandidates = safeAddress ? navigationIconCandidatesMarkup(url, 0, navigationIconForSite(site?.icon, url) || '') : '';
+  const selectedIcon = site ? (navigationIconForSite(site.icon, url) || navigationIconUrl(url)) : navigationIconUrl(url);
+  const selectedIconMarkup = navigationSelectedIconMarkup(url, selectedIcon);
+  const refreshIcon = LUCIDE_LOADER_CIRCLE_MARKUP;
+  const candidateRow = '<div class="navigation-icon-candidates-row" data-navigation-icon-candidates-row ' + (safeAddress ? '' : 'hidden') + '><div class="navigation-icon-candidates" data-navigation-icon-candidates>' + initialCandidates + '</div><button class="navigation-icon-refresh" type="button" data-navigation-refresh-icons aria-label="' + escapeHtml(iconLabel) + '" title="' + escapeHtml(iconLabel) + '" ' + (safeAddress ? '' : 'hidden') + '>' + refreshIcon + '</button></div>';
+  const saveButton = '<button class="navigation-save-button" type="submit" aria-label="' + escapeHtml(action) + '" title="' + escapeHtml(action) + '" ' + (canSave ? '' : 'hidden') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></button>';
+  dialog.innerHTML = '<div class="dialog-card navigation-dialog-card navigation-site-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><div class="navigation-dialog-title-row"><h2>' + escapeHtml(title) + '</h2></div><button class="icon-btn small" type="button" data-close-navigation-dialog aria-label="' + t('close') + '">' + clearIcon + '</button></div><form id="navigationSiteForm" class="navigation-form" data-navigation-mode="' + (editing ? 'edit' : 'add') + '" data-navigation-site-id="' + escapeHtml(site?.id || '') + '" data-navigation-folder-id="' + escapeHtml(folderId || '') + '" data-navigation-candidates-pending="0" data-selected-icon="' + escapeHtml(selectedIcon) + '"><div class="field navigation-form-row navigation-url-field"><label for="navigationUrl">' + addressLabel + '</label><div class="navigation-input-wrap"><input id="navigationUrl" name="url" type="url" required inputmode="url" autocomplete="url" value="' + escapeHtml(url) + '" placeholder="' + placeholder + '" autofocus><div class="navigation-input-actions">' + selectedIconMarkup + addressClearButton + '</div></div></div>' + candidateRow + '<div class="field navigation-form-row navigation-name-row"><label for="navigationName">' + nameLabel + '</label><div class="navigation-input-wrap"><input id="navigationName" name="name" maxlength="40" value="' + escapeHtml(name) + '" placeholder="' + placeholder + '"><div class="navigation-input-actions">' + saveButton + nameClearButton + '</div></div></div></form></div>';
+  dialog.hidden = false;
+}
+function navigationNameToggleMarkup() {
+  const showing = state.navigationShowNames !== false;
+  const label = state.language === 'en' ? (showing ? 'Hide site names' : 'Show site names') : (showing ? '隐藏网站名称' : '显示网站名称');
+  return '<button class="navigation-name-toggle" type="button" data-navigation-toggle-names aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '" aria-pressed="' + String(showing) + '">' + (showing ? '<strong>A</strong>a' : 'A<strong>a</strong>') + '</button>';
+}
+function renderNavigationFolderDialog(folderId = '') {
+  const dialog = $('#navigationDialog'); const folder = navigationFindFolder(folderId); if (!dialog || !folder) return;
+  const hasFolderName = Boolean(String(folder.name || '').trim());
+  const addSiteLabel = t('navigationAdd');
+  const addSiteCard = '<button class="navigation-card navigation-add-card navigation-folder-add-card" type="button" data-navigation-add-in-folder aria-label="' + escapeHtml(addSiteLabel) + '"><span class="navigation-add-glyph">＋</span><strong>' + escapeHtml(t('navigationFolderAddShort')) + '</strong></button>';
+  const children = folder.children.map((site, index) => navigationItemMarkup(site, index, folder.id)).join('') + addSiteCard;
+  const saveIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>';
+  const ungroupIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.2a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z"/><path d="M8 13h8"/></svg>';
+  const clearIcon = LUCIDE_X_MARKUP;
+  const folderEditTitle = state.language === 'en' ? 'Edit' : '编辑';
+  dialog.innerHTML = '<div class="dialog-card navigation-dialog-card navigation-site-dialog-card navigation-folder-dialog-card' + (state.navigationShowNames ? '' : ' navigation-names-hidden') + '" role="dialog" aria-modal="true"><div class="dialog-head"><div><h2>' + escapeHtml(folderEditTitle) + '</h2></div>' + navigationNameToggleMarkup() + '<button class="icon-btn small" type="button" data-close-navigation-dialog aria-label="' + t('close') + '">' + clearIcon + '</button></div><form id="navigationFolderForm" class="navigation-form navigation-folder-form"><div class="field navigation-folder-name-field"><div class="navigation-folder-name-wrap"><div class="navigation-folder-input-wrap"><input id="navigationFolderName" class="navigation-folder-name-input" name="name" type="text" maxlength="30" value="' + escapeHtml(folder.name) + '" aria-label="' + escapeHtml(t('navigationFolderName')) + '" required><button class="navigation-folder-control navigation-save-button navigation-folder-save-button" type="submit"' + (hasFolderName ? '' : ' hidden') + ' aria-label="' + escapeHtml(t('navigationSaveShort')) + '" title="' + escapeHtml(t('navigationSaveShort')) + '">' + saveIcon + '</button></div><div class="navigation-folder-name-actions"><button class="navigation-folder-control navigation-folder-dissolve-button" type="button" data-navigation-delete-folder aria-label="' + escapeHtml(t('navigationFolderDelete')) + '" title="' + escapeHtml(t('navigationFolderDelete')) + '">' + ungroupIcon + '</button></div></div></div><div class="navigation-folder-sites">' + children + '</div></form></div>';
+  dialog.hidden = false;
+}
+function renderNavigationCreateFolderDialog() {
+  const dialog = $('#navigationDialog'); const draft = state.navigationFolderDraft; if (!dialog || !draft) return;
+  const first = navigationFindRootItem(draft.firstId); const second = navigationFindRootItem(draft.secondId); if (!first || !second || first.type !== 'site' || second.type !== 'site') return closeNavigationDialog();
+  const clearIcon = LUCIDE_X_MARKUP;
+  const saveIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>';
+  const createFolderTitle = state.language === 'en' ? 'New' : '新建';
+  dialog.innerHTML = '<div class="dialog-card navigation-dialog-card navigation-site-dialog-card navigation-folder-dialog-card navigation-create-folder-card' + (state.navigationShowNames ? '' : ' navigation-names-hidden') + '" role="dialog" aria-modal="true"><div class="dialog-head"><div><h2>' + escapeHtml(createFolderTitle) + '</h2></div><button class="icon-btn small" type="button" data-close-navigation-dialog aria-label="' + t('close') + '">' + clearIcon + '</button></div><form id="navigationCreateFolderForm" class="navigation-form navigation-folder-form"><div class="field navigation-folder-name-field"><div class="navigation-folder-name-wrap"><div class="navigation-folder-input-wrap"><input id="navigationFolderName" class="navigation-folder-name-input" name="name" maxlength="30" placeholder="' + escapeHtml(t('navigationFolderPlaceholder')) + '" aria-label="' + escapeHtml(t('navigationFolderName')) + '" autofocus><button class="navigation-folder-control navigation-save-button navigation-folder-save-button" type="submit" hidden aria-label="' + escapeHtml(t('navigationCreateFolder')) + '" title="' + escapeHtml(t('navigationCreateFolder')) + '">' + saveIcon + '</button></div></div></div><div class="navigation-folder-sites navigation-create-folder-sites"><span class="navigation-folder-preview-item">' + navigationIconMarkup(first) + '<strong>' + escapeHtml(first.name) + '</strong></span><span class="navigation-folder-preview-item">' + navigationIconMarkup(second) + '<strong>' + escapeHtml(second.name) + '</strong></span></div></form></div>';
+  dialog.hidden = false;
+}
+function renderNavigationDialog() {
+  const dialog = $('#navigationDialog'); if (!dialog) return;
+  if (!state.navigationDialog) { dialog.hidden = true; return; }
+  if (state.navigationDialog.kind === 'folder') renderNavigationFolderDialog(state.navigationDialog.folderId);
+  else if (state.navigationDialog.kind === 'create-folder') renderNavigationCreateFolderDialog();
+  else if (state.navigationDialog.kind === 'actions') renderNavigationActionsDialog(state.navigationDialog.siteId, state.navigationDialog.folderId || '');
+  else if (state.navigationDialog.kind === 'edit') renderNavigationAddDialog(state.navigationDialog.folderId || '', navigationFindSite(state.navigationDialog.siteId, state.navigationDialog.folderId || ''));
+  else renderNavigationAddDialog(state.navigationDialog.folderId || '');
+}
+function openNavigationAddDialog(folderId = '') { state.navigationDialog = { kind: 'add', folderId }; renderNavigationDialog(); }
+function openNavigationEditDialog(siteId, folderId = '') {
+  const site = navigationFindSite(siteId, folderId);
+  if (!site) return;
+  state.navigationDialog = { kind: 'edit', folderId, siteId };
+  renderNavigationDialog();
+}
+function openNavigationFolderDialog(folderId) { state.navigationDialog = { kind: 'folder', folderId }; renderNavigationDialog(); }
+function openNavigationCreateFolderDialog(firstId, secondId) { state.navigationFolderDraft = { firstId, secondId }; state.navigationDialog = { kind: 'create-folder' }; renderNavigationDialog(); }
+function renderNavigationActionsDialog(siteId, folderId = '') {
+  const dialog = $('#navigationDialog');
+  const item = folderId ? navigationFindSite(siteId, folderId) : navigationFindRootItem(siteId);
+  if (!dialog || !item) return closeNavigationDialog();
+  const isFolder = item.type === 'folder';
+  const icon = isFolder ? '<span class="navigation-action-folder-icon"><span></span><span></span><span></span><span></span></span>' : navigationIconMarkup(item, 'navigation-action-icon');
+  const title = isFolder ? item.name : item.name;
+  const subtitle = isFolder ? t('navigationFolder') : navigationNameFromUrl(item.url);
+  const editLabel = isFolder ? t('navigationFolderEdit') : t('navigationActionEdit');
+  const deleteLabel = isFolder ? t('navigationFolderDelete') : t('navigationActionDelete');
+  dialog.innerHTML = '<div class="dialog-card navigation-actions-dialog" role="dialog" aria-modal="true"><div class="navigation-action-summary">' + icon + '<div><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(subtitle) + '</small></div></div><div class="navigation-action-list"><button type="button" data-navigation-action="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 16.5-.7 3.2 3.2-.7L18.8 7.7a2.2 2.2 0 0 0-3.1-3.1L5 16.5Z"/><path d="m14.5 6.5 3 3"/></svg><span>' + escapeHtml(editLabel) + '</span></button><button type="button" class="danger" data-navigation-action="delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5M14 11v5"/></svg><span>' + escapeHtml(deleteLabel) + '</span></button><button type="button" class="cancel" data-navigation-action="cancel">' + escapeHtml(t('navigationActionCancel')) + '</button></div></div>';
+  dialog.hidden = false;
+}
+function openNavigationActionsDialog(siteId, folderId = '') {
+  state.navigationDialog = { kind: 'actions', siteId, folderId };
+  renderNavigationDialog();
+}
+function closeNavigationDialog() {
+  const current = state.navigationDialog;
+  const returnFolderId = current && ['add', 'edit'].includes(current.kind) ? current.folderId : '';
+  if (returnFolderId && navigationFindFolder(returnFolderId)) {
+    state.navigationFolderDraft = null;
+    state.navigationDialog = { kind: 'folder', folderId: returnFolderId };
+    navigationSuppressClickUntil = 0;
+    renderNavigationDialog();
+    return;
+  }
+  state.navigationDialog = null;
+  state.navigationFolderDraft = null;
+  navigationSuppressClickUntil = 0;
+  const dialog = $('#navigationDialog'); if (dialog) dialog.hidden = true;
+}
+function returnToNavigationFolder(folderId) {
+  if (folderId && navigationFindFolder(folderId)) {
+    state.navigationFolderDraft = null;
+    state.navigationDialog = { kind: 'folder', folderId };
+    render();
+    return;
+  }
+  closeNavigationDialog();
+  render();
+}
+function addNavigationSite(urlValue, nameValue, folderId = '', iconValue = '') {
+  const url = navigationSafeUrl(urlValue);
+  if (!url) return toast(t('navigationInvalidUrl'), 'error');
+  if (navigationEverySite().some((site) => site.url === url)) return toast(t('navigationAlreadyExists'), 'error');
+  const icon = navigationIconForSite(iconValue, url) || navigationIconUrl(url);
+  const site = { id: 'site-' + uid(), type: 'site', name: String(nameValue || '').trim() || navigationNameFromUrl(url), url, icon, createdAt: Date.now() };
+  if (folderId) {
+    const folder = navigationFindFolder(folderId); if (!folder) return toast(t('navigationInvalidUrl'), 'error');
+    folder.children.push(site);
+  } else state.navigation.items.push(site);
+  saveNavigation(); returnToNavigationFolder(folderId); toast(t('navigationAdded'));
+}
+function editNavigationSite(siteId, folderId, urlValue, nameValue, iconValue = '') {
+  const site = navigationFindSite(siteId, folderId);
+  const url = navigationSafeUrl(urlValue);
+  if (!site || !url) return toast(t('navigationInvalidUrl'), 'error');
+  if (navigationEverySite().some((candidate) => candidate.id !== siteId && candidate.url === url)) return toast(t('navigationAlreadyExists'), 'error');
+  const previousUrl = site.url;
+  site.url = url;
+  site.name = String(nameValue || '').trim() || navigationNameFromUrl(url);
+  site.icon = navigationIconForSite(iconValue, url) || (previousUrl === url ? (navigationSafeUrl(site.icon) || navigationIconUrl(url)) : navigationIconUrl(url));
+  saveNavigation(); returnToNavigationFolder(folderId); toast(t('navigationEditSave'));
+}
+function submitNavigationSiteForm(form) {
+  if (!form || !form.reportValidity()) return false;
+  const urlValue = $('#navigationUrl', form)?.value;
+  const nameValue = $('#navigationName', form)?.value;
+  const iconValue = form.dataset.selectedIcon || $('[data-navigation-selected-icon]', form)?.dataset.iconUrl || '';
+  const folderId = form.dataset.navigationFolderId || '';
+  if (form.dataset.navigationMode === 'edit') return editNavigationSite(form.dataset.navigationSiteId, folderId, urlValue, nameValue, iconValue);
+  return addNavigationSite(urlValue, nameValue, folderId, iconValue);
+}
+function deleteNavigationSite(siteId, folderId = '') {
+  if (folderId) {
+    const folder = navigationFindFolder(folderId); if (folder) folder.children = folder.children.filter((site) => site.id !== siteId);
+  } else state.navigation.items = state.navigation.items.filter((item) => item.id !== siteId);
+  saveNavigation(); returnToNavigationFolder(folderId); toast(t('navigationDeleted'));
+}
+function deleteNavigationFolder(folderId) {
+  const folderIndex = state.navigation.items.findIndex((item) => item.id === folderId && item.type === 'folder'); const folder = folderIndex >= 0 ? state.navigation.items[folderIndex] : null; if (!folder) return;
+  if (!window.confirm(t('navigationFolderDeleteConfirm'))) return;
+  state.navigation.items.splice(folderIndex, 1, ...folder.children);
+  saveNavigation(); closeNavigationDialog(); render(); toast(t('navigationFolderDissolved'));
+}
+function moveNavigationSiteToFolder(siteId, folderId) {
+  const siteIndex = state.navigation.items.findIndex((item) => item.id === siteId && item.type === 'site');
+  const folder = navigationFindFolder(folderId); if (siteIndex < 0 || !folder) return;
+  const [site] = state.navigation.items.splice(siteIndex, 1); folder.children.push(site);
+  saveNavigation(); render(); toast(t('navigationMoved'));
+}
+function swapNavigationRootItems(firstId, secondId) {
+  const first = state.navigation.items.findIndex((item) => item.id === firstId); const second = state.navigation.items.findIndex((item) => item.id === secondId);
+  if (first < 0 || second < 0 || first === second) return;
+  [state.navigation.items[first], state.navigation.items[second]] = [state.navigation.items[second], state.navigation.items[first]];
+  saveNavigation(); render(); toast(t('navigationOrderSaved'));
+}
+function createNavigationFolder(nameValue, firstId, secondId) {
+  const firstIndex = state.navigation.items.findIndex((item) => item.id === firstId && item.type === 'site'); const secondIndex = state.navigation.items.findIndex((item) => item.id === secondId && item.type === 'site');
+  if (firstIndex < 0 || secondIndex < 0 || firstIndex === secondIndex) return closeNavigationDialog();
+  const first = state.navigation.items[firstIndex]; const second = state.navigation.items[secondIndex]; const insertAt = Math.min(firstIndex, secondIndex);
+  state.navigation.items = state.navigation.items.filter((item) => item.id !== firstId && item.id !== secondId);
+  const folder = { id: 'folder-' + uid(), type: 'folder', name: String(nameValue || '').trim() || t('navigationFolder'), children: [first, second], createdAt: Date.now() };
+  state.navigation.items.splice(insertAt, 0, folder);
+  saveNavigation(); state.navigationFolderDraft = null; state.navigationDialog = { kind: 'folder', folderId: folder.id }; render(); toast(t('navigationFolderCreated'));
+}
+function notificationRowMarkup(item) {
+  const leadingIcon = item.source === 'agenda' ? '<span class="notification-agenda-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 9h16M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg></span>' : '';
+  return '<div class="swipe-row notification-swipe-row" data-swipe-row><div class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div class="notification-row-content">' + leadingIcon + '<div class="notification-item-copy"><div class="notification-item-meta"><strong>' + escapeHtml(item.text) + '</strong><time>' + escapeHtml(messageDateLabel(item.at)) + '</time></div></div></div></div><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + t('close') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+}
+function messageDateLabel(at) {
+  const timestamp = Number(at);
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return '';
+  const date = new Date(timestamp), now = new Date();
+  const time = new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(date, now)) return time;
+  const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1);
+  if (sameDay(date, yesterday)) return state.language === 'en' ? 'Yesterday ' + time : '昨天 ' + time;
+  const month = date.getMonth() + 1, day = date.getDate();
+  const oneYearAgo = new Date(now); oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+  const oneYearAhead = new Date(now); oneYearAhead.setFullYear(oneYearAhead.getFullYear() + 1);
+  if (date <= oneYearAgo || date >= oneYearAhead) {
+    return state.language === 'en' ? new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric' }).format(date) + ' ' + time : date.getFullYear() + '年' + month + '月' + day + '日 ' + time;
+  }
+  return state.language === 'en' ? month + '/' + day + ' ' + time : month + '月' + day + '日 ' + time;
+}
+function cloudMessageItems() {
+  return (window.OneBoxCloudConfig?.announcements || []).filter((item) => item.placement === 'message-center' && !state.dismissedMessages.has(String(item.id)));
+}
+function notificationMessageItems() {
+  const cloudItems = cloudMessageItems().filter((item) => item.audience !== 'selected');
+  return [
+    ...state.notifications.map((item) => ({ ...item, messageKind: 'local-notification', at: Number(item.at) || 0 })),
+    ...cloudItems.map((item) => ({ ...item, messageKind: 'cloud-notification', at: Number(item.createdAt || item.startsAt) || 0, text: item.title || item.body || '' })),
+  ].sort((a, b) => b.at - a.at);
+}
+function privateMessageItems() {
+  return cloudMessageItems().filter((item) => item.audience === 'selected').sort((a, b) => (Number(b.createdAt || b.startsAt) || 0) - (Number(a.createdAt || a.startsAt) || 0));
+}
+function unreadMessageCount() {
+  return state.notifications.filter((item) => !item.read).length + cloudMessageItems().filter((item) => !item.read).length;
+}
+function notificationDetailRowMarkup(item) {
+  if (item.messageKind === 'cloud-notification') {
+    return '<div class="swipe-row notification-swipe-row" data-swipe-row><article class="notification-item swipe-content ' + (item.read ? '' : 'unread') + '"><div class="notification-item-copy"><div class="notification-item-meta"><strong>' + escapeHtml(item.title || (state.language === 'en' ? 'Notification' : '通知')) + '</strong><time>' + escapeHtml(messageDateLabel(item.at)) + '</time></div><p>' + escapeHtml(item.body || '') + '</p></div></article><button class="swipe-delete" data-dismiss-message="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete' : '删除') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+  }
+  return notificationRowMarkup(item);
+}
+function agendaNotificationItems() {
+  return state.notifications.filter((item) => item.source === 'agenda')
+    .map((item) => ({ ...item, messageKind: 'local-notification', at: Number(item.at) || 0 }))
+    .sort((a, b) => b.at - a.at);
+}
+function agendaConversationRowMarkup(item) {
+  return '<div class="swipe-row agenda-chat-swipe-row" data-swipe-row><article class="agenda-chat-message swipe-content"><div class="agenda-chat-message-inner"><time>' + escapeHtml(messageDateLabel(item.at)) + '</time><div class="agenda-chat-bubble">' + escapeHtml(item.text) + '</div></div></article><button class="swipe-delete" data-delete-notification="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete' : '删除') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+}
+function privateMessageRowMarkup(item) {
+  const sender = item.sender || item.title || (state.language === 'en' ? 'Private message' : '私信');
+  return '<div class="swipe-row private-message-row" data-swipe-row><article class="private-message-item swipe-content"><div class="private-message-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.4-4.1 2.7-6 6.5-6s6.1 1.9 6.5 6"/></svg></div><div class="private-message-copy"><strong>' + escapeHtml(sender) + '</strong><p>' + escapeHtml(item.body || '') + '</p></div><time>' + escapeHtml(messageDateLabel(item.createdAt || item.startsAt)) + '</time></article><button class="swipe-delete" data-dismiss-message="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete' : '删除') + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>';
+}
+function cloudAnnouncementMarkup(item, compact = false) {
+  return '<article class="onebox-cloud-announcement ' + (item.read ? 'is-read' : 'is-unread') + (compact ? ' is-compact' : '') + '" data-cloud-announcement="' + escapeHtml(item.id) + '"><div><strong>' + escapeHtml(item.title || (state.language === 'en' ? 'Announcement' : '公告')) + '</strong><p>' + escapeHtml(item.body || '') + '</p></div>' + (item.read ? '<small>' + (state.language === 'en' ? 'Read' : '已读') + '</small>' : '<button type="button" data-cloud-announcement-read="' + escapeHtml(item.id) + '">' + (state.language === 'en' ? 'Mark read' : '标为已读') + '</button>') + '</article>';
+}
+function renderMessages() {
+  const notifications = notificationMessageItems();
+  const agendaNotifications = agendaNotificationItems();
+  const privateMessages = privateMessageItems();
+  const entries = [];
+  if (notifications.length) {
+    const latest = notifications[0];
+    entries.push({ type: 'notifications', at: latest.at, title: state.language === 'en' ? 'Notifications' : '通知', preview: latest.text || latest.title || latest.body || '', count: notifications.length });
+  }
+  privateMessages.forEach((item) => entries.push({ type: 'private', at: Number(item.createdAt || item.startsAt) || 0, item }));
+  entries.sort((a, b) => b.at - a.at);
+  const notificationEntries = notifications.filter((item) => item.source !== 'agenda').map((item) => ({ type: 'notification', at: item.at, item }));
+  if (agendaNotifications.length) {
+    const latestAgenda = agendaNotifications[0];
+    notificationEntries.push({ type: 'agenda', at: latestAgenda.at, item: latestAgenda });
+  }
+  notificationEntries.sort((a, b) => b.at - a.at);
+  const notificationList = notificationEntries.map((entry) => entry.type === 'agenda'
+    ? '<button type="button" class="notification-entry agenda-conversation-entry" data-open-agenda-chat><span class="notification-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 9h16M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg></span><span class="notification-entry-copy"><strong>' + (state.language === 'en' ? 'Schedule notifications' : '日程通知') + '</strong><small>' + escapeHtml(entry.item.text) + '</small></span><time>' + escapeHtml(messageDateLabel(entry.at)) + '</time></button>'
+    : notificationDetailRowMarkup(entry.item)).join('');
+  const list = state.messageView === 'agenda-chat'
+    ? '<header class="message-view-head"><button class="message-back" data-messages-back aria-label="' + (state.language === 'en' ? 'Back' : '返回') + '">‹</button><h1>' + (state.language === 'en' ? 'Schedule notifications' : '日程通知') + '</h1></header><div class="agenda-chat-thread">' + (agendaNotifications.length ? agendaNotifications.map(agendaConversationRowMarkup).join('') : '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>'
+    : state.messageView === 'notifications'
+      ? '<header class="message-view-head"><button class="message-back" data-messages-back aria-label="' + (state.language === 'en' ? 'Back' : '返回') + '">‹</button><h1>' + (state.language === 'en' ? 'Notifications' : '通知') + '</h1></header><div class="notification-list">' + (notificationList || '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>'
+    : '<div class="message-list">' + (entries.length ? entries.map((entry) => entry.type === 'notifications'
+      ? '<button type="button" class="notification-entry" data-open-notifications><span class="notification-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="notification-entry-copy"><strong>' + entry.title + '</strong><small>' + escapeHtml(entry.preview) + '</small></span><time>' + escapeHtml(messageDateLabel(entry.at)) + '</time></button>'
+      : privateMessageRowMarkup(entry.item)).join('') : '<p class="empty compact">' + t('noMessages') + '</p>') + '</div>';
+  return '<div class="section-page message-page"><div class="message-panel">' + list + '</div></div>';
+}
+
+function renderMine() {
+  const icon = (name) => ({
+    settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>',
+    account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.4-4.1 2.7-6 6.5-6s6.1 1.9 6.5 6"/></svg>',
+    about: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>',
+    journey: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c4-1 6-4 7-7s3-6 7-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="5" r="2"/><path d="M5 5h4M5 5v4"/></svg>',
+  })[name];
+  const row = (action, glyph, title) => '<button class="mine-row" ' + action + '><span class="mine-row-icon">' + icon(glyph) + '</span><span class="mine-row-copy"><strong>' + escapeHtml(title) + '</strong></span><span aria-hidden="true">›</span></button>';
+  const updateAction = state.updateAvailable ? 'data-apply-update' : 'data-check-update';
+  const updateBusy = state.updateChecking || state.updateApplying;
+  const versionLabel = (state.updateAvailable ? t('applyUpdate') : t('checkUpdate')) + ' v' + APP_VERSION;
+  const aboutVersionRow = '<div class="mine-row mine-about-version-row"><span class="mine-row-icon">' + icon('about') + '</span><span class="mine-row-copy mine-update-copy"><strong>' + escapeHtml(t('about')) + '</strong><button type="button" class="mine-about-version-action" ' + updateAction + ' aria-label="' + escapeHtml(versionLabel) + '" ' + (updateBusy ? 'disabled aria-busy="true"' : '') + '>v' + APP_VERSION + '</button><button type="button" class="mine-about-update-icon' + (updateBusy ? ' is-spinning' : '') + '" ' + updateAction + ' aria-label="' + escapeHtml(versionLabel) + '" title="' + escapeHtml(versionLabel) + '" ' + (updateBusy ? 'disabled aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 2v6h-6"/><path d="M21 13a9 9 0 1 1-2.64-6.36L21 8"/></svg></button></span><button type="button" class="mine-row-action mine-about-version-arrow" data-open-agreement-page aria-label="' + escapeHtml(t('about')) + '">›</button></div>';
+  return '<div class="section-page mine-page"><div class="mine-list">' + row('data-open-pet-page', 'account', t('petAccount')) + row('data-open-ticket-wallet', 'journey', t('journey')) + row('data-open-settings-page', 'settings', t('settings')) + aboutVersionRow + '</div></div>';
+}
+
+function mineSubpageFrame(title, content, pageClass = '') {
+  const back = '<button type="button" class="settings-page-back" data-mine-page-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>';
+  return '<section class="mine-settings-page mine-subpage ' + pageClass + '"><div class="settings-page-card"><header class="settings-page-head">' + back + '<h1>' + escapeHtml(title) + '</h1></header>' + content + '</div></section>';
+}
+function openMineSubpage(page) {
+  state.minePageReturn = page === 'agreement' && state.minePage === 'pet' ? 'pet' : '';
+  if (page === 'track' || page === 'wallet') { const requested = page; page = 'journey'; state.ticketWalletView = requested === 'track' ? 'journeys' : 'tickets'; }
+  if (page === 'pet') state.accountLoginMode = 'email';
+  state.section = 'mine';
+  state.minePage = page;
+  state.settingsPageOpen = page === 'settings';
+  state.ticketWalletOpen = page === 'journey';
+  state.petDialogOpen = false;
+  state.githubDialogOpen = false;
+  state.settingsOpen = false;
+  ['petDialog', 'githubDialog', 'agreementDialog', 'settingsDialog'].forEach((id) => { const dialog = $('#' + id); if (dialog) dialog.hidden = true; });
+  if (page === 'journey') {
+    if (!['tickets', 'journeys'].includes(state.ticketWalletView)) state.ticketWalletView = 'tickets';
+    state.ticketWalletTypeFilter = normalizeTicketWalletFilter(state.ticketWalletTypeFilter);
+    state.ticketWalletSelectedId = '';
+    state.ticketWalletEditorOpen = false;
+    state.ticketWalletMemoryDraft = null;
+  }
+  history.replaceState(null, '', page === 'journey' ? '#journey' : '#mine');
+  renderNav(); renderTopNav(); render();
+  if (page === 'journey' && state.ticketWalletOpen) { scheduleTicketWalletFilterFocus(false); void hydrateTicketWalletImages(); }
+  window.scrollTo(0, 0);
+}
+function closeMineSubpage() {
+  const returnPage = state.minePageReturn;
+  state.minePageReturn = '';
+  state.minePage = returnPage || '';
+  state.settingsPageOpen = false;
+  state.settingsOpen = false;
+  state.ticketWalletOpen = false;
+  state.ticketWalletSelectedId = '';
+  state.ticketWalletEditorOpen = false;
+  state.ticketWalletMemoryDraft = null;
+  state.petDialogOpen = false;
+  state.githubDialogOpen = false;
+  history.replaceState(null, '', '#mine');
+  renderNav(); renderTopNav(); render();
+  window.scrollTo(0, 0);
+}
+window.OneBoxMinePages = {
+  open: openMineSubpage,
+  back: closeMineSubpage,
+  isTrackPage: () => state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'track',
+  isJourneyPage: () => state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'journeys',
+};
+
+function openTicketWallet() {
+  state.ticketWalletView = 'tickets';
+  ticketWalletJourneyTrackFocusId = '';
+  openMineSubpage('journey');
+}
+function closeTicketWallet() {
+  ticketWalletMapReturnContext = null;
+  state.minePage = ''; state.ticketWalletOpen = false; state.ticketWalletSelectedId = ''; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null;
+  ticketWalletMapFocusId = '';
+  ticketWalletJourneyTrackFocusId = '';
+  closeTicketWalletOriginal();
+  history.replaceState(null, '', '#mine'); renderNav(); renderTopNav(); render();
+}
+function ticketWalletDefaultTemplate(type) { return type === 'train' ? 'crh-blue-v1' : 'standard-v1'; }
+function openTicketWalletEditor(id = '') {
+  if (id) {
+    state.ticketWalletSelectedId = id;
+    state.ticketWalletEditorOpen = false;
+    state.ticketWalletMemoryDraft = null;
+    render();
+    return;
+  }
+  const type = ticketWalletDefaultTypeForFilter(state.ticketWalletTypeFilter);
+  state.ticketWalletEditingId = '';
+  state.ticketWalletDraft = normalizeTicketRecord({ type, title: ticketTypeLabel(type), template: ticketWalletDefaultTemplate(type), diningKind: type === 'dining' ? 'drink' : 'other', departAt: '', journey: '' });
+  state.ticketWalletEditorStage = 'choose';
+  state.ticketWalletRecognition = { status: 'idle', progress: 0, message: '' };
+  ticketWalletAddSheetClosing = false;
+  state.ticketWalletEditorOpen = true; state.ticketWalletSelectedId = ''; state.ticketWalletMemoryDraft = null; render();
+  requestAnimationFrame(() => {
+    const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
+    if (!sheet) return;
+    sheet.querySelector('[data-ticket-wallet-cancel]')?.focus({ preventScroll: true });
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof sheet.animate !== 'function') return;
+    const overlay = sheet.closest('[data-ticket-wallet-add-overlay]');
+    overlay?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' }).finished.catch(() => {});
+    sheet.animate(
+      [{ transform: 'translate3d(0, 100%, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
+      { duration: 220, easing: 'cubic-bezier(.22, .8, .22, 1)' }
+    ).finished.catch(() => {});
+  });
+}
+function closeTicketWalletEditor(animate = true) {
+  if (!state.ticketWalletEditorOpen || ticketWalletAddSheetClosing) return;
+  const overlay = workspace.querySelector('[data-ticket-wallet-add-overlay]');
+  const sheet = overlay?.querySelector('[data-ticket-wallet-add-sheet]');
+  if (animate && overlay && sheet && typeof sheet.animate === 'function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    ticketWalletAddSheetClosing = true;
+    overlay.classList.add('is-closing');
+    const animations = [
+      sheet.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, 100%, 0)' }], { duration: 170, easing: 'cubic-bezier(.4, 0, 1, 1)' }),
+      overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in' })
+    ];
+    Promise.all(animations.map((animation) => animation.finished.catch(() => null))).then(() => {
+      if (!ticketWalletAddSheetClosing) return;
+      ticketWalletAddSheetClosing = false;
+      closeTicketWalletEditor(false);
+    });
+    return;
+  }
+  ticketWalletAddSheetClosing = false;
+  state.ticketWalletEditorOpen = false;
+  state.ticketWalletEditingId = '';
+  state.ticketWalletDraft = null;
+  state.ticketWalletEditorStage = 'choose';
+  state.ticketWalletRecognition = { status: 'idle', progress: 0, message: '' };
+  render();
+  requestAnimationFrame(() => {
+    if (isTicketWalletListPage() && !homeSourceAddFloatingButton.hidden) homeSourceAddFloatingButton.focus({ preventScroll: true });
+  });
+}
+function ticketWalletInlineFieldValue(record, field) {
+  if (field === 'passengerName') return record.passengerName || ticketWalletPassengerParts(record.passenger).passengerName || '';
+  if (field === 'passengerId') return record.passengerId || ticketWalletPassengerParts(record.passenger).passengerId || '';
+  if (field === 'fromLatin') return record.fromLatin || ticketWalletTrainStationLatin(record.from) || '';
+  if (field === 'toLatin') return record.toLatin || ticketWalletTrainStationLatin(record.to) || '';
+  if (field === 'departAt') return record.departAt || '';
+  if (field === 'cafeRating') return record.cafeRating ? String(record.cafeRating) : '';
+  return String(record[field] || '');
+}
+function ticketWalletInlineFieldLabel(field) {
+  const labels = { from: t('ticketWalletFrom'), to: t('ticketWalletTo'), ticketNo: t('ticketWalletTrainNo'), ticketSerial: t('ticketWalletSerial'), departAt: t('ticketWalletDepart'), price: t('ticketWalletPrice'), seat: t('ticketWalletSeat'), seatClass: t('ticketWalletSeatClass'), passengerName: t('ticketWalletPassengerName'), passengerId: t('ticketWalletPassengerId'), fromLatin: state.language === 'en' ? 'Origin pinyin' : '出发地拼音', toLatin: state.language === 'en' ? 'Destination pinyin' : '目的地拼音', ticketCode: t('ticketWalletCode'), carrier: state.language === 'en' ? 'Store name' : '门店名称', cafeDrink: state.language === 'en' ? 'Drink or dish' : '饮品 / 餐点', diningItem: state.language === 'en' ? 'Food or drink' : '餐饮名称', drinkCategory: state.language === 'en' ? 'Drink category' : '饮品类别', drinkTemperature: state.language === 'en' ? 'Temperature' : '温度', drinkSize: state.language === 'en' ? 'Size' : '杯型', drinkSweetness: state.language === 'en' ? 'Sweetness' : '甜度', drinkExtras: state.language === 'en' ? 'Drink extras' : '加料 / 口味备注', drinkServiceMode: state.language === 'en' ? 'Order mode' : '到店方式', cafeLocation: state.language === 'en' ? 'Location' : '地点', cafeMood: state.language === 'en' ? 'Journal sticker' : '手帐贴纸', cafeRating: state.language === 'en' ? 'Rating (0–5)' : '评分（0–5）', cafeGreeting: state.language === 'en' ? 'Masked name' : '称呼（可遮蔽）', cafeCupSequence: state.language === 'en' ? 'Cup count' : '杯数', cafeProductInfo: state.language === 'en' ? 'Product information' : '产品说明', cafeAllergenInfo: state.language === 'en' ? 'Allergen information' : '过敏原信息', cafeIngredientInfo: state.language === 'en' ? 'Ingredients' : '配料 / 成分' };
+  return labels[field] || t('ticketWalletEdit');
+}
+function saveTicketWalletInlineField(id, field, value) {
+  const index = state.ticketWallet.findIndex((item) => item.id === id);
+  if (index < 0) return;
+  const record = { ...state.ticketWallet[index] };
+  let nextValue = String(value || '').trim();
+  if (field === 'departAt' && nextValue && !/^\d{4}-\d{2}-\d{2}T/.test(nextValue)) nextValue = ticketWalletDateFromText(nextValue, nextValue) || nextValue;
+  if (field === 'from' && nextValue !== record.from) record.fromLatin = '';
+  if (field === 'to' && nextValue !== record.to) record.toLatin = '';
+  record[field] = field === 'cafeRating' ? Math.min(5, Math.max(0, Math.round(Number(nextValue) || 0))) : nextValue;
+  if (field === 'passengerName' || field === 'passengerId') record.passenger = [field === 'passengerId' ? nextValue : record.passengerId, field === 'passengerName' ? nextValue : record.passengerName].filter(Boolean).join(' ');
+  if (field === 'from' || field === 'to') {
+    const routeName = record.from && record.to ? record.from + '至' + record.to : '';
+    record.title = routeName || record.title || ticketTypeLabel(record.type);
+    record.journey = routeName || record.journey;
+  }
+  record.updatedAt = Date.now();
+  state.ticketWallet[index] = normalizeTicketRecord(record);
+  saveTicketWallet();
+  render();
+  void hydrateTicketWalletImages();
+}
+function editTicketWalletNotes(id) {
+  const index = state.ticketWallet.findIndex((item) => item.id === id);
+  if (index < 0) return;
+  const current = String(state.ticketWallet[index].notes || '');
+  const next = window.prompt(state.language === 'en' ? 'Notes' : '备注', current);
+  if (next === null) return;
+  state.ticketWallet[index] = normalizeTicketRecord({
+    ...state.ticketWallet[index],
+    notes: String(next).trim(),
+    updatedAt: Date.now(),
+  });
+  saveTicketWallet();
+  render();
+  void hydrateTicketWalletImages();
+}
+function openTicketWalletInlineField(id, field, target) {
+  const record = state.ticketWallet.find((item) => item.id === id);
+  if (!record || !target) return;
+  const shell = target.closest('.ticket-wallet-detail-card-shell');
+  if (!shell) {
+    state.ticketWalletSelectedId = id;
+    render();
+    requestAnimationFrame(() => {
+      const nextTarget = [...document.querySelectorAll('[data-ticket-wallet-edit-field]')].find((item) => item.dataset.ticketWalletId === id && item.dataset.ticketWalletEditField === field);
+      if (nextTarget) openTicketWalletInlineField(id, field, nextTarget);
+    });
+    return;
+  }
+  if (target.querySelector('.ticket-wallet-inline-editor')) return;
+  document.querySelector('.ticket-wallet-inline-editor')?.blur();
+  // Saving another field renders the card again; use its current node.
+  target = [...document.querySelectorAll('[data-ticket-wallet-edit-field]')].find((item) => item.dataset.ticketWalletId === id && item.dataset.ticketWalletEditField === field);
+  if (!target) return;
+  const input = document.createElement('input');
+  const label = ticketWalletInlineFieldLabel(field);
+  const originalValue = ticketWalletInlineFieldValue(record, field);
+  input.className = 'ticket-wallet-inline-editor';
+  input.type = 'text';
+  input.value = originalValue;
+  input.setAttribute('aria-label', label);
+  input.placeholder = label;
+  const text = target instanceof SVGElement ? (target.matches('text, tspan') ? target : target.querySelector('text')) : target;
+  const style = getComputedStyle(text);
+  const hiddenNodes = [];
+  let editor;
+  if (target instanceof SVGElement) {
+    const editableText = target.matches('tspan') ? target : (text.querySelector('.station-main-name') || text);
+    const fieldText = editableText.matches('tspan') ? editableText.parentElement : editableText;
+    const box = editableText.getBBox();
+    const fontSize = parseFloat(getComputedStyle(editableText).fontSize) || parseFloat(style.fontSize);
+    const height = Math.max(box.height, fontSize * 1.2);
+    const width = Math.max(box.width + fontSize * 3, fontSize * 4);
+    const centered = fieldText.getAttribute('text-anchor') === 'middle';
+    editor = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    editor.setAttribute('x', centered ? box.x - (width - box.width) / 2 : box.x);
+    editor.setAttribute('y', box.y - (height - box.height) / 2);
+    editor.setAttribute('width', width);
+    editor.setAttribute('height', height);
+    input.style.fontSize = getComputedStyle(editableText).fontSize;
+    input.style.color = getComputedStyle(editableText).fill || style.fill || 'currentColor';
+    input.style.caretColor = input.style.color;
+    input.style.textAlign = centered ? 'center' : 'left';
+    // Hide only the value being edited; the station suffix stays template-sized.
+    editableText.style.visibility = 'hidden';
+    hiddenNodes.push(editableText);
+    editor.append(input);
+    (editableText.matches('tspan') ? (target.closest('g') || target.ownerSVGElement) : target).append(editor);
+  } else {
+    editor = input;
+    input.style.fontSize = style.fontSize;
+    input.style.color = style.color;
+    input.style.textAlign = style.textAlign;
+    const width = target.getBoundingClientRect().width;
+    [...target.childNodes].forEach((node) => { hiddenNodes.push(node); node.remove(); });
+    input.style.width = Math.max(width, 40) + 'px';
+    target.append(input);
+  }
+  input.style.fontFamily = style.fontFamily;
+  input.style.fontWeight = style.fontWeight;
+  input.style.caretColor = input.style.caretColor || style.color || style.fill || 'currentColor';
+  input.style.letterSpacing = style.letterSpacing;
+  let finished = false;
+  const finish = (save) => {
+    if (finished) return;
+    finished = true;
+    editor.remove();
+    if (target instanceof SVGElement) hiddenNodes.forEach((node) => { node.style.visibility = ''; });
+    else hiddenNodes.forEach((node) => target.append(node));
+    if (save && input.value !== originalValue) saveTicketWalletInlineField(id, field, input.value);
+  };
+  input.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+    if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+  input.addEventListener('click', (event) => event.stopPropagation());
+  input.addEventListener('pointerdown', (event) => event.stopPropagation());
+  input.addEventListener('touchstart', (event) => event.stopPropagation(), { passive: true });
+  // Focus during the user gesture so the iOS keyboard opens reliably.
+  input.focus();
+  try { input.setSelectionRange(input.value.length, input.value.length); } catch {}
+
+}
+function ticketWalletValue(selector) { return $(selector)?.value?.trim() || ''; }
+async function saveTicketWalletRecord() {
+  const draft = state.ticketWalletDraft || {};
+  const selectedType = draft.type || ticketWalletDefaultTypeForFilter(state.ticketWalletTypeFilter);
+  const selectedTemplate = selectedType === 'train' ? (draft.template === 'crh-blue-v1' ? 'crh-blue-v1' : 'pink-physical-v1') : draft.template;
+  let next;
+  if (selectedType === 'dining') {
+    const cafeDrink = String(draft.cafeDrink || draft.diningItem || '').trim();
+    const carrier = String(draft.carrier || '').trim();
+    const dateText = String(draft.departAt || '').trim();
+    const departAt = dateText ? ticketWalletDateFromText(dateText, dateText) || dateText : '';
+    next = normalizeTicketRecord({ ...draft, type: selectedType, template: selectedTemplate, title: cafeDrink || carrier || ticketTypeLabel(selectedType), carrier, cafeDrink, diningItem: cafeDrink, ticketNo: String(draft.ticketNo || '').trim(), departAt, price: String(draft.price || '').trim(), cafeLocation: String(draft.cafeLocation || '').trim(), cafeRating: Number(draft.cafeRating) || 0, cafeMood: String(draft.cafeMood || '').trim(), drinkExtras: String(draft.drinkExtras || '').trim(), drinkServiceMode: draft.drinkServiceMode || '', updatedAt: Date.now() });
+  } else {
+    const from = String(draft.from || '').trim(); const to = String(draft.to || '').trim(); const routeName = from && to ? from + '至' + to : '';
+    const passengerName = String(draft.passengerName || '');
+    const passengerId = String(draft.passengerId || '');
+    const departAtText = String(draft.departAt || '').trim();
+    const departAt = departAtText ? ticketWalletDateFromText(departAtText, departAtText) || departAtText : '';
+    next = normalizeTicketRecord({ ...draft, type: selectedType, template: selectedTemplate, title: routeName || draft.title || ticketTypeLabel(selectedType), carrier: draft.carrier, from, to, departAt, ticketNo: draft.ticketNo, ticketSerial: draft.ticketSerial, ticketCode: draft.ticketCode, price: draft.price, seat: draft.seat, seatClass: draft.seatClass, passengerName, passengerId, passenger: [passengerId, passengerName].filter(Boolean).join(' ') || draft.passenger, journey: routeName || draft.journey, updatedAt: Date.now() });
+  }
+  if (TICKET_WALLET_TRAVEL_TYPES.includes(selectedType) && (!next.from || !next.to)) return toast(t('ticketWalletNeedRoute'), 'error');
+  const index = state.ticketWallet.findIndex((item) => item.id === state.ticketWalletEditingId);
+  if (index >= 0) state.ticketWallet[index] = { ...state.ticketWallet[index], ...next, id: state.ticketWalletEditingId, createdAt: state.ticketWallet[index].createdAt };
+  else { state.ticketWallet.push(next); state.ticketWalletTypeFilter = ticketWalletCategoryForType(next.type); saveTicketWalletTypeFilter(); }
+  state.ticketWallet = normalizeTicketWallet(state.ticketWallet); saveTicketWallet(); closeTicketWalletEditor(false); render(); void hydrateTicketWalletImages(); toast(index >= 0 ? t('ticketWalletSaved') : t('ticketWalletAdded'));
+}
+async function importTicketWalletImage(file) {
+  if (!file) return;
+  const id = 'ticket-image-' + uid();
+  if (!await ticketWalletImagePut(id, file)) return toast(state.language === 'en' ? 'Could not keep this original file' : '原始票据保存失败，请重试', 'error');
+  if (state.ticketWalletMemoryDraft) { state.ticketWalletMemoryDraft.imageId = id; state.ticketWalletMemoryDraft.imageName = file.name || ''; render(); return; }
+  if (!state.ticketWalletEditorOpen) openTicketWalletEditor();
+  state.ticketWalletEditorStage = 'details';
+  state.ticketWalletDraft = { ...(state.ticketWalletDraft || normalizeTicketRecord({})), sourceImageId: id, sourceImageName: file.name || '', sourceMime: file.type || '' };
+  state.ticketWalletRecognition = { status: 'running', progress: 0, message: state.language === 'en' ? 'Recognizing ticket…' : '正在识别票据…' };
+  render();
+  const recognized = await recognizeTicketWalletImage(file);
+  const current = state.ticketWalletDraft || {};
+  const recognizedPatch = Object.fromEntries(Object.entries(recognized).filter(([key, value]) => value && (key !== 'type' || value !== 'other')));
+  state.ticketWalletDraft = { ...current, ...recognizedPatch, type: current.type, sourceImageId: id, sourceImageName: file.name || '', sourceMime: file.type || '' };
+  const hasRecognizedDetails = ['from', 'to', 'departAt', 'ticketNo', 'ticketSerial', 'price', 'carrier', 'cafeDrink', 'seat'].some((key) => recognizedPatch[key]);
+  state.ticketWalletRecognition = { status: hasRecognizedDetails ? 'done' : 'warning', progress: 100, message: hasRecognizedDetails ? (state.language === 'en' ? 'Recognized. Review the template and save when ready.' : '识别完成，请检查模板内容后保存') : (state.language === 'en' ? 'Some fields need your input.' : '部分信息需要手动补充') };
+  render();
+  void hydrateTicketWalletImages();
+}
+async function rerunTicketWalletRecognition() {
+  const draft = state.ticketWalletDraft || {};
+  if (!draft.sourceImageId) return toast(state.language === 'en' ? 'Import an original ticket first' : '请先导入原始票据', 'error');
+  const stored = await oneBoxDbGet('ticket-images', draft.sourceImageId);
+  if (!stored?.blob || !/^image\//i.test(stored.type || stored.blob.type || '')) return toast(state.language === 'en' ? 'Original image is unavailable' : '原始票据图片不可用', 'error');
+  const file = stored.blob instanceof File ? stored.blob : new File([stored.blob], stored.name || draft.sourceImageName || 'ticket.png', { type: stored.type || stored.blob.type || 'image/png' });
+  state.ticketWalletRecognition = { status: 'running', progress: 0, message: state.language === 'en' ? 'Recognizing ticket…' : '正在重新识别票据…' };
+  render();
+  const recognized = await recognizeTicketWalletImage(file);
+  const recognizedPatch = Object.fromEntries(Object.entries(recognized).filter(([key, value]) => value && (key !== 'type' || value !== 'other')));
+  state.ticketWalletDraft = { ...(state.ticketWalletDraft || draft), ...recognizedPatch };
+  const recognizedKeys = ['ticketSerial', 'ticketNo', 'price', 'passengerName', 'passengerId', 'ticketCode', 'departAt'].filter((key) => recognizedPatch[key]);
+  state.ticketWalletRecognition = { status: recognizedKeys.length >= 3 ? 'done' : 'warning', progress: 100, message: recognizedKeys.length >= 3 ? (state.language === 'en' ? 'Recognition updated. Please confirm.' : '识别结果已更新，请逐项确认') : (state.language === 'en' ? 'Some fields still need manual input.' : '部分字段仍需手动补充') };
+  render();
+}
+async function importTicketWalletJson(file) {
+  if (!file) return;
+  try {
+    const value = JSON.parse(await file.text());
+    const records = normalizeTicketWallet(Array.isArray(value) ? value : value.tickets || value.ticketWallet || [value]);
+    if (!records.length) throw Error('empty');
+    const existing = new Set(state.ticketWallet.map((item) => item.id));
+    state.ticketWallet.push(...records.map((item) => existing.has(item.id) ? { ...item, id: 'ticket-' + uid() } : item));
+    state.ticketWallet = normalizeTicketWallet(state.ticketWallet); saveTicketWallet(); render(); toast(t('ticketWalletAdded'));
+  } catch { toast(state.language === 'en' ? 'Ticket data is not valid JSON' : '票据数据不是有效的 JSON', 'error'); }
+}
+function deleteTicketWalletRecord(id) {
+  const record = state.ticketWallet.find((item) => item.id === id);
+  if (!record || !window.confirm(t('ticketWalletDeleteConfirm'))) return;
+  deleteTicketWalletCalendarEvents(record);
+  const deleted = parseStored(STORAGE.ticketWalletDeleted, {}) || {};
+  deleted[id] = Date.now(); saveStored(STORAGE.ticketWalletDeleted, deleted);
+  state.ticketWallet = state.ticketWallet.filter((item) => item.id !== id); if (state.ticketWalletSelectedId === id) state.ticketWalletSelectedId = ''; saveTicketWallet();
+  if (record.sourceImageId && !ticketWalletSyncImageIds().includes(record.sourceImageId)) void ticketWalletImageDelete(record.sourceImageId);
+  render(); toast(t('ticketWalletDeleted'));
+}
+function openTicketWalletMemoryEditor(key) {
+  const memory = state.ticketWalletMemories[key] || { key, title: '', description: '', imageId: '', imageName: '' };
+  state.ticketWalletMemoryDraft = { ...memory }; state.ticketWalletEditorOpen = false; render();
+  requestAnimationFrame(() => $('#ticketWalletMemoryTitle')?.focus());
+}
+function closeTicketWalletMemoryEditor() { state.ticketWalletMemoryDraft = null; render(); }
+function saveTicketWalletMemory() {
+  const draft = state.ticketWalletMemoryDraft; if (!draft?.key) return;
+  state.ticketWalletMemories[draft.key] = { ...draft, title: ticketWalletValue('#ticketWalletMemoryTitle'), description: ticketWalletValue('#ticketWalletMemoryDescription'), updatedAt: Date.now() };
+  saveTicketWalletMemories(); state.ticketWalletMemoryDraft = null; render(); toast(t('ticketWalletMemorySaved'));
+}
+async function shareTicketWalletJourney(key) {
+  const group = ticketWalletJourneys().find((item) => item.key === key); if (!group) return;
+  const memory = group.memory; const text = [group.from + ' → ' + group.to, group.records.map((item) => ticketTypeLabel(item.type) + ' · ' + ticketWalletDateLabel(item.departAt)).join('\n'), memory?.description || ''].filter(Boolean).join('\n');
+  try { if (navigator.share) await navigator.share({ title: memory?.title || group.from + ' → ' + group.to, text }); else { await navigator.clipboard.writeText(text); toast(state.language === 'en' ? 'Journey copied' : '旅迹已复制'); } } catch { /* share cancelled */ }
+}
+async function exportTicketWalletPass(id) {
+  const record = state.ticketWallet.find((item) => item.id === id); if (!record) return;
+  const source = await ticketWalletImageGet(record.sourceImageId);
+  if (source?.type === 'application/vnd.apple.pkpass' || /\.pkpass$/i.test(record.sourceImageName || source?.name || '')) {
+    const value = await oneBoxDbGet('ticket-images', record.sourceImageId);
+    if (value?.blob) { const url = URL.createObjectURL(value.blob); const link = document.createElement('a'); link.href = url; link.download = record.sourceImageName || 'ticket.pkpass'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast(t('ticketWalletAppleDownloaded')); return; }
+  }
+  toast(t('ticketWalletAppleHint'), 'info');
+}
+async function openTicketWalletOriginalSource(sourceImageId, title = '') {
+  const dialog = $('#ticketWalletOriginalDialog');
+  if (!sourceImageId || !dialog) return;
+  const source = await ticketWalletImageGet(sourceImageId);
+  if (!source?.src) return toast(t('ticketWalletSourceMissing'), 'error');
+  const displayTitle = title || t('ticketWalletOriginal');
+  dialog.innerHTML = '<div class="dialog-card ticket-wallet-original-dialog-card" role="dialog" aria-modal="true"><div class="ticket-wallet-original-dialog-head"><div><strong>' + escapeHtml(state.language === 'en' ? 'Original ticket' : '原件') + '</strong><small>' + escapeHtml(displayTitle) + '</small></div><button class="icon-btn small" data-close-ticket-wallet-original aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="ticket-wallet-original-dialog-body"><img class="ticket-wallet-original-dialog-image" src="' + escapeHtml(source.src) + '" alt="' + escapeHtml(displayTitle) + '"></div></div>';
+  dialog.hidden = false;
+}
+async function openTicketWalletOriginal(id) {
+  const record = state.ticketWallet.find((item) => item.id === id);
+  if (!record?.sourceImageId) return;
+  return openTicketWalletOriginalSource(record.sourceImageId, record.title || [record.from, record.to].filter(Boolean).join(' → ') || t('ticketWalletOriginal'));
+}
+function closeTicketWalletOriginal() { const dialog = $('#ticketWalletOriginalDialog'); if (dialog) dialog.hidden = true; }
+function ticketWalletField(label, id, value, type = 'text', extra = '') {
+  return '<label class="ticket-wallet-field"><span>' + escapeHtml(label) + '</span><input id="' + id + '" type="' + type + '" value="' + escapeHtml(type === 'datetime-local' ? ticketWalletDateInputValue(value) : value || '') + '" ' + extra + '></label>';
+}
+function ticketWalletCafeDateText(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return '';
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+}
+function ticketWalletCafeInlineMarkup(field, value, placeholder, label, tag = 'span', className = '', previewKey = '') {
+  const preview = previewKey ? ' data-cafe-preview="' + previewKey + '"' : '';
+  return '<' + tag + ' class="ticket-wallet-cafe-inline-edit ' + className + '" contenteditable="true" role="textbox" spellcheck="false" aria-label="' + escapeHtml(label) + '" data-placeholder="' + escapeHtml(placeholder) + '" data-ticket-wallet-cafe-inline="' + field + '"' + preview + '>' + escapeHtml(value || '') + '</' + tag + '>';
+}
+function ticketWalletCafeDraftRatingMarkup(rating, english) {
+  const value = Math.min(5, Math.max(0, Number(rating) || 0));
+  return '<span class="ticket-wallet-cafe-rating-stars ticket-wallet-cafe-draft-rating" role="group" aria-label="' + (english ? 'Rating' : '评分') + '">' + [1, 2, 3, 4, 5].map((score) => '<button type="button" data-ticket-wallet-cafe-draft-rate="' + score + '" aria-label="' + escapeHtml(english ? 'Rate ' + score + ' out of 5' : '评 ' + score + ' 星') + '" aria-pressed="' + (value >= score) + '">' + (value >= score ? '★' : '☆') + '</button>').join('') + '</span>';
+}
+function ticketWalletCafeCodeMarkup(record, english) {
+  const seed = [record.id, record.ticketNo, record.cafeDrink, record.cafeBrand].join('|') || 'ONEBOX';
+  const size = 29;
+  const cells = new Set();
+  const add = (x, y) => cells.add(x + ',' + y);
+  const finder = (left, top) => {
+    for (let y = -1; y <= 7; y += 1) for (let x = -1; x <= 7; x += 1) {
+      if (x < 0 || y < 0 || x > 6 || y > 6) continue;
+      if (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4)) add(left + x, top + y);
+    }
+  };
+  finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
+  let hash = 2166136261;
+  for (const char of seed) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  const reserved = (x, y) => (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    if (reserved(x, y)) continue;
+    hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
+    if (((hash >>> 28) & 1) ^ ((x * 3 + y * 5) % 7 < 3)) add(x, y);
+  }
+  const path = Array.from(cells).map((cell) => { const [x, y] = cell.split(','); return 'M' + x + ' ' + y + 'h1v1h-1z'; }).join('');
+  return '<div class="ticket-wallet-cup-label-code" role="img" aria-label="' + escapeHtml(english ? 'Decorative QR watermark, not a real order code' : '自动生成的收藏装饰码，不是真实取餐码') + '"><svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true" shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" rx="1.5" fill="#fff"/><path d="' + path + '" fill="#173b47"/></svg><span class="ticket-wallet-cup-label-code-watermark" aria-hidden="true">' + (english ? 'COLLECT' : '收藏') + '</span><small>' + (english ? 'COLLECTION ONLY · NOT VALID' : '仅供收藏 · 不可真实使用') + '</small></div>';
+}
+function ticketWalletLuckinStickerMarkup(record, english, draft = false, editable = true) {
+  const provider = ticketWalletCafeProvider(record);
+  const inline = (field, value, placeholder, label, tag = 'span', className = '', key = '') => {
+    if (draft) return ticketWalletCafeInlineMarkup(field, value, placeholder, label, tag, className, key);
+    const editAttrs = ticketWalletPhysicalEditAttrs(record, field, label, editable);
+    const attrs = editAttrs ? editAttrs.replace('class="ticket-wallet-physical-edit-target"', 'class="ticket-wallet-physical-edit-target ticket-wallet-cup-label-saved-edit ' + className + '"') : 'class="ticket-wallet-cup-label-saved-edit ' + className + '"';
+    return '<' + tag + ' ' + attrs + (placeholder ? ' data-placeholder="' + escapeHtml(placeholder) + '"' : '') + (key ? ' data-cafe-preview="' + key + '"' : '') + '>' + escapeHtml(value || '') + '</' + tag + '>';
+  };
+  const drink = String(record.cafeDrink || record.diningItem || '').trim();
+  const dateText = ticketWalletCafeDateText(record.departAt || '');
+  const shopPlaceholder = english ? 'Store name' : '门店名称';
+  const locationPlaceholder = english ? 'Location' : '门店地点';
+  const sequencePlaceholder = '1/1';
+  const labelName = provider.label[english ? 1 : 0];
+  const modeValue = String(record.drinkServiceMode || '').trim();
+  const modeLabel = english ? 'Order mode' : '方式';
+  const cafeClass = provider.id === 'luckin' ? ' ticket-wallet-cup-label-luckin-real' : provider.id === 'cotti' ? ' ticket-wallet-cup-label-cotti-real' : '';
+  const code = ticketWalletCafeCodeMarkup(record, english);
+  const baseClass = 'ticket-wallet-cup-label ticket-wallet-cup-label-' + escapeHtml(provider.template) + cafeClass;
+  const ariaLabel = escapeHtml((draft ? (english ? 'Editable ' : '可编辑') : '') + labelName + (english ? ' cup label' : '杯贴'));
+  if (provider.id === 'luckin') {
+    const scanCopy = english ? 'Scan to order faster' : '扫码点单更快';
+    const allergy = inline('cafeAllergenInfo', record.cafeAllergenInfo, english ? 'Tap to add' : '点击填写', ticketWalletInlineFieldLabel('cafeAllergenInfo'), 'span', '', 'allergen');
+    const ingredients = inline('cafeIngredientInfo', record.cafeIngredientInfo, english ? 'Tap to add' : '点击填写', ticketWalletInlineFieldLabel('cafeIngredientInfo'), 'span', '', 'ingredients');
+    const info = inline('cafeProductInfo', record.cafeProductInfo, english ? 'Tap to add' : '点击填写', ticketWalletInlineFieldLabel('cafeProductInfo'), 'span', '', 'productInfo');
+    const specs = '<div class="ticket-wallet-luckin-specs"><span class="ticket-wallet-luckin-temperature">' + inline('drinkTemperature', record.drinkTemperature, english ? 'ICE' : '冰', ticketWalletInlineFieldLabel('drinkTemperature'), 'b', '', 'temperature') + '</span><span class="ticket-wallet-luckin-size">' + inline('drinkSize', record.drinkSize, english ? 'Large' : '大杯', ticketWalletInlineFieldLabel('drinkSize'), 'b', '', 'size') + '</span></div>';
+    const custom = '<div class="ticket-wallet-luckin-custom"><span>' + inline('drinkSweetness', record.drinkSweetness, english ? 'Sweetness' : '甜度', ticketWalletInlineFieldLabel('drinkSweetness'), 'b', '', 'sweetness') + '</span><i>·</i><span>' + inline('drinkCategory', record.drinkCategory, english ? 'Drink style' : '饮品类别', ticketWalletInlineFieldLabel('drinkCategory'), 'b', '', 'category') + '</span><i>·</i><span>' + inline('drinkExtras', record.drinkExtras, english ? 'Add-ons / notes' : '加料 / 口味备注', ticketWalletInlineFieldLabel('drinkExtras'), 'b', '', 'extras') + '</span></div>';
+    const count = inline('cafeCupSequence', record.cafeCupSequence, sequencePlaceholder, english ? 'Cup count' : '杯数', 'b', '', 'cupSequence');
+    return '<article class="' + baseClass + '" aria-label="' + ariaLabel + '"><header class="ticket-wallet-luckin-header"><div class="ticket-wallet-cup-label-greeting"><span>Hi, </span>' + inline('cafeGreeting', record.cafeGreeting, 'd**', english ? 'Masked name' : '称呼（可遮蔽）', 'span', 'ticket-wallet-cup-label-greeting-name', 'greeting') + '</div><div class="ticket-wallet-luckin-brand"><span class="ticket-wallet-luckin-scan-copy">' + escapeHtml(scanCopy) + '</span><img src="' + escapeHtml(provider.logo) + '" alt="" aria-hidden="true"><strong>' + escapeHtml(labelName) + '</strong></div>' + code + '</header><div class="ticket-wallet-luckin-order"><div class="ticket-wallet-luckin-number"><strong>' + inline('ticketNo', record.ticketNo, english ? 'Pickup number' : '取餐号', english ? 'Pickup number' : '取餐号', 'span', '', 'number') + '</strong><span>' + (english ? 'Cup ' : '第') + count + (english ? '' : '杯') + '</span></div></div><section class="ticket-wallet-luckin-drink"><div class="ticket-wallet-luckin-category">' + (english ? 'DRINK' : '饮品') + '</div>' + inline('cafeDrink', drink, english ? 'Drink name' : '饮品名称', english ? 'Drink name' : '饮品名称', 'strong', '', 'drink') + specs + custom + '<div class="ticket-wallet-luckin-service"><small>' + escapeHtml(modeLabel) + '</small>' + inline('drinkServiceMode', modeValue, english ? 'Pick up' : '自提', english ? 'Order mode' : '到店方式', 'b', '', 'mode') + '</div></section><section class="ticket-wallet-luckin-product"><strong>' + (english ? 'PRODUCT IDENTITY' : '产品身份标识码') + '</strong><small>' + (english ? 'Includes the following per cup' : '每杯含有以下') + '</small><div class="ticket-wallet-luckin-product-grid"><span><b>' + (english ? 'Allergens' : '过敏原') + '</b>' + allergy + '</span><span><b>' + (english ? 'Ingredients' : '配料 / 成分') + '</b>' + ingredients + '</span><span><b>' + (english ? 'Product note' : '产品说明') + '</b>' + info + '</span></div></section><footer class="ticket-wallet-luckin-footer"><div><strong>' + inline('departAt', dateText, english ? 'YYYY-MM-DD HH:mm' : '年-月-日 时:分', english ? 'Order time' : '下单时间', 'span', '', 'date') + '</strong><small>' + inline('carrier', record.carrier, shopPlaceholder, shopPlaceholder, 'span', '', 'brand') + ' · ' + inline('cafeLocation', record.cafeLocation, locationPlaceholder, locationPlaceholder, 'span', '', 'location') + '</small></div><b>' + (english ? 'Best enjoyed soon' : '建议尽快享用，风味更佳') + '</b></footer></article>';
+  }
+  if (provider.id === 'cotti') {
+    const time = inline('departAt', dateText, english ? 'MM-DD HH:mm' : '月-日 时:分', english ? 'Order time' : '下单时间', 'span', '', 'date');
+    const mode = inline('drinkServiceMode', modeValue, english ? 'Pickup' : '自提', english ? 'Pickup mode' : '取餐方式', 'span', '', 'mode');
+    const sequence = inline('cafeCupSequence', record.cafeCupSequence, sequencePlaceholder, english ? 'Cup count' : '杯数', 'b', '', 'cupSequence');
+    const item = inline('cafeDrink', drink, english ? 'Drink name' : '美式', english ? 'Drink name' : '饮品名称', 'strong', '', 'drink');
+    const orderDetails = [
+      ['drinkSize', record.drinkSize, english ? 'Large · 16oz' : '大杯 16oz', 'size'],
+      ['drinkTemperature', record.drinkTemperature, english ? 'Hot' : '热', 'temperature'],
+      ['drinkCategory', record.drinkCategory, english ? 'Roast profile' : '烘焙风味', 'category'],
+      ['drinkSweetness', record.drinkSweetness, english ? 'No extra sugar' : '不额外加糖', 'sweetness'],
+      ['drinkExtras', record.drinkExtras, english ? 'Milk / extras' : '加奶 / 加料', 'extras'],
+    ];
+    const detailMarkup = orderDetails.map(([field, value, placeholder, key]) => inline(field, value, placeholder, ticketWalletInlineFieldLabel(field), 'span', '', key)).join('<i> / </i>');
+    return '<article class="' + baseClass + '" aria-label="' + ariaLabel + '"><header class="ticket-wallet-cotti-header"><div class="ticket-wallet-cotti-wordmark"><img src="' + escapeHtml(provider.logo) + '" alt="" aria-hidden="true"><span aria-hidden="true">@</span><strong>COTTI COFFEE</strong><sup>®</sup></div>' + code + '</header><div class="ticket-wallet-cotti-number"><strong>' + inline('ticketNo', record.ticketNo, english ? 'Pickup number' : 'A473', english ? 'Pickup number' : '取餐号', 'span', '', 'number') + '</strong><span>' + mode + ' <b>' + (english ? 'Cup ' : '') + sequence + '</b></span></div><section class="ticket-wallet-cotti-drink"><div class="ticket-wallet-cotti-name"><span>[</span>' + inline('drinkTemperature', record.drinkTemperature, english ? 'HOT' : '热', ticketWalletInlineFieldLabel('drinkTemperature'), 'b', '', 'temperature') + '<span>]</span>' + item + '<i>|</i>' + inline('drinkCategory', record.drinkCategory, english ? 'Roast profile' : '深烘焦香', ticketWalletInlineFieldLabel('drinkCategory'), 'b', '', 'category') + '</div><div class="ticket-wallet-cotti-details">' + detailMarkup + '</div></section><footer class="ticket-wallet-cotti-footer"><strong>' + (english ? 'Enjoy soon for the best flavor!' : '尽快享用，风味更佳哦！') + '</strong><span>' + time + '</span></footer></article>';
+  }
+  const option = (field, value, short, label) => '<span class="ticket-wallet-cup-label-option"><small>' + escapeHtml(short) + '</small>' + inline(field, value, short, label, 'b', '', field) + '</span>';
+  const categoryBadge = '<span class="ticket-wallet-cup-label-kind-badge">' + (english ? 'DRINK' : '饮品') + '</span>';
+  return '<article class="' + baseClass + '" aria-label="' + ariaLabel + '"><header class="ticket-wallet-cup-label-top"><div class="ticket-wallet-cup-label-greeting"><span>Hi, </span>' + inline('cafeGreeting', record.cafeGreeting, 'S**', english ? 'Masked name' : '称呼（可遮蔽）', 'span', 'ticket-wallet-cup-label-greeting-name', 'greeting') + '</div><span class="ticket-wallet-cup-label-brand"><img src="' + escapeHtml(provider.logo) + '" alt="" aria-hidden="true"><span>' + escapeHtml(labelName) + '</span></span>' + categoryBadge + '</header><div class="ticket-wallet-cup-label-order"><div class="ticket-wallet-cup-label-pickup"><small>' + (english ? 'PICK-UP NO.' : '取餐号') + '</small><strong>' + inline('ticketNo', record.ticketNo, english ? 'Pickup number' : '取餐号', english ? 'Pickup number' : '取餐号', 'span', 'ticket-wallet-cup-label-number', 'number') + '</strong><span class="ticket-wallet-cup-label-count"><span>' + (english ? 'Cup ' : '第') + inline('cafeCupSequence', record.cafeCupSequence, sequencePlaceholder, english ? 'Cup count' : '杯数', 'b', '', 'cupSequence') + (english ? '' : '杯') + '</span></div>' + code + '</div><section class="ticket-wallet-cup-label-drink"><small>' + (english ? 'DRINK' : '饮品') + '</small>' + inline('cafeDrink', drink, english ? 'Drink name' : '饮品名称', english ? 'Drink name' : '饮品名称', 'strong', '', 'drink') + '<div class="ticket-wallet-cup-label-options" aria-label="' + escapeHtml(english ? 'Edit drink details on the label' : '直接在标签上编辑饮品信息') + '">' + option('drinkCategory', record.drinkCategory, english ? 'Type' : '类别', english ? 'Drink type' : '饮品类别') + option('drinkTemperature', record.drinkTemperature, english ? 'Temp' : '温度', ticketWalletInlineFieldLabel('drinkTemperature')) + option('drinkSize', record.drinkSize, english ? 'Size' : '杯型', ticketWalletInlineFieldLabel('drinkSize')) + option('drinkSweetness', record.drinkSweetness, english ? 'Sweet' : '甜度', ticketWalletInlineFieldLabel('drinkSweetness')) + '</div><div class="ticket-wallet-cup-label-service"><small>' + (english ? 'Order' : '方式') + '</small>' + inline('drinkServiceMode', modeValue, english ? 'Dine in / Pickup / Delivery' : '堂食 / 自取 / 外送', english ? 'Order mode' : '到店方式', 'b', '', 'mode') + '</div></section><div class="ticket-wallet-cup-label-product"><small>' + (english ? 'PRODUCT INFORMATION' : '产品信息') + '</small>' + inline('cafeProductInfo', record.cafeProductInfo, english ? 'Product information (optional)' : '产品信息（选填）', english ? 'Product information' : '产品信息', 'span', '', 'productInfo') + '</div><footer class="ticket-wallet-cup-label-bottom"><span class="ticket-wallet-cup-label-time"><small>' + (english ? 'ORDER TIME' : '下单时间') + '</small>' + inline('departAt', dateText, english ? 'YYYY-MM-DD HH:mm' : '年-月-日 时:分', english ? 'Order time' : '下单时间', 'b', '', 'date') + '</span><span class="ticket-wallet-cup-label-store"><small>' + (english ? 'STORE' : '门店') + '</small><b>' + inline('carrier', record.carrier, shopPlaceholder, shopPlaceholder, 'span', '', 'brand') + '<em> · </em>' + inline('cafeLocation', record.cafeLocation, locationPlaceholder, locationPlaceholder, 'span', '', 'location') + '</b></span></footer></article>';
+}
+function ticketWalletCafeStickerMarkup(record, english, draft = false, editable = true) {
+  const provider = ticketWalletCafeProvider(record);
+  const renderers = { 'luckin-cup-label-v1': ticketWalletLuckinStickerMarkup };
+  return (renderers[provider.template] || ticketWalletLuckinStickerMarkup)(record, english, draft, editable);
+}
+function ticketWalletCafeBrandPickerMarkup(draft, english) {
+  const providers = Object.values(TICKET_WALLET_CAFE_PROVIDERS);
+  return '<div class="ticket-wallet-cafe-brand-picker" role="tablist" aria-label="' + escapeHtml(english ? 'Choose coffee label' : '选择品牌标签') + '">' + providers.map((provider) => '<button type="button" class="ticket-wallet-cafe-brand-option' + (draft.cafeBrand === provider.id ? ' active' : '') + '" role="tab" aria-selected="' + (draft.cafeBrand === provider.id) + '" data-ticket-wallet-cafe-brand="' + provider.id + '"><span class="ticket-wallet-cafe-brand-mark"><img src="' + escapeHtml(provider.logo) + '" alt="" aria-hidden="true"></span><span><strong>' + escapeHtml(provider.label[english ? 1 : 0]) + '</strong></span></button>').join('') + '</div>';
+}
+function ticketWalletDiningKindFilterMarkup(draft) {
+  const english = state.language === 'en';
+  return '<nav class="ticket-wallet-add-dining-filter" aria-label="' + escapeHtml(english ? 'Filter dining type' : '筛选餐饮类型') + '">' + Object.entries(TICKET_WALLET_DINING_KINDS).map(([key, item]) => '<button type="button" class="ticket-wallet-add-dining-filter-option' + (draft.diningKind === key ? ' active' : '') + '" data-ticket-wallet-add-dining-kind="' + key + '" aria-pressed="' + (draft.diningKind === key) + '"><span aria-hidden="true">' + item.icon + '</span>' + escapeHtml(item.label[english ? 1 : 0]) + '</button>').join('') + '</nav>';
+}
+function ticketWalletAddTemplateMarkup(draft) {
+  if (draft.type === 'dining') {
+    const english = state.language === 'en';
+    const kind = normalizeTicketWalletDiningKind(draft.diningKind, 'drink');
+    const kindMeta = TICKET_WALLET_DINING_KINDS[kind];
+    const itemName = english ? kindMeta.item[1] : kindMeta.item[0];
+    const dateText = ticketWalletCafeDateText(draft.departAt);
+    if (kind !== 'drink') {
+      const preview = '<article class="ticket-wallet-dining-note-preview" aria-label="' + escapeHtml(english ? 'Editable dining sticker' : '可编辑餐饮便签') + '"><span class="ticket-wallet-dining-type-badge">' + kindMeta.icon + ' ' + escapeHtml(kindMeta.label[english ? 1 : 0]) + '</span>' + ticketWalletCafeInlineMarkup('cafeDrink', draft.cafeDrink || draft.diningItem, itemName, itemName, 'strong', 'ticket-wallet-dining-note-item', 'drink') + '<div class="ticket-wallet-dining-note-row"><span>' + ticketWalletCafeInlineMarkup('carrier', draft.carrier, english ? 'Restaurant / shop' : '店铺 / 餐厅', english ? 'Restaurant / shop' : '店铺 / 餐厅', 'b', '', 'brand') + '</span><span>' + ticketWalletCafeInlineMarkup('departAt', dateText, english ? 'YYYY/MM/DD HH:mm' : '年/月/日 时:分', english ? 'Date and time' : '到店时间', 'i', '', 'date') + '</span></div><div class="ticket-wallet-dining-note-row ticket-wallet-dining-note-place">' + ticketWalletCafeInlineMarkup('cafeLocation', draft.cafeLocation, english ? 'Location' : '地点 / 街区', english ? 'Location' : '地点', 'span', '', 'location') + '</div><div class="ticket-wallet-dining-note-footer">' + ticketWalletCafeInlineMarkup('cafeMood', draft.cafeMood, english ? 'Sticker note' : '写一句手帐文案', english ? 'Sticker note' : '手帐贴纸', 'span', '', 'mood') + ticketWalletCafeDraftRatingMarkup(draft.cafeRating, english) + ticketWalletCafeInlineMarkup('price', draft.price, english ? 'Spend' : '花费', english ? 'Spend' : '花费', 'strong', '', 'price') + '</div></article>';
+      return '<section class="ticket-wallet-cafe-label-editor ticket-wallet-cafe-journal-editor">' + preview + '</section>';
+    }
+    const labelPreview = ticketWalletCafeStickerMarkup(draft, english, true);
+    return '<section class="ticket-wallet-cafe-label-editor">' + ticketWalletCafeBrandPickerMarkup(draft, english) + labelPreview + '</section>';
+  }
+  const isTrain = draft.type === 'train';
+  const isFlight = draft.type === 'flight';
+  const options = isTrain ? [
+    { id: 'crh-blue-v1', swatch: 'blue', title: '浅蓝票面', note: '默认票面 · 清爽样式' },
+    { id: 'pink-physical-v1', swatch: 'pink', title: '经典纸票面', note: '传统纸质样式' },
+  ] : isFlight ? Object.values(TICKET_WALLET_FLIGHT_TEMPLATES).map((item) => ({ ...item, swatch: item.id.replace(/-v1$/, '') })) : [{ id: 'standard-v1', swatch: draft.type, title: '标准票面', note: '适配当前分类' }];
+  const layoutClass = isFlight ? ' is-airlines' : options.length === 1 ? ' is-single' : ' is-multiple';
+  const legend = isFlight ? (state.language === 'en' ? 'Airline ticket style' : '航空公司票面') : (state.language === 'en' ? 'Ticket style' : '票面样式');
+  const optionCards = options.map((item) => '<button type="button" class="ticket-wallet-template-option ' + (draft.template === item.id ? 'active' : '') + '" aria-pressed="' + (draft.template === item.id ? 'true' : 'false') + '" data-ticket-wallet-template="' + item.id + '"><span class="ticket-wallet-template-swatch ticket-wallet-template-swatch-' + item.swatch + '" aria-hidden="true"></span><span><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.note) + '</small></span></button>').join('');
+  const picker = isFlight
+    ? '<fieldset class="ticket-wallet-template-picker"><legend>' + escapeHtml(legend) + '</legend><div class="ticket-wallet-template-options' + layoutClass + '" tabindex="0" aria-label="航空公司票面，可左右滑动">' + optionCards + '</div></fieldset>'
+    : options.length > 1
+      ? '<fieldset class="ticket-wallet-template-picker"><legend>' + escapeHtml(legend) + '</legend><div class="ticket-wallet-template-options' + layoutClass + '">' + optionCards + '</div></fieldset>'
+      : '';
+  const preview = isTrain
+    ? ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(draft), '', false, true)
+    : ticketWalletPhysicalTicketMarkup(draft, true, true);
+  return '<section class="ticket-wallet-direct-ticket-editor">' + picker + '<div class="ticket-wallet-direct-ticket-preview">' + preview + '</div></section>';
+}
+function updateTicketWalletCafeLabelPreview(activeNode = null) {
+  const draft = state.ticketWalletDraft;
+  if (!draft || draft.type !== 'dining') return;
+  const english = state.language === 'en';
+  const labels = { 'dine-in': english ? 'Dine in' : '堂食', pickup: english ? 'Pickup' : '自取', delivery: english ? 'Delivery' : '外送' };
+  const values = {
+    number: String(draft.ticketNo || '').trim(),
+    drink: String(draft.cafeDrink || draft.diningItem || '').trim(),
+    greeting: String(draft.cafeGreeting || '').trim(),
+    cupSequence: String(draft.cafeCupSequence || '').trim(),
+    productInfo: String(draft.cafeProductInfo || '').trim(),
+    allergen: String(draft.cafeAllergenInfo || '').trim(),
+    ingredients: String(draft.cafeIngredientInfo || '').trim(),
+    attributes: [draft.drinkTemperature, draft.drinkSize, draft.drinkSweetness].filter(Boolean).join(' · '),
+    mode: labels[draft.drinkServiceMode] || String(draft.drinkServiceMode || '').trim() || (english ? 'ORDER' : '订单'),
+    drinkCategory: String(draft.drinkCategory || ''),
+    drinkTemperature: String(draft.drinkTemperature || ''),
+    drinkSize: String(draft.drinkSize || ''),
+    drinkSweetness: String(draft.drinkSweetness || ''),
+    sweetness: String(draft.drinkSweetness || ''),
+    category: String(draft.drinkCategory || ''),
+    temperature: String(draft.drinkTemperature || ''),
+    size: String(draft.drinkSize || ''),
+    extras: String(draft.drinkExtras || ''),
+    date: ticketWalletCafeDateText(draft.departAt),
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    workspace.querySelectorAll('[data-cafe-preview="' + key + '"]').forEach((node) => {
+      if (node !== activeNode) node.textContent = value;
+    });
+  });
+  workspace.querySelectorAll('[data-ticket-wallet-cafe-draft-rate]').forEach((button) => {
+    const active = Number(draft.cafeRating) >= Number(button.dataset.ticketWalletCafeDraftRate);
+    button.textContent = active ? '★' : '☆';
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+function ticketWalletAddFieldsMarkup() { return ''; }
+function ticketWalletAddTypeSelectorMarkup(draft) {
+  const category = ticketWalletCategoryForType(draft.type);
+  const categories = Object.entries(TICKET_WALLET_CATEGORIES).filter(([key]) => key !== 'all');
+  const types = Object.entries(TICKET_TYPE_LABELS).filter(([type]) => ticketWalletCategoryForType(type) === category);
+  const categoryMarkup = categories.map(([key, item]) => '<button type="button" class="ticket-wallet-add-category ' + (key === category ? 'active' : '') + '" data-ticket-wallet-add-category="' + key + '" aria-pressed="' + (key === category ? 'true' : 'false') + '"><span class="ticket-wallet-add-category-icon" aria-hidden="true">' + item.icon + '</span><span>' + escapeHtml(item.label[state.language === 'en' ? 1 : 0]) + '</span></button>').join('');
+  const typeMarkup = category === 'dining'
+    ? Object.entries(TICKET_WALLET_DINING_KINDS).map(([key, item]) => '<button type="button" class="ticket-wallet-add-type-option ticket-wallet-add-dining-option ' + (normalizeTicketWalletDiningKind(draft.diningKind, 'drink') === key ? 'active' : '') + '" data-ticket-wallet-add-dining-kind="' + key + '" aria-pressed="' + (normalizeTicketWalletDiningKind(draft.diningKind, 'drink') === key) + '"><span class="ticket-wallet-add-type-icon" aria-hidden="true">' + item.icon + '</span><span>' + escapeHtml(item.label[state.language === 'en' ? 1 : 0]) + '</span></button>').join('')
+    : types.map(([type, labels]) => '<button type="button" class="ticket-wallet-add-type-option ' + (type === draft.type ? 'active' : '') + '" data-ticket-wallet-add-type="' + type + '" aria-pressed="' + (type === draft.type ? 'true' : 'false') + '"><span class="ticket-wallet-add-type-icon" aria-hidden="true">' + TICKET_TYPES[type].icon + '</span><span>' + escapeHtml(labels[state.language === 'en' ? 1 : 0]) + '</span></button>').join('');
+  return '<div class="ticket-wallet-add-classification"><fieldset class="ticket-wallet-add-category-picker"><legend>' + (state.language === 'en' ? 'Category' : '票据大类') + '</legend><div class="ticket-wallet-add-categories">' + categoryMarkup + '</div></fieldset><fieldset class="ticket-wallet-add-type-picker"><legend>' + (state.language === 'en' ? 'Ticket type' : '票据类型') + '</legend><div class="ticket-wallet-add-types">' + typeMarkup + '</div></fieldset></div>';
+}
+function syncTicketWalletAddTypeSelector(refreshTypes = false) {
+  const draft = state.ticketWalletDraft;
+  const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
+  if (!draft || !sheet) return false;
+  const category = ticketWalletCategoryForType(draft.type);
+  sheet.querySelectorAll('[data-ticket-wallet-add-category]').forEach((button) => {
+    const active = button.dataset.ticketWalletAddCategory === category;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  if (refreshTypes) {
+    const currentTypes = sheet.querySelector('.ticket-wallet-add-types');
+    if (currentTypes) {
+      const template = document.createElement('template');
+      template.innerHTML = ticketWalletAddTypeSelectorMarkup(draft);
+      const nextTypes = template.content.querySelector('.ticket-wallet-add-types');
+      if (nextTypes) {
+        currentTypes.replaceChildren(...nextTypes.childNodes);
+        currentTypes.scrollLeft = 0;
+      }
+    }
+  }
+  sheet.querySelectorAll('[data-ticket-wallet-add-type]').forEach((button) => {
+    const active = button.dataset.ticketWalletAddType === draft.type;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  sheet.querySelectorAll('[data-ticket-wallet-add-dining-kind]').forEach((button) => {
+    const active = button.dataset.ticketWalletAddDiningKind === normalizeTicketWalletDiningKind(draft.diningKind, 'drink');
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  return true;
+}
+function renderTicketWalletEditor() {
+  const draft = state.ticketWalletDraft || normalizeTicketRecord({ type: ticketWalletDefaultTypeForFilter(state.ticketWalletTypeFilter), template: ticketWalletDefaultTemplate(ticketWalletDefaultTypeForFilter(state.ticketWalletTypeFilter)) });
+  const image = draft.sourceImageId ? ticketWalletImageCache.get(draft.sourceImageId) : null;
+  const stage = state.ticketWalletEditorStage === 'details' ? 'details' : 'choose';
+  const recognition = state.ticketWalletRecognition || { status: 'idle', progress: 0, message: '' };
+  const recognitionMarkup = recognition.status !== 'idle' ? '<div class="ticket-wallet-recognition ' + escapeHtml(recognition.status) + '" role="status"><div><strong>' + escapeHtml(recognition.message) + '</strong><span>' + Math.round(Number(recognition.progress || 0)) + '%</span></div><div class="ticket-wallet-recognition-track"><i style="width:' + Math.min(100, Math.max(0, Number(recognition.progress || 0))) + '%"></i></div></div>' : '';
+  const typeMeta = TICKET_TYPES[draft.type] || TICKET_TYPES.other;
+  const isCafe = draft.type === 'dining';
+  const originalTitle = isCafe ? (state.language === 'en' ? 'Photo / receipt' : '照片 / 小票') : '原始票据';
+  const originalEmpty = isCafe ? (state.language === 'en' ? 'No photo or receipt yet' : '尚未添加照片或小票') : '尚未导入';
+  const originalMarkup = image?.src
+    ? '<button type="button" class="ticket-wallet-add-original is-ready" data-ticket-wallet-original-draft="' + escapeHtml(draft.sourceImageId) + '"><img src="' + escapeHtml(image.src) + '" alt=""><span><strong>' + originalTitle + '</strong><small>' + escapeHtml(draft.sourceImageName || (state.language === 'en' ? 'Open original' : '点击查看原图')) + '</small></span><b aria-hidden="true">›</b></button>'
+    : '<div class="ticket-wallet-add-original"><span class="ticket-wallet-original-icon">' + typeMeta.icon + '</span><span><strong>' + originalTitle + '</strong><small>' + originalEmpty + '</small></span></div>';
+  const imageIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.4"/><path d="m6 16 4-4 3 3 2-2 3 3"/></svg>';
+  const closeLabel = state.language === 'en' ? 'Close ticket editor' : '关闭添加票据';
+  const closeIcon = LUCIDE_X_MARKUP;
+  const importLabel = state.language === 'en' ? 'Import photo / ticket' : '导入原件或小票';
+  const createLabel = state.language === 'en' ? 'Create manually' : '手动创建';
+  const cafeKind = normalizeTicketWalletDiningKind(draft.diningKind, 'drink');
+  const cafeKindLabel = TICKET_WALLET_DINING_KINDS[cafeKind].note[state.language === 'en' ? 1 : 0];
+  const stageTitle = stage === 'choose'
+    ? (state.language === 'en' ? 'Choose ticket type' : '选择票据类型')
+    : isCafe ? (state.language === 'en' ? (cafeKind === 'drink' ? 'Edit coffee cup label' : 'Edit ' + cafeKindLabel) : (cafeKind === 'drink' ? '填写饮品杯贴' : '填写' + cafeKindLabel)) : (state.language === 'en' ? 'Edit ticket on its face' : '在票面上编辑');
+  const selectionActions = '<div class="ticket-wallet-create-options" role="group" aria-label="' + (state.language === 'en' ? 'Choose how to start' : '选择添加方式') + '"><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-import-image><span class="ticket-wallet-create-option-icon" aria-hidden="true">' + imageIcon + '</span><strong>' + importLabel + '</strong></button><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-create-empty="blank"><span class="ticket-wallet-create-option-icon ticket-wallet-create-option-plus" aria-hidden="true">＋</span><strong>' + createLabel + '</strong></button></div>';
+  const currentTypeLabel = isCafe ? TICKET_WALLET_DINING_KINDS[normalizeTicketWalletDiningKind(draft.diningKind, 'drink')].label[state.language === 'en' ? 1 : 0] : (TICKET_TYPE_LABELS[draft.type] || TICKET_TYPE_LABELS.other)[state.language === 'en' ? 1 : 0];
+  const currentTypeSummary = isCafe ? ticketWalletDiningKindFilterMarkup(draft) : '';
+  const editActions = '<div class="ticket-wallet-editor-actions ticket-wallet-add-stage-actions"><button type="button" class="primary" data-ticket-wallet-save>' + (state.language === 'en' ? 'Save to wallet' : '保存到卡包') + '</button></div>';
+  const backLabel = state.language === 'en' ? 'Back to ticket type' : '返回选择票据类型';
+  const backIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  const backMarkup = stage === 'details' ? '<button type="button" class="ticket-wallet-add-back" data-ticket-wallet-stage-back aria-label="' + escapeHtml(backLabel) + '" title="' + escapeHtml(backLabel) + '">' + backIcon + '</button>' : '';
+  const detailMarkup = stage === 'details'
+    ? recognitionMarkup + currentTypeSummary + ticketWalletAddTemplateMarkup(draft) + ticketWalletAddFieldsMarkup(draft) + '<div class="ticket-wallet-add-original-field"><div class="ticket-wallet-add-original-heading"><span class="ticket-wallet-add-field-label">' + originalTitle + '</span><button type="button" class="ghost" data-ticket-wallet-import-image>' + (state.language === 'en' ? 'Add / replace' : '添加 / 更换') + '</button></div>' + originalMarkup + '</div>' + editActions
+    : ticketWalletAddTypeSelectorMarkup(draft) + selectionActions;
+  return '<section class="ticket-wallet-editor ticket-wallet-add-page" data-ticket-wallet-add-sheet role="dialog" aria-modal="true" aria-labelledby="ticketWalletAddSheetTitle" tabindex="-1"><div class="ticket-wallet-editor-head">' + backMarkup + '<h2 id="ticketWalletAddSheetTitle">' + stageTitle + '</h2><button type="button" class="ticket-wallet-detail-close ticket-wallet-add-close" data-ticket-wallet-cancel aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button></div>' + detailMarkup + '</section>';
+}
+function ticketWalletAddSheetMarkup() {
+  return state.ticketWalletEditorOpen ? '<div class="ticket-wallet-add-overlay" data-ticket-wallet-add-overlay>' + renderTicketWalletEditor() + '</div>' : '';
+}
+function ticketWalletTrainDateParts(value) {
+  const date = new Date(value); if (Number.isNaN(date.getTime())) return { date: '日期待补充', time: '' };
+  return { date: date.getFullYear() + '年' + pad(date.getMonth() + 1) + '月' + pad(date.getDate()) + '日', time: pad(date.getHours()) + ':' + pad(date.getMinutes()) };
+}
+function ticketWalletTrainStationName(value) {
+  return String(value || '').replace(/\s*(?:车站|站)\s*$/, '').trim();
+}
+function ticketWalletTrainStationLatin(value) {
+  const station = ticketWalletTrainStationName(value);
+  const known = {
+    上海虹桥: 'Shanghaihongqiao', 杭州东: 'Hangzhoudong', 南京南: 'Nanjingnan', 北京南: 'Beijingnan', 广州南: 'Guangzhounan', 深圳北: 'Shenzhenbei',
+    苏州: 'Suzhou', 上海: 'Shanghai', 杭州: 'Hangzhou', 南京: 'Nanjing', 北京: 'Beijing', 广州: 'Guangzhou', 深圳: 'Shenzhen',
+    西安: 'Xian', 成都: 'Chengdu', 武汉: 'Wuhan', 青岛: 'Qingdao', 厦门: 'Xiamen', 天津: 'Tianjin', 重庆: 'Chongqing', 郑州: 'Zhengzhou',
+    济南: 'Jinan', 合肥: 'Hefei', 福州: 'Fuzhou', 昆明: 'Kunming', 长沙: 'Changsha', 南昌: 'Nanchang', 沈阳: 'Shenyang', 大连: 'Dalian',
+    哈尔滨: 'Harbin', 石家庄: 'Shijiazhuang', 太原: 'Taiyuan', 兰州: 'Lanzhou', 乌鲁木齐: 'Wulumuqi', 贵阳: 'Guiyang', 桂林: 'Guilin',
+    宁波: 'Ningbo', 绍兴: 'Shaoxing', 绍兴北: 'Shaoxingbei', 绍兴东: 'Shaoxingdong', 无锡: 'Wuxi', 常州: 'Changzhou', 嘉兴: 'Jiaxing', 温州: 'Wenzhou', 金华: 'Jinhua', 徐州: 'Xuzhou', 洛阳: 'Luoyang',
+    珠海: 'Zhuhai', 惠州: 'Huizhou', 海口: 'Haikou', 三亚: 'Sanya', 拉萨: 'Lasa', 呼和浩特: 'Hohhot', 银川: 'Yinchuan', 西宁: 'Xining',
+  };
+  if (/^[A-Za-z][A-Za-z\s-]*$/.test(station)) return station.replace(/\s+/g, '');
+  return known[station] || '';
+}
+function ticketWalletTrainTicketSerial(record) {
+  return String(record.ticketSerial || '').trim() || String(record.sourceImageName || '').match(/\b[A-Z]\d{6}\b/i)?.[0]?.toUpperCase() || '票号待补充';
+}
+function ticketWalletTrainSeatDisplay(value) {
+  const seat = String(value || '').trim();
+  const match = seat.match(/(\d{1,3})\s*车\s*(\d{1,3}\s*[A-Z])\s*(?:号)?/i);
+  if (match) return match[1] + '车' + match[2].replace(/\s+/g, '').toUpperCase() + '号';
+  return seat || '座位待补充';
+}
+function ticketWalletTrainPriceDisplay(value) {
+  const price = String(value || '').trim().replace(/^¥/, '￥');
+  if (!price) return '￥待补充';
+  return price.startsWith('￥') ? (price.endsWith('元') ? price.replace(/￥\s+/, '￥') : price.replace(/￥\s+/, '￥') + '元') : '￥' + price.replace(/元$/, '') + '元';
+}
+function ticketWalletTrainPassengerDisplay(record) {
+  const parts = ticketWalletPassengerParts(record.passenger, record.passengerName, record.passengerId);
+  return [ticketWalletMaskedPassengerId(parts.passengerId), parts.passengerName].filter(Boolean).join(' ') || '乘客信息待补充';
+}
+function ticketWalletTrainTemplateData(record) {
+  const date = ticketWalletTrainDateParts(record.departAt);
+  const serial = ticketWalletTrainTicketSerial(record);
+  const ticketCode = record.ticketCode || '票据编码待补充';
+  const from = ticketWalletTrainStationName(record.from) || '出发';
+  const to = ticketWalletTrainStationName(record.to) || '到达';
+  return {
+    id: record.id,
+    serial,
+    trainNo: record.ticketNo || '车次待补充',
+    from,
+    fromLatin: record.fromLatin || ticketWalletTrainStationLatin(record.from) || (state.language === 'en' ? 'Add pinyin' : '拼音待补充'),
+    to,
+    toLatin: record.toLatin || ticketWalletTrainStationLatin(record.to) || (state.language === 'en' ? 'Add pinyin' : '拼音待补充'),
+    depart: date.time ? date.date + ' ' + date.time + ' 开' : date.date,
+    price: ticketWalletTrainPriceDisplay(record.price),
+    seat: ticketWalletTrainSeatDisplay(record.seat),
+    seatClass: record.seatClass || '席别待补充',
+    passenger: ticketWalletTrainPassengerDisplay(record),
+    passengerId: ticketWalletPassengerParts(record.passenger, record.passengerName, record.passengerId).passengerId,
+    passengerName: ticketWalletPassengerParts(record.passenger, record.passengerName, record.passengerId).passengerName,
+    ticketCode,
+    template: record.template === 'crh-blue-v1' ? 'crh-blue-v1' : 'pink-physical-v1',
+  };
+}
+function ticketWalletTrainQrMarkup(seed) {
+  const size = 25; const cells = new Set();
+  const add = (x, y) => cells.add(x + ',' + y);
+  const finder = (left, top) => {
+    for (let y = 0; y < 7; y += 1) for (let x = 0; x < 7; x += 1) {
+      if (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4)) add(left + x, top + y);
+    }
+  };
+  finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
+  let stateValue = 2166136261;
+  for (const char of String(seed || 'ONEBOX')) stateValue = Math.imul(stateValue ^ char.charCodeAt(0), 16777619) >>> 0;
+  const inFinderArea = (x, y) => (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    if (inFinderArea(x, y)) continue;
+    if (x === 6 || y === 6) { if ((x + y) % 2 === 0) add(x, y); continue; }
+    stateValue = (Math.imul(stateValue, 1664525) + 1013904223) >>> 0;
+    if (((stateValue >>> 29) & 1) ^ ((x * 3 + y * 5) % 7 < 3)) add(x, y);
+  }
+  const path = Array.from(cells).map((cell) => { const [x, y] = cell.split(','); return 'M' + x + ' ' + y + 'h1v1h-1z'; }).join('');
+  return '<g class="ticket-wallet-train-template-qr" transform="translate(795 422) scale(8.4)" shape-rendering="crispEdges"><rect width="25" height="25"/><path d="' + path + '"/></g>';
+}
+function ticketWalletTrainEditAttrs(data, field, label, editable = true, draft = false) {
+  if (draft) return 'contenteditable="true" role="textbox" spellcheck="false" data-ticket-wallet-draft-field="' + escapeHtml(field) + '" aria-label="' + escapeHtml((state.language === 'en' ? 'Edit ' : '编辑') + label) + '"';
+  if (!editable) return '';
+  return 'class="ticket-edit-target" role="button" tabindex="0" data-ticket-wallet-id="' + escapeHtml(data.id) + '" data-ticket-wallet-edit-field="' + escapeHtml(field) + '" aria-label="' + escapeHtml((state.language === 'en' ? 'Edit ' : '编辑') + label) + '"';
+}
+function ticketWalletTrainPassengerMarkup(data, editable = true, draft = false) {
+  const maskedId = ticketWalletMaskedPassengerId(data.passengerId || '');
+  const visibleId = maskedId || (state.language === 'en' ? 'Document number' : '证件号待补充');
+  const visibleName = data.passengerName || (state.language === 'en' ? 'Passenger name' : '姓名待补充');
+  const draftClass = draft ? ' class="ticket-wallet-draft-inline"' : '';
+  return '<text class="ticket-passenger" x="20" y="474"><tspan' + draftClass + ' ' + ticketWalletTrainEditAttrs(data, 'passengerId', t('ticketWalletPassengerId'), editable, draft) + '>' + escapeHtml(visibleId) + '</tspan><tspan> </tspan><tspan' + draftClass + ' ' + ticketWalletTrainEditAttrs(data, 'passengerName', t('ticketWalletPassengerName'), editable, draft) + '>' + escapeHtml(visibleName) + '</tspan></text>';
+}
+function ticketWalletTrainBlueTemplateMarkup(data, sourceHint = '', editable = true, draft = false) {
+  const gradientId = 'train-ticket-blue-' + String(data.id || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(-24);
+  const fromClass = data.from.length > 3 ? ' station-main is-long' : ' station-main';
+  const toClass = data.to.length > 3 ? ' station-main is-long' : ' station-main';
+  const editGroup = (field, label, content) => {
+    if (draft) {
+      const attrs = ticketWalletTrainEditAttrs(data, field, label, editable, true);
+      const target = content.includes('class="station-main-name"')
+        ? content.replace('class="station-main-name"', 'class="station-main-name ticket-wallet-draft-inline" ' + attrs)
+        : content.replace('<text', '<text class="ticket-wallet-draft-inline" ' + attrs);
+      return '<g class="ticket-edit-target">' + target + '</g>';
+    }
+    return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable, false) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
+  };
+  const serial = editGroup('ticketSerial', t('ticketWalletSerial'), '<text class="ticket-serial" x="18" y="58">' + escapeHtml(data.serial) + '</text>');
+  const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('fromLatin', state.language === 'en' ? 'Origin pinyin' : '出发地拼音', '<text class="station-latin" x="205" y="184" text-anchor="middle">' + escapeHtml(data.fromLatin) + '</text>');
+  const trainNo = editGroup('ticketNo', t('ticketWalletTrainNo'), '<text class="train-number" x="548" y="137" text-anchor="middle">' + escapeHtml(data.trainNo) + '</text><path class="train-number-arrow" d="M432 151H661M648 143L667 151L648 159"/>');
+  const toStation = editGroup('to', t('ticketWalletTo'), '<text class="' + toClass + '" x="866" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.to) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('toLatin', state.language === 'en' ? 'Destination pinyin' : '目的地拼音', '<text class="station-latin" x="866" y="184" text-anchor="middle">' + escapeHtml(data.toLatin) + '</text>');
+  const depart = editGroup('departAt', t('ticketWalletDepart'), '<text class="ticket-date" x="20" y="256">' + escapeHtml(data.depart) + '</text>');
+  const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="324">' + escapeHtml(data.price) + '</text>');
+  const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="256">' + escapeHtml(data.seat) + '</text>');
+  const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="324">' + escapeHtml(data.seatClass) + '</text>');
+  const passenger = ticketWalletTrainPassengerMarkup(data, editable, draft);
+  const ticketCode = editGroup('ticketCode', t('ticketWalletCode'), '<text class="ticket-code" x="19" y="684">' + escapeHtml(data.ticketCode) + '</text>');
+  return [
+    '<div class="ticket-wallet-train-ticket" data-train-ticket-template="crh-blue-v1"', sourceHint ? ' aria-label="' + escapeHtml(sourceHint) + '"' : '', '>',
+    '<svg class="ticket-wallet-train-template ticket-wallet-train-template-blue" viewBox="0 0 1096 695" role="img" aria-label="', escapeHtml(data.from + '到' + data.to + '火车票'), '" preserveAspectRatio="xMidYMid meet">',
+    '<title>', escapeHtml(data.from + '到' + data.to + ' ' + data.trainNo), '</title>',
+    '<defs><linearGradient id="', gradientId, '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8eaf2"/><stop offset=".62" stop-color="#7dd4e1"/><stop offset="1" stop-color="#38b9d2"/></linearGradient></defs>',
+    '<rect class="ticket-paper ticket-paper-blue" width="1096" height="695" rx="18" fill="url(#', gradientId, ')"/>',
+    '<path class="ticket-blue-haze" d="M0 420c150-35 254 23 389-18s225-18 336 5 239-4 371 22v266H0Z"/>',
+    '<g class="ticket-blue-train-art" aria-hidden="true"><path d="M42 523c124-4 210 18 324-7 92-20 134-53 224-48 113 6 167 48 263 53 73 4 129-7 201-27v64H42Z"/><path d="M173 541h720c-44 23-91 28-145 27H327c-61 0-111-9-154-27Zm168-26h75l33-45h106l27 45h94l28-39 93 4 28 35H341Z"/><path d="M477 470h104l13 45H463Zm-234 99h45m38 0h45m348 0h45m38 0h45"/></g>',
+    serial,
+    '<g class="ticket-route">', fromStation, trainNo, toStation, '</g>',
+    depart, seat, price,
+    '<circle class="ticket-seal-circle" cx="462" cy="302" r="25"/><text class="ticket-seal-text" x="462" y="315" text-anchor="middle">纪</text>', seatClass, '<text class="ticket-memorial" x="20" y="379">仅供纪念使用</text>',
+    passenger,
+    '<rect class="ticket-notice-border" x="49" y="494" width="684" height="126"/><text class="ticket-notice" x="391" y="548" text-anchor="middle">买票请到12306 发货请到95306</text><text class="ticket-notice" x="391" y="606" text-anchor="middle">中国铁路祝您旅途愉快</text>',
+    ticketWalletTrainQrMarkup(data.ticketCode), ticketCode, '</svg></div>',
+  ].join('');
+}
+function ticketWalletTrainTemplateMarkup(data, sourceHint = '', editable = true, draft = false) {
+  if (data.template === 'crh-blue-v1') return ticketWalletTrainBlueTemplateMarkup(data, sourceHint, editable, draft);
+  const patternId = 'train-ticket-paper-' + String(data.id || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(-24);
+  const fromClass = data.from.length > 3 ? ' station-main is-long' : ' station-main';
+  const toClass = data.to.length > 3 ? ' station-main is-long' : ' station-main';
+  const editGroup = (field, label, content) => {
+    if (draft) {
+      const attrs = ticketWalletTrainEditAttrs(data, field, label, editable, true);
+      const target = content.includes('class="station-main-name"')
+        ? content.replace('class="station-main-name"', 'class="station-main-name ticket-wallet-draft-inline" ' + attrs)
+        : content.replace('<text', '<text class="ticket-wallet-draft-inline" ' + attrs);
+      return '<g class="ticket-edit-target">' + target + '</g>';
+    }
+    return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable, false) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
+  };
+  const serial = editGroup('ticketSerial', t('ticketWalletSerial'), '<text class="ticket-serial" x="18" y="58">' + escapeHtml(data.serial) + '</text>');
+  const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('fromLatin', state.language === 'en' ? 'Origin pinyin' : '出发地拼音', '<text class="station-latin" x="205" y="184" text-anchor="middle">' + escapeHtml(data.fromLatin) + '</text>');
+  const trainNo = editGroup('ticketNo', t('ticketWalletTrainNo'), '<text class="train-number" x="548" y="137" text-anchor="middle">' + escapeHtml(data.trainNo) + '</text><path class="train-number-arrow" d="M432 151H661M648 143L667 151L648 159"/>');
+  const toStation = editGroup('to', t('ticketWalletTo'), '<text class="' + toClass + '" x="866" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.to) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('toLatin', state.language === 'en' ? 'Destination pinyin' : '目的地拼音', '<text class="station-latin" x="866" y="184" text-anchor="middle">' + escapeHtml(data.toLatin) + '</text>');
+  const depart = editGroup('departAt', t('ticketWalletDepart'), '<text class="ticket-date" x="20" y="256">' + escapeHtml(data.depart) + '</text>');
+  const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="324">' + escapeHtml(data.price) + '</text>');
+  const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="256">' + escapeHtml(data.seat) + '</text>');
+  const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="324">' + escapeHtml(data.seatClass) + '</text>');
+  const passenger = ticketWalletTrainPassengerMarkup(data, editable, draft);
+  const ticketCode = editGroup('ticketCode', t('ticketWalletCode'), '<text class="ticket-code" x="19" y="684">' + escapeHtml(data.ticketCode) + '</text>');
+  return [
+    '<div class="ticket-wallet-train-ticket" data-train-ticket-template="pink-physical-v1"', sourceHint ? ' aria-label="' + escapeHtml(sourceHint) + '"' : '', '>',
+    '<svg class="ticket-wallet-train-template" viewBox="0 0 1096 695" role="img" aria-label="', escapeHtml(data.from + '到' + data.to + '火车票'), '" preserveAspectRatio="xMidYMid meet">',
+    '<title>', escapeHtml(data.from + '到' + data.to + ' ' + data.trainNo), '</title>',
+    '<defs><pattern id="', patternId, '" width="210" height="154" patternUnits="userSpaceOnUse"><path d="M18 34h42v34H18zM31 42v18M80 25c18 7 29 22 25 42-5 21-26 31-45 22M145 23c24 6 41 27 36 50-4 18-20 31-38 34M130 91c24-17 51-12 66 11"/><path d="M22 119c29-20 56-16 77 7m18-2c22-19 50-15 72 5"/></pattern></defs>',
+    '<rect class="ticket-paper" width="1096" height="695"/><rect class="ticket-paper-pattern" width="1096" height="695" fill="url(#', patternId, ')"/>',
+    serial,
+    '<g class="ticket-route">', fromStation,
+    trainNo,
+    toStation, '</g>',
+    depart,
+    seat,
+    price,
+    '<circle class="ticket-seal-circle" cx="462" cy="302" r="25"/><text class="ticket-seal-text" x="462" y="315" text-anchor="middle">纪</text>', seatClass, '<text class="ticket-memorial" x="20" y="379">仅供纪念使用</text>',
+    passenger,
+    '<rect class="ticket-notice-border" x="49" y="494" width="684" height="126"/><text class="ticket-notice" x="391" y="548" text-anchor="middle">买票请到12306 发货请到95306</text><text class="ticket-notice" x="391" y="606" text-anchor="middle">中国铁路祝您旅途愉快</text>',
+    ticketWalletTrainQrMarkup(data.ticketCode), ticketCode, '</svg></div>',
+  ].join('');
+}
+function ticketWalletCategoryMarkup(records) {
+  const categories = Object.entries(TICKET_WALLET_CATEGORIES).map(([key, item]) => ({ key, label: item.label[state?.language === 'en' ? 1 : 0], icon: item.icon }));
+  return '<nav class="ticket-wallet-category-bar" data-tab-rail="ticket-filters" role="tablist" aria-label="票据分类">' + categories.map((item) => { const count = item.key === 'all' ? records.length : records.filter((record) => ticketWalletCategoryForType(record.type) === item.key).length; const active = state.ticketWalletTypeFilter === item.key; return '<button class="ticket-wallet-category ' + (active ? 'active' : '') + '" data-ticket-wallet-filter="' + item.key + '" role="tab" aria-selected="' + active + '" aria-pressed="' + active + '"><span class="ticket-wallet-category-icon">' + item.icon + '</span><span>' + escapeHtml(item.label) + '</span><b>' + count + '</b></button>'; }).join('') + '</nav>';
+}
+function ticketWalletFilterRowMarkup() {
+  return state.ticketWalletView !== 'tickets' ? '' : '<div class="ticket-wallet-filter-row"><div class="ticket-wallet-filter-scroll" data-tab-rail="ticket-filters">' + ticketWalletCategoryMarkup(state.ticketWallet) + '</div></div>';
+}
+function ticketWalletPageBodyMarkup() {
+  const orderedTickets = ticketWalletDisplayRecords(state.ticketWallet);
+  const visibleTickets = ticketWalletFilteredRecords(orderedTickets);
+  const body = state.ticketWalletMemoryDraft
+    ? renderTicketWalletMemoryEditor()
+    : state.ticketWalletView === 'journeys'
+      ? renderTicketWalletJourneys()
+      : state.ticketWallet.length
+        ? '<section class="ticket-wallet-stack-section">' + (visibleTickets.length ? ticketWalletStackMarkup(visibleTickets) : '<div class="ticket-wallet-filter-empty"><span>✦</span><strong>此分类还没有票据</strong><small>可以导入票据或手动添加</small></div>') + '</section>'
+        : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p></div>';
+  const mapReturn = state.ticketWalletView === 'journeys' && ticketWalletMapReturnContext
+    ? '<button type="button" class="ticket-wallet-map-return" data-ticket-wallet-map-return><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>' + (state.language === 'en' ? 'Back to ticket' : '返回当前票据') + '</button>'
+    : '';
+  return mapReturn + body;
+}
+function applyTicketWalletFilter(type, renderPage = true) {
+  if (!Object.prototype.hasOwnProperty.call(TICKET_WALLET_CATEGORIES, type)) return;
+  ticketWalletMapFocusId = '';
+  ticketWalletMapTypeFilter = '';
+  const previousFilterScrollLeft = document.querySelector('.ticket-wallet-filter-scroll')?.scrollLeft || 0;
+  state.ticketWalletTypeFilter = type;
+  saveTicketWalletTypeFilter();
+  state.ticketWalletSelectedId = '';
+  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  if (renderPage || !panel) render();
+  else {
+    panel.innerHTML = ticketWalletPageBodyMarkup();
+    workspace.querySelectorAll('[data-ticket-wallet-filter]').forEach((button) => {
+      const active = button.dataset.ticketWalletFilter === type;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+  const nextScroll = workspace.querySelector('.ticket-wallet-filter-scroll');
+  if (nextScroll) nextScroll.scrollLeft = previousFilterScrollLeft;
+  scheduleTicketWalletFilterFocus(true);
+}
+function selectTicketWalletFilter(type) {
+  return applyTicketWalletFilter(type, true);
+}
+function transitionTicketWalletFilter(type) {
+  if (!Object.prototype.hasOwnProperty.call(TICKET_WALLET_CATEGORIES, type)) return;
+  const items = Object.keys(TICKET_WALLET_CATEGORIES);
+  const fromIndex = items.indexOf(state.ticketWalletTypeFilter);
+  const toIndex = items.indexOf(type);
+  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+  if (state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft) {
+    return selectTicketWalletFilter(type);
+  }
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyTicketWalletFilter(type, false);
+  const direction = toIndex > fromIndex ? 1 : -1;
+  const navContainer = workspace.querySelector('.ticket-wallet-filter-scroll');
+  const targetTab = navContainer?.querySelector('[data-ticket-wallet-filter="' + type + '"]');
+  animateTicketWalletPanelChange(direction, () => applyTicketWalletFilter(type, false), { navContainer, targetTab });
+}
+function cancelTicketWalletPanelChange() {
+  ticketWalletPanelTransitionGeneration += 1;
+  ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
+  ticketWalletPanelTransitionAnimations = [];
+  workspace.querySelector('.ticket-wallet-filter-row')?.style.removeProperty('overflow');
+  clearPageSwipeNav();
+}
+function animateTicketWalletFilterRow(row, entering) {
+  if (!row?.animate) return null;
+  const computed = getComputedStyle(row);
+  const height = row.getBoundingClientRect().height;
+  const marginBottom = computed.marginBottom;
+  const paddingTop = computed.paddingTop;
+  const paddingBottom = computed.paddingBottom;
+  row.style.overflow = 'hidden';
+  return row.animate(entering
+    ? [
+        { height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+        { height: height + 'px', marginBottom, paddingTop, paddingBottom, opacity: 1 }
+      ]
+    : [
+        { height: height + 'px', marginBottom, paddingTop, paddingBottom, opacity: 1 },
+        { height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }
+      ],
+  { duration: entering ? 160 : 120, easing: entering ? 'cubic-bezier(.22, .8, .22, 1)' : 'cubic-bezier(.4, 0, 1, 1)', fill: 'both' });
+}
+function animateTicketWalletPanelChange(direction, applyChange, options = {}) {
+  cancelTicketWalletPanelChange();
+  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  if (!panel || typeof panel.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyChange();
+  const token = ticketWalletPanelTransitionGeneration;
+  let nav = null;
+  if (options.navContainer && options.targetTab) {
+    nav = beginPageSwipeNav(options.navContainer, direction, options.targetTab);
+    if (nav) {
+      void nav.indicator.offsetWidth;
+      setPageSwipeNavProgress(1, true);
+    }
+  }
+  const exitX = direction > 0 ? -18 : 18;
+  const enterX = -exitX;
+  const outgoing = panel.animate(
+    [{ transform: 'translate3d(0, 0, 0)', opacity: 1 }, { transform: 'translate3d(' + exitX + 'px, 0, 0)', opacity: .84 }],
+    { duration: 120, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'both' }
+  );
+  const rowCollapse = options.collapseRow ? animateTicketWalletFilterRow(options.collapseRow, false) : null;
+  ticketWalletPanelTransitionAnimations = [outgoing, rowCollapse].filter(Boolean);
+  Promise.all(ticketWalletPanelTransitionAnimations.map((animation) => animation.finished.catch(() => null))).then(() => {
+    if (token !== ticketWalletPanelTransitionGeneration) return;
+    const rowToExpand = applyChange();
+    ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
+    const incoming = panel.animate(
+      [{ transform: 'translate3d(' + enterX + 'px, 0, 0)', opacity: .84 }, { transform: 'translate3d(0, 0, 0)', opacity: 1 }],
+      { duration: 160, easing: 'cubic-bezier(.22, .8, .22, 1)', fill: 'both' }
+    );
+    const rowExpand = rowToExpand ? animateTicketWalletFilterRow(rowToExpand, true) : null;
+    ticketWalletPanelTransitionAnimations = [incoming, rowExpand].filter(Boolean);
+    Promise.all(ticketWalletPanelTransitionAnimations.map((animation) => animation.finished.catch(() => null))).then(() => {
+      if (token !== ticketWalletPanelTransitionGeneration) return;
+      ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
+      ticketWalletPanelTransitionAnimations = [];
+      workspace.querySelector('.ticket-wallet-filter-row')?.style.removeProperty('overflow');
+      clearPageSwipeNav();
+    });
+  });
+}
+function syncTicketWalletViewControls(nextView) {
+  workspace.querySelectorAll('[data-ticket-wallet-view]').forEach((button) => {
+    const active = button.dataset.ticketWalletView === nextView;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  const headActions = workspace.querySelector('.ticket-wallet-head-actions');
+  if (!headActions) return null;
+  const currentToggle = headActions.querySelector('[data-ticket-wallet-layout-toggle]');
+  const shouldShowToggle = nextView === 'tickets' && !state.ticketWalletEditorOpen && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId;
+  if (!shouldShowToggle) {
+    currentToggle?.remove();
+    return null;
+  }
+  if (currentToggle) return null;
+  const cardLayout = TicketWalletLayout.normalize(state.ticketWalletCardLayout);
+  headActions.insertAdjacentHTML('beforeend', TicketWalletLayout.toggleButtonMarkup(cardLayout, state.language));
+  return null;
+}
+function applyTicketWalletViewInPlace(nextView) {
+  state.section = 'mine';
+  state.minePage = 'journey';
+  state.ticketWalletView = nextView;
+  state.ticketWalletOpen = true;
+  if (nextView !== 'journeys') {
+    ticketWalletMapFocusId = '';
+    ticketWalletJourneyTrackFocusId = '';
+    ticketWalletMapReturnContext = null;
+  }
+  state.ticketWalletMemoryDraft = null;
+  history.replaceState(null, '', '#journey');
+  const pageHead = workspace.querySelector('.ticket-wallet-page-head');
+  let filterRow = workspace.querySelector('.ticket-wallet-filter-row');
+  let rowToExpand = null;
+  if (nextView === 'journeys') filterRow?.remove();
+  else if (!filterRow && pageHead) {
+    const headActions = pageHead.querySelector('.ticket-wallet-head-actions');
+    const template = document.createElement('template');
+    template.innerHTML = ticketWalletFilterRowMarkup();
+    filterRow = template.content.firstElementChild;
+    if (filterRow && headActions) {
+      headActions.before(filterRow);
+      rowToExpand = filterRow;
+    }
+  }
+  syncTicketWalletViewControls(nextView);
+  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  if (panel) panel.innerHTML = ticketWalletPageBodyMarkup();
+  else return render();
+  renderNav();
+  renderTopNav();
+  if (nextView === 'tickets') {
+    scheduleTicketWalletFilterFocus(false);
+    void hydrateTicketWalletImages();
+  } else {
+    requestAnimationFrame(() => { void hydrateTicketWalletMap(); });
+  }
+  return rowToExpand;
+}
+function selectTicketWalletView(nextView, animate = true) {
+  if (!['tickets', 'journeys'].includes(nextView)) return;
+  if (nextView === 'tickets' && ticketWalletMapReturnContext) return returnFromTicketWalletMap();
+  if (nextView === state.ticketWalletView) return;
+  const applyView = () => {
+    state.section = 'mine';
+    state.minePage = 'journey';
+    state.ticketWalletView = nextView;
+    state.ticketWalletOpen = true;
+    if (nextView !== 'journeys') {
+      ticketWalletMapFocusId = '';
+      ticketWalletJourneyTrackFocusId = '';
+      ticketWalletMapReturnContext = null;
+    }
+    state.ticketWalletMemoryDraft = null;
+    history.replaceState(null, '', '#journey');
+    renderNav();
+    renderTopNav();
+    render();
+    if (state.ticketWalletOpen && nextView === 'tickets') {
+      scheduleTicketWalletFilterFocus(false);
+      void hydrateTicketWalletImages();
+    }
+  };
+  if (state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft) return applyView();
+  const navContainer = workspace.querySelector('.ticket-wallet-view-switcher');
+  const tabs = [...(navContainer?.querySelectorAll('[data-ticket-wallet-view]') || [])];
+  const fromIndex = tabs.findIndex((tab) => tab.classList.contains('active'));
+  const targetTab = tabs.find((tab) => tab.dataset.ticketWalletView === nextView);
+  if (!animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyTicketWalletViewInPlace(nextView);
+  if (fromIndex < 0 || !targetTab) return applyTicketWalletViewInPlace(nextView);
+  const direction = tabs.indexOf(targetTab) > fromIndex ? 1 : -1;
+  const collapseRow = nextView === 'journeys' ? workspace.querySelector('.ticket-wallet-filter-row') : null;
+  animateTicketWalletPanelChange(direction, () => applyTicketWalletViewInPlace(nextView), { navContainer, targetTab, collapseRow });
+}
+function focusTicketWalletFilter(smooth = false) {
+  const scroll = document.querySelector('.ticket-wallet-filter-scroll');
+  const active = scroll?.querySelector('.ticket-wallet-category.active');
+  if (!scroll || !active || scroll.scrollWidth <= scroll.clientWidth + 1) return;
+  const maxScroll = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+  const padding = 8;
+  const visibleLeft = scroll.scrollLeft + padding;
+  const visibleRight = scroll.scrollLeft + scroll.clientWidth - padding;
+  let target = scroll.scrollLeft;
+  if (active.offsetLeft < visibleLeft) target = active.offsetLeft - padding;
+  else if (active.offsetLeft + active.offsetWidth > visibleRight) target = active.offsetLeft + active.offsetWidth - scroll.clientWidth + padding;
+  target = Math.min(maxScroll, Math.max(0, target));
+  if (Math.abs(target - scroll.scrollLeft) < 1) return;
+  scroll.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'auto' });
+}
+function scheduleTicketWalletFilterFocus(smooth = false) {
+  requestAnimationFrame(() => requestAnimationFrame(() => focusTicketWalletFilter(smooth)));
+}
+function ticketWalletPhysicalEditAttrs(record, field, label, editable = true) {
+  if (!editable) return '';
+  return 'class="ticket-wallet-physical-edit-target" role="button" tabindex="0" data-ticket-wallet-id="' + escapeHtml(record.id) + '" data-ticket-wallet-edit-field="' + escapeHtml(field) + '" aria-label="' + escapeHtml((state.language === 'en' ? 'Edit ' : '编辑') + label) + '"';
+}
+function ticketWalletCafeJournalMarkup(record, editable = true) {
+  const labelEnglish = state.language === 'en';
+  const labelKind = normalizeTicketWalletDiningKind(record.diningKind, 'other');
+  if (labelKind === 'drink') return '<div class="ticket-wallet-physical-ticket ticket-wallet-physical-ticket-dining ticket-wallet-cafe-journal ticket-wallet-cup-label-ticket">' + ticketWalletCafeStickerMarkup(record, labelEnglish, false, editable) + '</div>';
+
+  const english = state.language === 'en';
+  const genericTitles = new Set(['餐饮', 'dining', 'coffee journal', '咖啡手帐', '餐饮记录']);
+  const kind = normalizeTicketWalletDiningKind(record.diningKind, 'other');
+  const kindMeta = TICKET_WALLET_DINING_KINDS[kind];
+  const legacyTitle = String(record.title || '').trim();
+  const shopName = record.carrier || (legacyTitle && !genericTitles.has(legacyTitle.toLowerCase()) ? legacyTitle : '');
+  const drink = record.cafeDrink || record.diningItem || '';
+  const itemLabel = kind === 'drink' ? (english ? 'TODAY I HAD' : '今天喝了') : (english ? 'TODAY I HAD' : '今天吃了');
+  const itemPlaceholder = kind === 'drink' ? (english ? 'Add your drink' : '点这里记下饮品') : (english ? 'Add a dish' : '点这里记下餐点');
+  const location = record.cafeLocation || record.from || record.to || '';
+  const visitedAt = record.departAt || record.createdAt;
+  const dateLabel = ticketWalletDateLabel(visitedAt, false);
+  const rating = Math.min(5, Math.max(0, Number(record.cafeRating) || 0));
+  const ratingStars = [1, 2, 3, 4, 5].map((score) => editable
+    ? '<button type="button" data-ticket-wallet-cafe-rate="' + score + '" data-ticket-wallet-id="' + escapeHtml(record.id) + '" aria-label="' + escapeHtml(english ? 'Rate ' + score + ' out of 5' : '评 ' + score + ' 星') + '">' + (rating >= score ? '★' : '☆') + '</button>'
+    : '<i aria-hidden="true">' + (rating >= score ? '★' : '☆') + '</i>').join('');
+  const price = String(record.price || '').trim();
+  const priceLabel = price ? (/^[¥￥$]/.test(price) ? price : '¥' + price) : (english ? 'Add spend' : '记下花费');
+  const mood = record.cafeMood || (english ? 'A little treat' : '今日一杯');
+  const photo = record.sourceImageId ? ticketWalletImageCache.get(record.sourceImageId) : null;
+  const photoMarkup = photo?.src
+    ? '<button type="button" class="ticket-wallet-cafe-photo" data-ticket-wallet-original="' + escapeHtml(record.id) + '" aria-label="' + escapeHtml(english ? 'Open dining photo or receipt' : '查看餐饮照片或小票') + '"><img src="' + escapeHtml(photo.src) + '" alt=""><span>' + (english ? 'SAVED' : '留存') + '</span></button>'
+    : '<div class="ticket-wallet-cafe-photo ticket-wallet-cafe-photo-empty" aria-hidden="true"><span>' + kindMeta.icon + '</span><small>' + escapeHtml(kindMeta.label[english ? 1 : 0]) + '</small></div>';
+  const sourceLabel = record.sourceImageId ? (english ? 'ATTACHMENT KEPT' : '素材已留存') : (english ? 'STICKER JOURNAL' : '贴纸手帐');
+  const drinkTags = kind === 'drink' ? [['drinkCategory', record.drinkCategory], ['drinkTemperature', record.drinkTemperature], ['drinkSize', record.drinkSize], ['drinkSweetness', record.drinkSweetness]].filter(([, value]) => value) : [];
+  const drinkTagsMarkup = drinkTags.length ? '<span class="ticket-wallet-cafe-tags" aria-label="' + escapeHtml(drinkTags.map(([, value]) => value).join(' · ')) + '">' + drinkTags.map(([field, value]) => '<i ' + ticketWalletPhysicalEditAttrs(record, field, ticketWalletInlineFieldLabel(field), editable) + '>' + escapeHtml(value) + '</i>').join('') + '</span>' : '';
+  return '<div class="ticket-wallet-physical-ticket ticket-wallet-physical-ticket-dining ticket-wallet-cafe-journal"><div class="ticket-wallet-cafe-head"><div class="ticket-wallet-cafe-stamp" aria-hidden="true">' + kindMeta.icon + '</div><div class="ticket-wallet-cafe-heading"><small class="ticket-wallet-cafe-kind-badge"><span aria-hidden="true">' + kindMeta.icon + '</span>' + escapeHtml(kindMeta.label[english ? 1 : 0]) + '</small><strong ' + ticketWalletPhysicalEditAttrs(record, 'carrier', english ? 'Cafe / restaurant' : '店铺 / 餐厅', editable) + '>' + escapeHtml(shopName || (english ? 'Tap to add a place' : '点这里记下店铺')) + '</strong><span ' + ticketWalletPhysicalEditAttrs(record, 'departAt', english ? 'Visit date' : '到店时间', editable) + '>' + escapeHtml(dateLabel) + '</span></div><span class="ticket-wallet-cafe-source">' + sourceLabel + '</span></div><div class="ticket-wallet-cafe-body"><div class="ticket-wallet-cafe-copy"><small>' + itemLabel + '</small><strong ' + ticketWalletPhysicalEditAttrs(record, 'cafeDrink', itemLabel, editable) + '>' + escapeHtml(drink || itemPlaceholder) + '</strong>' + drinkTagsMarkup + '<span class="ticket-wallet-cafe-place" ' + ticketWalletPhysicalEditAttrs(record, 'cafeLocation', english ? 'Location' : '地点', editable) + '>' + escapeHtml(location || (english ? 'Add neighborhood' : '＋ 添加街区')) + '</span><span class="ticket-wallet-cafe-rating" aria-label="' + escapeHtml(rating ? (english ? rating + ' out of 5' : rating + ' 星') : (english ? 'Tap to rate' : '点击添加评分')) + '"><span class="ticket-wallet-cafe-rating-stars">' + ratingStars + '</span><small>' + (rating ? rating + '/5' : (english ? 'rate' : '评分')) + '</small></span></div>' + photoMarkup + '</div><div class="ticket-wallet-cafe-footer"><span ' + ticketWalletPhysicalEditAttrs(record, 'cafeMood', english ? 'Journal sticker' : '手帐贴纸', editable) + '><i aria-hidden="true">✳</i>' + escapeHtml(mood) + '</span><strong ' + ticketWalletPhysicalEditAttrs(record, 'price', english ? 'Spend' : '花费', editable) + '>' + escapeHtml(priceLabel) + '</strong></div></div>';
+}
+function ticketWalletDraftInlineMarkup(field, value, label, placeholder = '', tag = 'span', className = '') {
+  return '<' + tag + ' class="ticket-wallet-draft-inline ' + className + '" contenteditable="true" role="textbox" spellcheck="false" aria-label="' + escapeHtml(label) + '" data-placeholder="' + escapeHtml(placeholder || label) + '" data-ticket-wallet-draft-field="' + escapeHtml(field) + '">' + escapeHtml(value || '') + '</' + tag + '>';
+}
+function ticketWalletPhysicalTicketMarkup(record, editable = true, draft = false) {
+  if (record.type === 'dining' && !draft) return ticketWalletCafeJournalMarkup(record, editable);
+  const meta = TICKET_TYPES[record.type] || TICKET_TYPES.other;
+  const flightTemplate = record.type === 'flight' ? TICKET_WALLET_FLIGHT_TEMPLATES[record.template] : null;
+  const flightClass = flightTemplate && flightTemplate.id !== 'standard-v1' ? ' ticket-wallet-flight-template-' + flightTemplate.id : '';
+  const flightMark = flightTemplate?.shortBrand ? '<span class="ticket-wallet-physical-icon ticket-wallet-airline-mark" aria-hidden="true">' + escapeHtml(flightTemplate.shortBrand) + '</span>' : '<span class="ticket-wallet-physical-icon">' + meta.icon + '</span>';
+  const travel = TICKET_WALLET_TRAVEL_TYPES.includes(record.type);
+  const carrier = record.carrier || flightTemplate?.carrier || '';
+  const ticketTitle = record.title === ticketTypeLabel(record.type) ? '' : record.title;
+  const watermark = { flight: 'BOARDING PASS', car: 'ROAD TICKET', ferry: 'FERRY PASS', movie: 'CINEMA TICKET', admission: 'ADMISSION', dining: 'DINING ORDER', other: 'ONEBOX TICKET' }[record.type] || 'ONEBOX TICKET';
+  const routeStartLabel = record.type === 'movie' || record.type === 'admission' ? '项目' : '出发';
+  const routeEndLabel = record.type === 'movie' || record.type === 'admission' ? '场次' : '到达';
+  const edit = (field, value, label, placeholder, tag = 'span', className = '') => {
+    if (draft) return ticketWalletDraftInlineMarkup(field, value, label, placeholder, tag, className);
+    const attrs = ticketWalletPhysicalEditAttrs(record, field, label, editable);
+    return '<' + tag + ' ' + attrs + (placeholder ? ' data-placeholder="' + escapeHtml(placeholder) + '"' : '') + '>' + escapeHtml(value || '') + '</' + tag + '>';
+  };
+  const dateText = record.departAt ? (draft ? ticketWalletCafeDateText(record.departAt) : ticketWalletDateLabel(record.departAt)) : '';
+  const headingMarkup = travel
+    ? edit('carrier', carrier, t('ticketWalletCarrier'), flightTemplate?.carrier || '航空公司 / 承运方', 'strong')
+    : edit('title', ticketTitle, t('ticketWalletTitle'), '活动 / 票券名称', 'strong');
+  const venueMarkup = travel ? '' : '<span class="ticket-wallet-physical-venue">' + edit('carrier', record.carrier, '场馆 / 地点', '场馆 / 地点', 'span') + '</span>';
+  const fromMarkup = edit('from', record.from, t('ticketWalletFrom'), '出发地', 'strong');
+  const toMarkup = edit('to', record.to, t('ticketWalletTo'), '目的地', 'strong');
+  const departMarkup = edit('departAt', dateText, t('ticketWalletDepart'), '日期 / 时间', 'strong');
+  const numberLabel = record.type === 'flight' ? '航班号 / 票号' : record.type === 'train' ? t('ticketWalletTrainNo') : t('ticketWalletTicketNo');
+  const numberMarkup = edit('ticketNo', record.ticketNo, numberLabel, record.type === 'flight' ? '航班号 / 票号' : '票号 / 订单号', 'strong');
+  const seatMarkup = edit('seat', record.seat, t('ticketWalletSeat'), '座位 / 舱位', 'strong');
+  const priceMarkup = edit('price', record.price, t('ticketWalletPrice'), '票价', 'strong');
+  const codeMarkup = edit('ticketCode', record.ticketCode, t('ticketWalletCode'), '票据编码（选填）', 'span');
+  return '<div class="ticket-wallet-physical-ticket ticket-wallet-physical-ticket-' + record.type + flightClass + (draft ? ' is-draft' : '') + '"><span class="ticket-wallet-physical-watermark">' + watermark + '</span><div class="ticket-wallet-physical-head">' + flightMark + '<div><small class="ticket-wallet-type-label-badge">' + escapeHtml(ticketTypeLabel(record.type)) + '</small>' + headingMarkup + venueMarkup + '</div><span class="ticket-wallet-source">' + (record.sourceImageId ? escapeHtml(t('ticketWalletSourceReady')) : '电子票证') + '</span></div><div class="ticket-wallet-physical-route"><div><small>' + escapeHtml(routeStartLabel) + '</small>' + fromMarkup + '</div><span class="ticket-wallet-physical-arrow">→</span><div class="ticket-wallet-physical-route-end"><small>' + escapeHtml(routeEndLabel) + '</small>' + toMarkup + '</div></div><div class="ticket-wallet-physical-meta is-editable-fields"><span><small>时间</small>' + departMarkup + '</span><span><small>' + escapeHtml(numberLabel) + '</small>' + numberMarkup + '</span><span><small>座位 / 舱位</small>' + seatMarkup + '</span><span><small>票价</small>' + priceMarkup + '</span></div><div class="ticket-wallet-physical-footer"><span>' + codeMarkup + '</span><i aria-hidden="true"></i></div></div>';
+}
+function ticketWalletCardActionButtons(record) {
+  return '<button class="ghost" data-ticket-wallet-edit="' + escapeHtml(record.id) + '">' + escapeHtml(t('ticketWalletEdit')) + '</button><button class="ghost" disabled aria-disabled="true" title="' + escapeHtml(t('ticketWalletAppleHint')) + '">' + escapeHtml(t('ticketWalletApple')) + '</button><button class="ghost danger" data-ticket-wallet-delete="' + escapeHtml(record.id) + '">' + escapeHtml(t('ticketWalletDelete')) + '</button>';
+}
+function ticketWalletSwipeActionButtons(record, detail = false) {
+  if (!detail) return '';
+  const id = escapeHtml(record.id);
+  return '<button type="button" disabled aria-disabled="true" title="' + escapeHtml(t('ticketWalletAppleHint')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"></rect><path d="M3.5 9h17M16 14h2"></path></svg><span>' + escapeHtml(t('ticketWalletApple')) + '</span></button><button type="button" class="danger" data-ticket-wallet-delete="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path></svg><span>' + escapeHtml(t('ticketWalletDelete')) + '</span></button>';
+}
+function ticketWalletTrainCardMarkup(record, index, contextClass = '', contextStyle = '', interactive = false) {
+  const source = record.sourceImageId ? ticketWalletImageCache.get(record.sourceImageId) : null;
+  const sourceHint = source?.src ? t('ticketWalletSourceReady') : record.sourceImageId ? t('ticketWalletSourceMissing') : '';
+  const swipeButtons = ticketWalletSwipeActionButtons(record, interactive);
+  const rowAttributes = interactive ? '' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
+  return '<div class="swipe-row ticket-wallet-swipe-row ticket-wallet-swipe-row-train' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-train ticket-wallet-train-card swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '"><span class="ticket-wallet-train-type-badge">' + TICKET_TYPES.train.icon + '<span>' + escapeHtml(ticketTypeLabel(record.type)) + '</span></span>' + ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(record), sourceHint, interactive) + '</article>' + '</div>';
+}
+function ticketWalletCardMarkup(record, index, contextClass = '', contextStyle = '') {
+  const interactive = contextClass.includes('ticket-wallet-detail-row');
+  if (record.type === 'train') return ticketWalletTrainCardMarkup(record, index, contextClass, contextStyle, interactive);
+  const swipeButtons = ticketWalletSwipeActionButtons(record, interactive);
+  const rowAttributes = interactive ? '' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
+  return '<div class="swipe-row ticket-wallet-swipe-row' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-' + record.type + ' ticket-wallet-card-physical swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '">' + ticketWalletPhysicalTicketMarkup(record, interactive) + '</article>' + '</div>';
+}
+function ticketWalletFocusPeekMarkup(record, index, contextClass = '', contextStyle = '') {
+  const from = record.from || (record.type === 'dining' ? record.carrier || '门店' : '出发地');
+  const to = record.to || (record.type === 'dining' ? '订单' : '目的地');
+  const number = record.trainNo || record.flightNo || record.ticketNo || record.title || ticketTypeLabel(record.type);
+  const serial = record.ticketSerial || record.ticketNo || record.id;
+  const buttons = ticketWalletSwipeActionButtons(record);
+  const kind = record.type === 'train' ? 'train' : 'generic';
+  const template = record.template === 'crh-blue-v1' ? 'blue' : 'pink';
+  return '<div class="swipe-row ticket-wallet-swipe-row ticket-wallet-focus-peek-row ' + contextClass + '" data-swipe-row style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-focus-peek ticket-wallet-focus-peek-' + kind + ' ticket-wallet-focus-peek-' + template + ' swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '"><small>' + escapeHtml(serial) + '</small><div><strong>' + escapeHtml(from) + '</strong><span>' + escapeHtml(number) + ' <i aria-hidden="true">→</i></span><strong>' + escapeHtml(to) + '</strong></div></article><div class="ticket-wallet-swipe-actions" aria-label="票据操作">' + buttons + '</div></div>';
+}
+let ticketWalletMapReturnContext = null;
+function returnFromTicketWalletMap() {
+  const context = ticketWalletMapReturnContext;
+  if (!context) return false;
+  ticketWalletMapReturnContext = null;
+  ticketWalletMapFocusId = '';
+  ticketWalletJourneyTrackFocusId = '';
+  state.ticketWalletView = 'tickets';
+  state.ticketWalletTypeFilter = context.filter;
+  state.ticketWalletSelectedId = state.ticketWallet.find((record) => record.id === context.id) ? context.id : '';
+  saveTicketWalletTypeFilter();
+  render();
+  return true;
+}
+function ticketWalletDetailTrainStylePickerMarkup(record) {
+  if (record.type !== 'train') return '';
+  const english = state.language === 'en';
+  const current = ticketWalletNormalizeTemplate('train', record.template);
+  const options = [
+    { id: 'crh-blue-v1', swatch: 'blue', title: english ? 'Fresh blue' : '清爽蓝', note: english ? 'Light blue ticket' : '浅蓝票面' },
+    { id: 'pink-physical-v1', swatch: 'pink', title: english ? 'Classic paper' : '经典纸票', note: english ? 'Traditional ticket' : '传统纸票面' },
+  ];
+  const cards = options.map((item) => {
+    const selected = current === item.id;
+    return '<button type="button" class="ticket-wallet-template-option' + (selected ? ' active' : '') + '" aria-pressed="' + (selected ? 'true' : 'false') + '" data-ticket-wallet-detail-template="' + item.id + '" data-ticket-wallet-id="' + escapeHtml(record.id) + '"><span class="ticket-wallet-template-swatch ticket-wallet-template-swatch-' + item.swatch + '" aria-hidden="true"></span><span><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.note) + '</small></span></button>';
+  }).join('');
+  return '<fieldset class="ticket-wallet-template-picker ticket-wallet-detail-template-picker"><legend><span>' + (english ? 'Ticket style' : '票面风格') + '</span><small>' + (english ? 'Saved when selected' : '切换后自动保存') + '</small></legend><div class="ticket-wallet-template-options">' + cards + '</div></fieldset>';
+}
+function ticketWalletDetailInfoMarkup(record) {
+  const english = state.language === 'en';
+  const id = escapeHtml(record.id);
+  const hasLocation = Boolean((TICKET_WALLET_TRAVEL_TYPES.includes(record.type) && record.from && record.to) || ticketWalletMapPlaceEntry(record));
+  const icon = (paths) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>';
+  const action = (label, attr, paths, enabled = true, extra = '', hint = '') => '<button type="button" class="ticket-wallet-detail-tool ' + extra + '" ' + (enabled ? attr + '="' + id + '"' : 'disabled aria-disabled="true" title="' + escapeHtml(hint) + '"') + '>' + icon(paths) + '<span>' + label + '</span></button>';
+  const notes = String(record.notes || '').trim();
+  const trainStylePicker = ticketWalletDetailTrainStylePickerMarkup(record);
+  return '<section class="ticket-wallet-detail-info ticket-wallet-detail-utilities" aria-label="' + (english ? 'Ticket actions' : '票据操作') + '"><div class="ticket-wallet-detail-toolbar ticket-wallet-detail-toolbar-all">'
+    + action(english ? 'Attachment' : '附件', 'data-ticket-wallet-original', '<rect x="3.5" y="4" width="17" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m4 17 4-4 3 3 2-2 7 5"></path>', Boolean(record.sourceImageId))
+    + action(english ? 'Map' : '地图', 'data-ticket-wallet-map-locate', '<circle cx="12" cy="12" r="8.5"></circle><path d="m15.5 8.5-2.1 5-4.9 2 2-4.9 5-2.1Z"></path>', hasLocation)
+    + action(english ? 'Apple Wallet' : '苹果钱包', 'data-ticket-wallet-apple', '<rect x="3.5" y="5.5" width="17" height="13" rx="2"></rect><path d="M3.5 9h17M16 14h2"></path>', false, '', t('ticketWalletAppleHint'))
+    + action(english ? 'Delete' : '删除', 'data-ticket-wallet-delete', '<path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path>', true, 'danger')
+    + '</div>' + trainStylePicker + '<section class="ticket-wallet-notes-panel" aria-label="' + (english ? 'Notes' : '备注') + '"><div class="ticket-wallet-notes-heading"><strong>' + (english ? 'Notes' : '备注') + '</strong><button type="button" data-ticket-wallet-notes="' + id + '" aria-label="' + (english ? 'Edit notes' : '编辑备注') + '">' + icon('<path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"></path>') + '<span>' + (english ? (notes ? 'Edit' : 'Add') : (notes ? '编辑' : '添加')) + '</span></button></div><div class="ticket-wallet-notes-content">' + escapeHtml(notes || (english ? 'No notes yet' : '暂无备注')) + '</div></section>' + '</section>';
+}
+function ticketWalletStackDensity(count) {
+  const size = Math.max(1, Number(count) || 1);
+  if (size === 1) return 'single';
+  if (size === 2) return 'pair';
+  if (size === 3) return 'trio';
+  if (size === 4) return 'quad';
+  if (size === 5) return 'five';
+  return 'many';
+}
+function ticketWalletStackPeek(count) {
+  const size = Math.max(1, Number(count) || 1);
+  if (size === 1) return 0;
+  // Reveal the station names on covered tickets. Match the CSS clamp so
+  // reorder and return animations use the same responsive spacing.
+  const viewportWidth = typeof window !== 'undefined' ? (window.innerWidth || 800) : 800;
+  return Math.round(Math.max(60, Math.min(96, viewportWidth * 0.12)));
+}
+function ticketWalletStackAttrs(count) {
+  return 'data-ticket-stack-count="' + Math.max(1, Number(count) || 1) + '" data-ticket-stack-density="' + ticketWalletStackDensity(count) + '"';
+}
+function ticketWalletStackStyle(count) {
+  const size = Math.max(1, Number(count) || 1);
+  const peek = size === 1 ? '0px' : 'clamp(60px, 12vw, 96px)';
+  const bottom = size === 1 ? '32px' : 'calc(32px + ' + Array(size).fill(peek).join(' + ') + ')';
+  // Keep the responsive pack step on the stack itself so every card reveal
+  // and its reserved page height stay in sync across screen sizes.
+  return '--ticket-stack-count:' + size + ';--ticket-stack-peek:' + peek + ';--ticket-stack-step:' + peek + ';--ticket-stack-bottom:' + bottom;
+}
+function ticketWalletDetailReturnPackMarkup(records, selectedId) {
+  return '<div class="ticket-wallet-return-pack ticket-wallet-stack-section" aria-hidden="true"><div class="ticket-wallet-stack ticket-wallet-return-pack-stack" ' + ticketWalletStackAttrs(records.length) + ' style="' + ticketWalletStackStyle(records.length) + '">' + records.map((item, index) => item.id === selectedId ? '' : ticketWalletCardMarkup(item, index)).join('') + '</div></div>';
+}
+function ticketWalletDetailMarkup(record, records = [record]) {
+  const closeLabel = state.language === 'en' ? 'Close ticket detail' : '关闭票据详情';
+  const closeIcon = LUCIDE_X_MARKUP;
+  return '<div class="ticket-wallet-detail-view" data-ticket-wallet-detail="' + escapeHtml(record.id) + '">' + ticketWalletDetailReturnPackMarkup(records, record.id) + '<div class="ticket-wallet-detail-card-shell"><button type="button" class="ticket-wallet-detail-close" data-ticket-wallet-clear-selection aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button>' + ticketWalletCardMarkup(record, 0, 'ticket-wallet-detail-row', '--ticket-stack-index:0;') + '</div>' + ticketWalletDetailInfoMarkup(record) + '</div>';
+}
+function ticketWalletStackMarkup(records) {
+  const selectedRecord = records.find((record) => record.id === state.ticketWalletSelectedId);
+  if (selectedRecord) return ticketWalletDetailMarkup(selectedRecord, records);
+  return ticketWalletDateGroupedPackMarkup(records);
+}
+function ticketWalletPackStackMarkup(records) {
+  return '<div class="ticket-wallet-stack" ' + ticketWalletStackAttrs(records.length) + ' style="' + ticketWalletStackStyle(records.length) + '">' + records.map((record, index) => ticketWalletCardMarkup(record, index)).join('') + '</div>';
+}
+function syncTicketWalletFocusStack() {
+  const stack = $('.ticket-wallet-focus-stack');
+  const selected = stack?.querySelector('.ticket-wallet-focus-selected');
+  if (!stack || !selected) return;
+  const height = selected.getBoundingClientRect().height;
+  if (height > 0) {
+    stack.style.setProperty('--ticket-focus-selected-height', height + 'px');
+    const stackTop = stack.getBoundingClientRect().top;
+    const maxBottom = Math.max(...Array.from(stack.querySelectorAll('[data-swipe-row]')).map((row) => row.getBoundingClientRect().bottom - stackTop));
+    if (maxBottom > 0) stack.style.height = maxBottom + 'px';
+  }
+}
+function ticketWalletFilteredRecords(records) {
+  const category = normalizeTicketWalletFilter(state.ticketWalletTypeFilter);
+  return category === 'all' ? records : records.filter((record) => ticketWalletCategoryForType(record.type) === category);
+}
+function ticketWalletMapFilteredRecords(records) {
+  const inJourneyMap = state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'journeys';
+  const visible = inJourneyMap ? records : ticketWalletFilteredRecords(records);
+  return visible.filter((record) => {
+    if (!ticketWalletMapTypeFilter) return true;
+    if (ticketWalletMapTypeFilter === 'dining' || ticketWalletMapTypeFilter === 'entertainment') return ticketWalletCategoryForType(record.type) === ticketWalletMapTypeFilter;
+    return record.type === ticketWalletMapTypeFilter;
+  });
+}
+function ticketWalletMapRecords(records) {
+  return ticketWalletMapFilteredRecords(records).filter((record) => TICKET_WALLET_TRAVEL_TYPES.includes(record.type) && record.from && record.to);
+}
+function ticketWalletMapJourneys(records) {
+  return ticketWalletJourneys(ticketWalletMapRecords(records)).flatMap((group) => {
+    const byType = new Map();
+    group.records.forEach((record) => {
+      if (!byType.has(record.type)) byType.set(record.type, []);
+      byType.get(record.type).push(record);
+    });
+    return [...byType.entries()].map(([type, typedRecords]) => ({ ...group, key: group.key + '|type:' + type, type, records: typedRecords }));
+  });
+}
+function ticketWalletMapPlaceEntry(record) {
+  const category = ticketWalletCategoryForType(record.type);
+  if (category !== 'entertainment' && category !== 'dining') return null;
+  const candidates = (category === 'dining'
+    ? [record.cafeLocation, record.from, record.to, record.carrier]
+    : [record.carrier, record.cafeLocation, record.from, record.to])
+    .map((value) => String(value || '').trim()).filter((value, index, all) => value && all.indexOf(value) === index);
+  const location = candidates[0] || '';
+  if (!location) return null;
+  return {
+    key: 'place|' + record.id, location, fallbackLocations: candidates.slice(1), type: category,
+    group: { key: 'place|' + record.id, from: location, to: '', records: [record] },
+  };
+}
+function ticketWalletMapPlaceEntries(records) {
+  return ticketWalletMapFilteredRecords(records).map(ticketWalletMapPlaceEntry).filter(Boolean);
+}
+function ticketWalletDisplayRecords(records) {
+  const available = new Map(records.map((record) => [record.id, record]));
+  const rememberedIds = Array.isArray(state.ticketWalletDisplayOrder) ? state.ticketWalletDisplayOrder : [];
+  const stableIds = rememberedIds.filter((id) => available.has(id));
+  const stableIdSet = new Set(stableIds);
+  const newRecords = records.filter((record) => !stableIdSet.has(record.id)).sort(ticketWalletDepartureAsc);
+  const nextIds = stableIds.concat(newRecords.map((record) => record.id));
+  state.ticketWalletDisplayOrder = nextIds;
+  return nextIds.map((id) => available.get(id)).filter(Boolean);
+}
+function ticketWalletDateGroups(records) {
+  const now = Date.now();
+  const upcoming = [];
+  const unscheduled = [];
+  const past = new Map();
+  records.forEach((record) => {
+    const timestamp = ticketWalletDepartureTimestamp(record);
+    if (timestamp === Number.NEGATIVE_INFINITY) { unscheduled.push(record); return; }
+    if (timestamp >= now) { upcoming.push(record); return; }
+    const date = new Date(timestamp);
+    const key = date.getFullYear() + '-' + pad(date.getMonth() + 1);
+    if (!past.has(key)) past.set(key, []);
+    past.get(key).push(record);
+  });
+  const groups = [];
+  if (upcoming.length) groups.push({ key: 'upcoming', kind: 'upcoming', records: upcoming });
+  if (unscheduled.length) groups.push({ key: 'unscheduled', kind: 'unscheduled', records: unscheduled });
+  [...past.entries()].sort(([first], [second]) => second.localeCompare(first)).forEach(([key, items]) => groups.push({ key, kind: 'past', records: items }));
+  return groups;
+}
+function ticketWalletDateGroupLabel(group) {
+  if (group.kind === 'upcoming') return state.language === 'en' ? 'Upcoming' : '待出行';
+  if (group.kind === 'unscheduled') return state.language === 'en' ? 'No date yet' : '待补充日期';
+  const [year, month] = group.key.split('-').map(Number);
+  return state.language === 'en' ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1)) : year + '年' + month + '月';
+}
+function ticketWalletDateGroupedPackMarkup(records) {
+  const groups = ticketWalletDateGroups(records);
+  const latestPast = groups.find((group) => group.kind === 'past')?.key;
+  return '<div class="ticket-wallet-date-groups">' + groups.map((group) => {
+    const count = group.records.length;
+    const open = group.kind !== 'past' || group.key === latestPast;
+    const heading = '<span class="ticket-wallet-date-group-heading"><strong>' + escapeHtml(ticketWalletDateGroupLabel(group)) + '</strong><small>' + count + ' ' + escapeHtml(state.language === 'en' ? (count === 1 ? 'ticket' : 'tickets') : '张') + '</small></span>';
+    const stack = ticketWalletPackStackMarkup(group.records);
+    if (group.kind === 'past') return '<details class="ticket-wallet-date-group ticket-wallet-date-group-archive" data-ticket-wallet-date-group="' + group.key + '"' + (open ? ' open' : '') + '><summary>' + heading + '<span class="ticket-wallet-date-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span></summary>' + stack + '</details>';
+    return '<section class="ticket-wallet-date-group ticket-wallet-date-group-' + group.kind + '"><div class="ticket-wallet-date-group-title">' + heading + '</div>' + stack + '</section>';
+  }).join('') + '</div>';
+}
+function renderTicketWalletMemoryEditor() {
+  const draft = state.ticketWalletMemoryDraft; if (!draft) return '';
+  const image = draft.imageId ? ticketWalletImageCache.get(draft.imageId) : null;
+  return '<section class="ticket-wallet-memory-editor"><div class="ticket-wallet-editor-head"><div><h2>' + escapeHtml(t(draft.title ? 'ticketWalletEditMemory' : 'ticketWalletAddMemory')) + '</h2></div><button class="icon-btn small" data-ticket-wallet-memory-cancel aria-label="' + escapeHtml(t('ticketWalletCancel')) + '">' + LUCIDE_X_MARKUP + '</button></div>' + ticketWalletField(t('ticketWalletMemoryTitle'), 'ticketWalletMemoryTitle', draft.title) + '<label class="ticket-wallet-field ticket-wallet-field-wide"><span>' + escapeHtml(t('ticketWalletMemoryDescription')) + '</span><textarea id="ticketWalletMemoryDescription" rows="5">' + escapeHtml(draft.description || '') + '</textarea></label><div class="ticket-wallet-memory-image">' + (image?.src ? '<img src="' + escapeHtml(image.src) + '" alt="">' : '') + '<button class="secondary" data-ticket-wallet-memory-image>' + escapeHtml(t('ticketWalletImportImage')) + '</button></div><div class="ticket-wallet-editor-actions"><button class="secondary" data-ticket-wallet-memory-cancel>' + escapeHtml(t('ticketWalletCancel')) + '</button><button class="primary" data-ticket-wallet-memory-save>' + escapeHtml(t('ticketWalletMemorySave')) + '</button></div><input id="ticketWalletMemoryImageInput" type="file" accept="image/*" hidden></section>';
+}
+function ticketWalletMapPoint(name, index = 0) {
+  const known = { 北京: [118, 48], 上海: [520, 174], 苏州: [478, 158], 南京: [385, 132], 杭州: [486, 218], 广州: [390, 236], 深圳: [425, 250], 西安: [238, 138], 成都: [164, 214], 武汉: [330, 182], 青岛: [526, 92], 厦门: [482, 258] };
+  const key = Object.keys(known).find((city) => String(name || '').includes(city));
+  if (key) return { x: known[key][0], y: known[key][1] };
+  let hash = 0; for (const char of String(name || '') + index) hash = (hash * 31 + char.charCodeAt(0)) % 997;
+  return { x: 80 + (hash % 520), y: 48 + ((hash * 7) % 175) };
+}
+function ticketWalletLegacyMapMarkup(journeys) {
+  const routes = journeys.map((group, index) => {
+    const from = ticketWalletMapPoint(group.from, index); const to = ticketWalletMapPoint(group.to, index + 11);
+    const lane = (index - (journeys.length - 1) / 2) * 13; const control = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + lane };
+    const color = 'var(--ink)';
+    return '<g class="ticket-wallet-map-route" style="--route-color:' + color + '"><path d="M ' + from.x + ' ' + from.y + ' Q ' + control.x.toFixed(1) + ' ' + control.y.toFixed(1) + ' ' + to.x + ' ' + to.y + '" fill="none"/><circle cx="' + from.x + '" cy="' + from.y + '" r="5"/><circle cx="' + to.x + '" cy="' + to.y + '" r="5"/><text x="' + from.x + '" y="' + (from.y - 12) + '">' + escapeHtml(group.from || '起点') + '</text><text x="' + to.x + '" y="' + (to.y - 12) + '">' + escapeHtml(group.to || '终点') + '</text></g>';
+  }).join('');
+  return '<section class="ticket-wallet-route-map"><div class="ticket-wallet-route-map-head"><div><span class="ticket-wallet-eyebrow">ONEBOX JOURNEY</span><h2>' + escapeHtml(state.language === 'en' ? 'Travel routes' : '旅迹地图') + '</h2></div><span>' + journeys.length + (state.language === 'en' ? ' routes' : ' 条路线') + '</span></div><div class="ticket-wallet-route-map-canvas"><svg viewBox="0 0 680 280" role="img" aria-label="' + escapeHtml(state.language === 'en' ? 'Journey routes' : '旅迹路线') + '"><path class="ticket-wallet-map-coast" d="M48 36c90-20 156 9 217-7s105 17 167 7 122 16 196 1M42 241c81 13 152-9 215 3s132-9 194 1 119-11 188 1M78 80c86 22 140 6 221 18s131-17 218 1 91 9 122 3M72 184c75-18 132 14 213 0s137-9 221 2 91-1 128-13"/><g class="ticket-wallet-map-grid"><path d="M80 25v230M180 25v230M280 25v230M380 25v230M480 25v230M580 25v230M30 75h620M30 135h620M30 195h620M30 255h620"/></g>' + routes + '</svg></div></section>';
+}
+const TICKET_WALLET_LEAFLET_VERSION = '1.9.4';
+const TICKET_WALLET_LEAFLET_ASSETS = Object.freeze([
+  { css: 'https://cdn.jsdelivr.net/npm/leaflet@' + TICKET_WALLET_LEAFLET_VERSION + '/dist/leaflet.css', js: 'https://cdn.jsdelivr.net/npm/leaflet@' + TICKET_WALLET_LEAFLET_VERSION + '/dist/leaflet.js' },
+  { css: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/' + TICKET_WALLET_LEAFLET_VERSION + '/leaflet.css', js: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/' + TICKET_WALLET_LEAFLET_VERSION + '/leaflet.js' },
+  { css: 'https://unpkg.com/leaflet@' + TICKET_WALLET_LEAFLET_VERSION + '/dist/leaflet.css', js: 'https://unpkg.com/leaflet@' + TICKET_WALLET_LEAFLET_VERSION + '/dist/leaflet.js' }
+]);
+const TICKET_WALLET_CITY_COORDINATES = Object.freeze({ 北京: [39.9042, 116.4074], 上海: [31.2304, 121.4737], 苏州: [31.2989, 120.5853], 南京: [32.0603, 118.7969], 杭州: [30.2741, 120.1551], 广州: [23.1291, 113.2644], 深圳: [22.5431, 114.0579], 西安: [34.3416, 108.9398], 成都: [30.5728, 104.0668], 武汉: [30.5928, 114.3055], 青岛: [36.0671, 120.3826], 厦门: [24.4798, 118.0894], 天津: [39.3434, 117.3616], 重庆: [29.5630, 106.5516], 郑州: [34.7466, 113.6254], 济南: [36.6512, 117.1201], 合肥: [31.8206, 117.2272], 福州: [26.0745, 119.2965], 昆明: [25.0389, 102.7183], 长沙: [28.2282, 112.9388], 南昌: [28.6820, 115.8579], 沈阳: [41.8057, 123.4315], 大连: [38.9140, 121.6147], 哈尔滨: [45.8038, 126.5349], 石家庄: [38.0428, 114.5149], 太原: [37.8706, 112.5489], 兰州: [36.0611, 103.8343], 乌鲁木齐: [43.8256, 87.6168], 贵阳: [26.6470, 106.6302], 桂林: [25.2742, 110.2900], 宁波: [29.8683, 121.5440], 无锡: [31.4912, 120.3119], 常州: [31.8107, 119.9737], 嘉兴: [30.7461, 120.7555], 温州: [27.9949, 120.6994], 金华: [29.0895, 119.6495], 徐州: [34.2044, 117.2858], 洛阳: [34.6197, 112.4540], 珠海: [22.2710, 113.5767], 惠州: [23.1115, 114.4152], 海口: [20.0442, 110.1999], 三亚: [18.2528, 109.5119], 拉萨: [29.6500, 91.1000], 呼和浩特: [40.8426, 111.7492], 银川: [38.4872, 106.2309], 西宁: [36.6171, 101.7782] });
+let ticketWalletLeafletPromise = null; let ticketWalletLeafletMap = null; let ticketWalletLeafletMapElement = null; let ticketWalletLeafletPendingElement = null; let ticketWalletLeafletRenderToken = 0; let ticketWalletGeocodeNextAt = 0; let ticketWalletMapViewportContext = null; let ticketWalletMapFocusId = ''; let ticketWalletMapTypeFilter = '';
+let ticketWalletJourneyTrackRecords = []; let ticketWalletJourneyTracksLoaded = false; let ticketWalletJourneyTrackFocusId = '';
+function ticketWalletReadMapMode() {
+  try { return localStorage.getItem('onebox.ticket-wallet-map-mode') === 'simplified' ? 'simplified' : 'standard'; } catch { return 'standard'; }
+}
+let ticketWalletMapMode = ticketWalletReadMapMode(); let ticketWalletMapPendingView = null;
+function ticketWalletComicFilterMarkup() {
+  return '<svg class="ticket-wallet-comic-filter-defs" aria-hidden="true" focusable="false"><defs><filter id="ticket-wallet-comic-map-filter" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="saturate" values=".48" result="muted-ink"/><feTurbulence type="fractalNoise" baseFrequency=".008 .012" numOctaves="2" seed="13" result="line-wobble"/><feDisplacementMap in="muted-ink" in2="line-wobble" scale=".42" xChannelSelector="R" yChannelSelector="G" result="wobbled"/><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="2" seed="5" result="paper-grain"/><feColorMatrix in="paper-grain" type="saturate" values="0" result="mono-grain"/><feComponentTransfer in="mono-grain" result="soft-grain"><feFuncA type="table" tableValues="0 .012"/></feComponentTransfer><feBlend in="wobbled" in2="soft-grain" mode="multiply"/></filter></defs></svg>';
+}
+
+const TICKET_WALLET_MAPLIBRE_VERSION = '5.12.0';
+let ticketWalletComicMapLibrePromise = null;
+function ticketWalletLoadComicMapLibre() {
+  if (window.maplibregl?.Map) return Promise.resolve(window.maplibregl);
+  if (ticketWalletComicMapLibrePromise) return ticketWalletComicMapLibrePromise;
+  ticketWalletComicMapLibrePromise = (async () => {
+    const providers = [
+      {
+        css: 'https://cdn.jsdelivr.net/npm/maplibre-gl@' + TICKET_WALLET_MAPLIBRE_VERSION + '/dist/maplibre-gl.css',
+        map: 'https://cdn.jsdelivr.net/npm/maplibre-gl@' + TICKET_WALLET_MAPLIBRE_VERSION + '/dist/maplibre-gl.js',
+      },
+      {
+        css: 'https://unpkg.com/maplibre-gl@' + TICKET_WALLET_MAPLIBRE_VERSION + '/dist/maplibre-gl.css',
+        map: 'https://unpkg.com/maplibre-gl@' + TICKET_WALLET_MAPLIBRE_VERSION + '/dist/maplibre-gl.js',
+      },
+    ];
+    const loadStylesheet = (id, href) => {
+      const existing = document.getElementById(id);
+      if (existing?.sheet) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const link = existing || document.createElement('link');
+        link.id = id;
+        link.rel = 'stylesheet';
+        link.href = href;
+        let timer = 0;
+        const cleanup = () => {
+          window.clearTimeout(timer);
+          link.removeEventListener('load', onLoad);
+          link.removeEventListener('error', onError);
+        };
+        const onLoad = () => { cleanup(); resolve(); };
+        const onError = () => { cleanup(); reject(Error('MapLibre stylesheet unavailable')); };
+        link.addEventListener('load', onLoad, { once: true });
+        link.addEventListener('error', onError, { once: true });
+        if (!existing) document.head.appendChild(link);
+        timer = window.setTimeout(() => {
+          if (link.sheet) { cleanup(); resolve(); }
+          else { cleanup(); reject(Error('MapLibre stylesheet timed out')); }
+        }, 12000);
+      });
+    };
+    const loadScript = (id, src) => new Promise((resolve, reject) => {
+      if (window.maplibregl?.Map) { resolve(); return; }
+      const script = document.createElement('script');
+      script.async = true;
+      script.dataset.ticketWalletVectorMap = id;
+      script.src = src;
+      script.onload = () => window.maplibregl?.Map ? resolve() : reject(Error('MapLibre script did not initialize'));
+      script.onerror = () => reject(Error('MapLibre CDN unavailable'));
+      document.head.appendChild(script);
+    });
+    let lastError = null;
+    for (const [index, provider] of providers.entries()) {
+      const cssId = 'ticketWalletMapLibreCss' + index;
+      try {
+        await loadStylesheet(cssId, provider.css);
+        await loadScript('map-' + index, provider.map);
+        if (window.maplibregl?.Map) return window.maplibregl;
+        throw Error('MapLibre GL did not expose its browser API');
+      } catch (error) {
+        lastError = error;
+        document.querySelector('script[data-ticket-wallet-vector-map="map-' + index + '"]')?.remove();
+        document.getElementById(cssId)?.remove();
+      }
+    }
+    ticketWalletComicMapLibrePromise = null;
+    throw lastError || Error('MapLibre GL unavailable');
+  })();
+  return ticketWalletComicMapLibrePromise;
+}
+function ticketWalletApplyComicMapStyle(map) {
+  if (!map || !map.isStyleLoaded()) return;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const colors = dark
+    ? { land: '#202529', water: '#2b383c', waterEdge: '#3a4a4b', landcover: '#2b3731', label: '#aab8b3' }
+    : { land: '#faf8f2', water: '#deeaec', waterEdge: '#c7d8da', landcover: '#e7ece3', label: '#707d78' };
+  const layers = map.getStyle()?.layers || [];
+  const transportPattern = /rail|railway|transit|subway|tram|transport|road|street|highway|motorway|bridge|tunnel|route|aeroway|ferry|cycleway|footway|path|parking|station/i;
+  const featureNoisePattern = /poi|amenity|shop|housenumber|address|building/i;
+  for (const layer of layers) {
+    const sourceLayer = String(layer['source-layer'] || '');
+    const key = layer.id + ' ' + sourceLayer;
+    const isBackground = layer.type === 'background' || layer.id === 'background';
+    const isWaterFill = layer.type === 'fill' && /water/i.test(key);
+    const isWaterwayLine = layer.type === 'line' && /waterway/i.test(key);
+    const isLandcover = layer.type === 'fill' && /landcover|land_cover|park|forest|wood|grass/i.test(key);
+    const isPlaceLabel = layer.type === 'symbol' && /place|settlement|city|town|village|country|state|region/i.test(key);
+    const isWaterLabel = layer.type === 'symbol' && /water_name|waterway_name|waterway_label|water_label/i.test(key);
+    const hasTransportNoise = transportPattern.test(key);
+    const hasFeatureNoise = featureNoisePattern.test(key);
+    const visible = isBackground || ((!hasTransportNoise && !hasFeatureNoise) && (isWaterFill || isWaterwayLine || isLandcover || isPlaceLabel || isWaterLabel));
+    try { map.setLayoutProperty(layer.id, 'visibility', visible ? 'visible' : 'none'); } catch {}
+    if (!visible) continue;
+    if (isBackground) {
+      try { map.setPaintProperty(layer.id, 'background-color', colors.land); } catch {}
+    } else if (isWaterFill) {
+      try { map.setPaintProperty(layer.id, 'fill-color', colors.water); } catch {}
+      try { map.setPaintProperty(layer.id, 'fill-outline-color', colors.waterEdge); } catch {}
+      try { map.setPaintProperty(layer.id, 'fill-opacity', .9); } catch {}
+    } else if (isWaterwayLine) {
+      try { map.setPaintProperty(layer.id, 'line-color', colors.waterEdge); } catch {}
+      try { map.setPaintProperty(layer.id, 'line-opacity', .38); } catch {}
+      try { map.setPaintProperty(layer.id, 'line-width', 1); } catch {}
+    } else if (isLandcover) {
+      try { map.setPaintProperty(layer.id, 'fill-color', colors.landcover); } catch {}
+      try { map.setPaintProperty(layer.id, 'fill-opacity', .34); } catch {}
+    } else if (isPlaceLabel || isWaterLabel) {
+      try { map.setPaintProperty(layer.id, 'text-color', colors.label); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-halo-color', colors.land); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-halo-width', 1.2); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-halo-blur', .35); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-opacity', .82); } catch {}
+    }
+  }
+}
+
+function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
+  if (!maplibre?.Map) throw Error('MapLibre GL is unavailable');
+  const host = L.DomUtil.create('div', 'ticket-wallet-comic-vector-layer');
+  const initialSize = map.getSize();
+  Object.assign(host.style, {
+    position: 'absolute',
+    top: '0',
+    left: '0',
+    width: Math.max(1, Math.round(initialSize.x)) + 'px',
+    height: Math.max(1, Math.round(initialSize.y)) + 'px',
+    pointerEvents: 'none',
+    zIndex: '1',
+  });
+  map.getPane('tilePane').appendChild(host);
+  const center = map.getCenter();
+  const comicMap = new maplibre.Map({
+    container: host,
+    style: 'https://tiles.openfreemap.org/styles/bright',
+    center: [center.lng, center.lat],
+    zoom: Math.max(0, map.getZoom() - 1),
+    minZoom: 0,
+    maxZoom: 18,
+    interactive: false,
+    attributionControl: false,
+    fadeDuration: 0,
+    renderWorldCopies: false,
+    maxPitch: 0,
+    dragRotate: false,
+    pitchWithRotate: false,
+    preserveDrawingBuffer: false,
+  });
+  let disposed = false;
+  let settled = false;
+  let comicMapRemoved = false;
+  let syncFrame = 0;
+  let settlementTimer = 0;
+  const mapElement = map.getContainer();
+  const vectorAttribution = '<a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+  const removeComicMap = () => {
+    if (comicMapRemoved) return;
+    comicMapRemoved = true;
+    comicMap.remove();
+  };
+  const applyStyle = () => {
+    if (comicMap.isStyleLoaded()) ticketWalletApplyComicMapStyle(comicMap);
+  };
+  const preserveTileFallback = () => {
+    if (disposed) return;
+    settled = true;
+    window.clearTimeout(settlementTimer);
+    mapElement.classList.add('is-map-base-fallback');
+    if (fallbackTileLayer && !map.hasLayer(fallbackTileLayer)) fallbackTileLayer.addTo(map);
+    map.attributionControl.removeAttribution(vectorAttribution);
+    removeComicMap();
+    host.remove();
+  };
+  const revealVectorMap = () => {
+    if (disposed || settled || !comicMap.isStyleLoaded()) return;
+    if (typeof comicMap.areTilesLoaded === 'function' && !comicMap.areTilesLoaded()) return;
+    applyStyle();
+    // The simplified canvas is intentionally useful even when a region has
+    // no water or city features: its quiet land color is the base map.
+    if (fallbackTileLayer && map.hasLayer(fallbackTileLayer)) map.removeLayer(fallbackTileLayer);
+    mapElement.classList.remove('is-map-base-fallback');
+    map.attributionControl.addAttribution(vectorAttribution);
+    settled = true;
+    window.clearTimeout(settlementTimer);
+  };
+  comicMap.on('style.load', applyStyle);
+  comicMap.once('load', () => {
+    requestAnimationFrame(() => requestAnimationFrame(revealVectorMap));
+  });
+  comicMap.on('idle', revealVectorMap);
+  comicMap.on('error', (event) => {
+    console.warn('Comic vector map request failed; using the standard tile fallback.', event?.error || event);
+    preserveTileFallback();
+  });
+  if (comicMap.isStyleLoaded()) applyStyle();
+  const syncCamera = () => {
+    if (disposed) return;
+    if (syncFrame) cancelAnimationFrame(syncFrame);
+    syncFrame = requestAnimationFrame(() => {
+      syncFrame = 0;
+      if (disposed) return;
+      const current = map.getCenter();
+      const targetZoom = Math.max(0, map.getZoom() - 1);
+      const currentCenter = comicMap.getCenter();
+      if (Math.abs(current.lat - currentCenter.lat) > 0.00001
+        || Math.abs(current.lng - currentCenter.lng) > 0.00001
+        || Math.abs(targetZoom - comicMap.getZoom()) > 0.001) {
+        comicMap.jumpTo({ center: [current.lng, current.lat], zoom: targetZoom });
+      }
+    });
+  };
+  const resize = () => {
+    const size = map.getSize();
+    host.style.width = Math.max(1, Math.round(size.x)) + 'px';
+    host.style.height = Math.max(1, Math.round(size.y)) + 'px';
+    comicMap.resize();
+  };
+  map.on('moveend zoomend', syncCamera);
+  map.on('resize', resize);
+  requestAnimationFrame(resize);
+  settlementTimer = window.setTimeout(() => {
+    if (disposed || settled) return;
+    settled = true;
+    console.warn('Comic vector map timed out; using the standard tile fallback.');
+    preserveTileFallback();
+  }, 8000);
+  const themeObserver = new MutationObserver(applyStyle);
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  map.once('unload', () => {
+    disposed = true;
+    window.clearTimeout(settlementTimer);
+    if (syncFrame) cancelAnimationFrame(syncFrame);
+    themeObserver.disconnect();
+    map.off('moveend zoomend', syncCamera);
+    map.off('resize', resize);
+    removeComicMap();
+  });
+  return comicMap;
+}
+function ticketWalletMapTileUrl() {
+  return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+}
+function ticketWalletMapTileAttribution() {
+  return '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+}
+function ticketWalletMapControlMarkup() {
+  const labels = state.language === 'en'
+    ? { zoomIn: 'Zoom in', zoomOut: 'Zoom out', locate: 'Locate me', fullscreen: 'Toggle fullscreen', toStandard: 'Switch to standard map', toSimplified: 'Switch to simplified map' }
+    : { zoomIn: '放大地图', zoomOut: '缩小地图', locate: '定位到当前位置', fullscreen: '切换全屏', toStandard: '切换为标准地图', toSimplified: '切换为简化地图' };
+  const icons = {
+    'zoom-in': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    'zoom-out': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
+    locate: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
+    fullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5h-5v5M15.5 3.5h5v5M20.5 15.5v5h-5M8.5 20.5h-5v-5"/></svg>',
+    'map-mode': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.7-9 4.8-9-4.8L12 3Z"/><path d="m4 12 8 4.2 8-4.2M4 16.5l8 4.2 8-4.2"/></svg>',
+  };
+  const actions = [
+    ['zoom-in', labels.zoomIn], ['zoom-out', labels.zoomOut], ['locate', labels.locate], ['fullscreen', labels.fullscreen],
+  ];
+  const nextMode = ticketWalletMapMode === 'standard' ? 'simplified' : 'standard';
+  const modeLabel = ticketWalletMapMode === 'standard' ? labels.toSimplified : labels.toStandard;
+  const modeButton = '<button type="button" class="ticket-wallet-map-style-button" data-ticket-wallet-map-mode="' + nextMode + '" aria-pressed="' + (ticketWalletMapMode === 'simplified' ? 'true' : 'false') + '" aria-label="' + escapeHtml(modeLabel) + '" title="' + escapeHtml(modeLabel) + '">' + icons['map-mode'] + '</button>';
+  return '<div class="ticket-wallet-map-controls" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Map controls' : '地图控件') + '">' + actions.map(([action, label]) => '<button type="button" data-ticket-wallet-map-action="' + action + '" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + icons[action] + '</button>').join('') + modeButton + '</div>';
+}
+function ticketWalletChangeMapMode(nextMode, element = $('[data-ticket-wallet-real-map]')) {
+  if (nextMode !== 'standard' && nextMode !== 'simplified' || nextMode === ticketWalletMapMode) return;
+  if (ticketWalletLeafletMap && ticketWalletLeafletMapElement) {
+    const center = ticketWalletLeafletMap.getCenter();
+    ticketWalletMapPendingView = { center: [center.lat, center.lng], zoom: ticketWalletLeafletMap.getZoom() };
+  } else {
+    const fallbackView = element?.__ticketWalletFallbackMap;
+    if (fallbackView?.center && Number.isFinite(fallbackView.zoom)) ticketWalletMapPendingView = { center: [...fallbackView.center], zoom: fallbackView.zoom };
+  }
+  ticketWalletMapMode = nextMode;
+  try { localStorage.setItem('onebox.ticket-wallet-map-mode', nextMode); } catch {}
+  render();
+}
+function ticketWalletMapControlFeedback(button, message, originalLabel, duration = 4000) {
+  if (!button) return;
+  button.title = message;
+  button.setAttribute('aria-label', message);
+  const host = button.closest('.ticket-wallet-fallback-map') || button.closest('.ticket-wallet-map-controls-wrap');
+  let status = host?.querySelector('.ticket-wallet-map-feedback');
+  if (host && !status) {
+    status = document.createElement('span');
+    status.className = 'ticket-wallet-map-feedback';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    host.appendChild(status);
+  }
+  if (status) { status.textContent = message; status.hidden = false; }
+  if (button.__ticketWalletFeedbackTimer) window.clearTimeout(button.__ticketWalletFeedbackTimer);
+  button.__ticketWalletFeedbackTimer = window.setTimeout(() => {
+    if (!button.isConnected) return;
+    button.title = originalLabel;
+    button.setAttribute('aria-label', originalLabel);
+    if (status) status.hidden = true;
+    delete button.__ticketWalletFeedbackTimer;
+  }, duration);
+}
+
+function ticketWalletSyncMapFullscreenViewport(element) {
+  const stage = element?.closest('.ticket-wallet-journey-stage');
+  if (!stage) return;
+  const active = document.fullscreenElement === stage || stage.classList.contains('is-fullscreen');
+  const toggle = stage.querySelector('[data-ticket-wallet-map-action="fullscreen"]');
+  if (toggle) {
+    const label = active
+      ? (state.language === 'en' ? 'Exit fullscreen' : '退出全屏')
+      : (state.language === 'en' ? 'Toggle fullscreen' : '切换全屏');
+    const icon = active
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5v5h-5M15.5 3.5v5h5M20.5 15.5v5h-5M8.5 20.5v-5h-5"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5h-5v5M15.5 3.5h5v5M20.5 15.5v5h-5M8.5 20.5h-5v-5"/></svg>';
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
+    toggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+    toggle.innerHTML = icon;
+  }
+  if (active) {
+    const viewport = window.visualViewport;
+    const width = Math.max(1, Math.round(Number(viewport?.width) || window.innerWidth || document.documentElement.clientWidth));
+    const height = Math.max(1, Math.round(Number(viewport?.height) || window.innerHeight || document.documentElement.clientHeight));
+    stage.style.setProperty('--ticket-wallet-map-viewport-width', width + 'px');
+    stage.style.setProperty('--ticket-wallet-map-viewport-height', height + 'px');
+    if (!stage.__ticketWalletFullscreenViewportAbort) {
+      const listeners = new AbortController();
+      const sync = () => ticketWalletSyncMapFullscreenViewport(element);
+      window.addEventListener('resize', sync, { signal: listeners.signal });
+      window.addEventListener('orientationchange', sync, { signal: listeners.signal });
+      window.visualViewport?.addEventListener('resize', sync, { signal: listeners.signal });
+      document.addEventListener('fullscreenchange', sync, { signal: listeners.signal });
+      stage.__ticketWalletFullscreenViewportAbort = listeners;
+    }
+  } else {
+    stage.style.removeProperty('--ticket-wallet-map-viewport-width');
+    stage.style.removeProperty('--ticket-wallet-map-viewport-height');
+    stage.__ticketWalletFullscreenViewportAbort?.abort();
+    delete stage.__ticketWalletFullscreenViewportAbort;
+  }
+  requestAnimationFrame(() => {
+    const activeMap = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
+    if (activeMap && element.isConnected) activeMap.invalidateSize({ pan: false });
+    else element?.__ticketWalletFallbackMap?.resize?.();
+  });
+}
+
+function ticketWalletHandleMapControl(action, element, button) {
+  const map = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
+  const fallback = element?.__ticketWalletFallbackMap;
+  if (action === 'zoom-in' || action === 'zoom-out') {
+    const direction = action === 'zoom-in' ? 1 : -1;
+    if (map) direction > 0 ? map.zoomIn() : map.zoomOut();
+    else fallback?.zoomBy?.(direction);
+    return;
+  }
+  if (action === 'fullscreen') {
+    const stage = element?.closest('.ticket-wallet-journey-stage');
+    if (!stage) return;
+    const sync = () => ticketWalletSyncMapFullscreenViewport(element);
+    if (document.fullscreenElement === stage) {
+      document.exitFullscreen?.().then(sync).catch(() => {});
+    } else if (stage.classList.contains('is-fullscreen')) {
+      stage.classList.remove('is-fullscreen');
+      sync();
+    } else if (stage.requestFullscreen) {
+      try {
+        Promise.resolve(stage.requestFullscreen()).then(sync).catch(() => { stage.classList.add('is-fullscreen'); sync(); });
+      } catch {
+        stage.classList.add('is-fullscreen');
+        sync();
+      }
+    } else {
+      stage.classList.add('is-fullscreen');
+      sync();
+    }
+    return;
+  }
+  if (action !== 'locate') return;
+  const label = state.language === 'en' ? 'Locate me' : '定位到当前位置';
+  const unavailable = state.language === 'en' ? 'Location is unavailable in this browser' : '当前浏览器不支持定位';
+  const locating = state.language === 'en' ? 'Finding your location…' : '正在获取当前位置…';
+  const located = state.language === 'en' ? 'Location updated' : '已定位到当前位置';
+  const permissionError = state.language === 'en' ? 'Allow location access for this site in browser settings' : '请在浏览器设置中允许此网站使用定位';
+  const unavailableError = state.language === 'en' ? 'Current location is unavailable' : '暂时无法获取当前位置';
+  const timeoutError = state.language === 'en' ? 'Location timed out; try again' : '定位超时，请重试';
+  if (!navigator.geolocation) { ticketWalletMapControlFeedback(button, unavailable, label); return; }
+  button?.setAttribute('aria-busy', 'true');
+  ticketWalletMapControlFeedback(button, locating, label, 20000);
+  navigator.geolocation.getCurrentPosition((position) => {
+    button?.removeAttribute('aria-busy');
+    const latlng = [position.coords.latitude, position.coords.longitude];
+    const activeMap = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
+    if (activeMap && element.__ticketWalletLeaflet) {
+      const L = element.__ticketWalletLeaflet;
+      activeMap.setView(latlng, Math.max(activeMap.getZoom(), 13), { animate: true });
+      if (element.__ticketWalletLocationLayer) activeMap.removeLayer(element.__ticketWalletLocationLayer);
+      element.__ticketWalletLocationLayer = L.circleMarker(latlng, { radius: 8, color: 'var(--panel)', weight: 3, fillColor: 'var(--ink)', fillOpacity: 1 }).addTo(activeMap);
+    } else if (fallback?.setLocation) {
+      fallback.setLocation(latlng);
+    } else {
+      ticketWalletMapControlFeedback(button, unavailableError, label);
+      return;
+    }
+    ticketWalletMapControlFeedback(button, located, label, 2500);
+  }, (error) => {
+    button?.removeAttribute('aria-busy');
+    const message = error?.code === 1 ? permissionError : error?.code === 3 ? timeoutError : unavailableError;
+    ticketWalletMapControlFeedback(button, message, label, 5000);
+  }, { enableHighAccuracy: true, maximumAge: 30000, timeout: 12000 });
+}
+
+function ticketWalletMapPlaceKey(value) {
+  const text = String(value || '').trim().replace(/[（(].*?[）)]/g, '').replace(/\s+/g, '');
+  const aliases = [['上海虹桥', '上海'], ['杭州东', '杭州'], ['南京南', '南京'], ['北京南', '北京'], ['广州南', '广州'], ['深圳北', '深圳']];
+  const alias = aliases.find(([station]) => text.includes(station));
+  return alias ? alias[1] : text.replace(/(?:车站|火车站|站|机场|码头)$/g, '');
+}
+function ticketWalletMapCache() { return parseStored(STORAGE.ticketWalletMapCache, {}) || {}; }
+function saveTicketWalletMapCache(cache) { try { localStorage.setItem(STORAGE.ticketWalletMapCache, JSON.stringify(cache)); } catch { /* private mode can deny storage */ } }
+const TICKET_WALLET_ROUTE_STYLES = Object.freeze({
+  train: { color: 'var(--ticket-wallet-map-route-train)', lineColor: 'var(--ticket-wallet-map-route-train)', dash: '' },
+  flight: { color: 'var(--ticket-wallet-map-route-flight)', lineColor: 'var(--ticket-wallet-map-route-flight)', dash: '3 6' },
+  car: { color: 'var(--ticket-wallet-map-route-car)', lineColor: 'var(--ticket-wallet-map-route-car)', dash: '10 4 2 4' },
+  ferry: { color: 'var(--ticket-wallet-map-route-ferry)', lineColor: 'var(--ticket-wallet-map-route-ferry)', dash: '2 6' },
+});
+const TICKET_WALLET_ROUTE_LABELS = Object.freeze({ train: ['火车', 'Train'], flight: ['飞机', 'Flight'], car: ['汽车', 'Car'], ferry: ['轮船', 'Ferry'] });
+const TICKET_WALLET_PLACE_STYLES = Object.freeze({
+  entertainment: { color: 'var(--ticket-wallet-map-place-entertainment)', icon: TICKET_TYPES.movie.icon },
+  dining: { color: 'var(--ticket-wallet-map-place-dining)', icon: TICKET_TYPES.dining.icon },
+});
+function ticketWalletMapItemStyle(type) { return TICKET_WALLET_PLACE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES.train; }
+function ticketWalletMapItemIcon(type) { return TICKET_WALLET_PLACE_STYLES[type]?.icon || TICKET_TYPES[type]?.icon || TICKET_TYPES.other.icon; }
+function ticketWalletMapRouteType(group) { return group.records.find((record) => TICKET_WALLET_TRAVEL_TYPES.includes(record.type))?.type || 'train'; }
+function ticketWalletMapLegendMarkup() {
+  const category = state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'journeys' ? 'all' : normalizeTicketWalletFilter(state.ticketWalletTypeFilter);
+  const entries = [];
+  const addEntry = (type, label, icon, place = false) => {
+    const active = ticketWalletMapTypeFilter === type;
+    const dimmed = Boolean(ticketWalletMapTypeFilter) && !active;
+    entries.push('<button type="button" class="ticket-wallet-map-legend-item ticket-wallet-map-legend-' + escapeHtml(type) + (active ? ' is-active' : '') + (dimmed ? ' is-dimmed' : '') + '" data-ticket-wallet-map-filter="' + escapeHtml(type) + '" aria-pressed="' + (active ? 'true' : 'false') + '"><span class="ticket-wallet-map-legend-icon" aria-hidden="true">' + icon + '</span><span>' + escapeHtml(label) + '</span>' + (place ? '<b aria-hidden="true"></b>' : '<i aria-hidden="true"></i>') + '</button>');
+  };
+  if (category === 'all' || category === 'travel') TICKET_WALLET_TRAVEL_TYPES.forEach((type) => {
+    addEntry(type, TICKET_WALLET_ROUTE_LABELS[type][state.language === 'en' ? 1 : 0], TICKET_TYPES[type].icon);
+  });
+  if (category === 'all' || category === 'entertainment') addEntry('entertainment', state.language === 'en' ? 'Entertainment' : '娱乐', TICKET_WALLET_PLACE_STYLES.entertainment.icon, true);
+  if (category === 'all' || category === 'dining') addEntry('dining', state.language === 'en' ? 'Dining' : '餐饮', TICKET_WALLET_PLACE_STYLES.dining.icon, true);
+  return entries.length ? '<div class="ticket-wallet-map-legend" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Filter map by type' : '按类型筛选地图') + '">' + entries.join('') + '</div>' : '';
+}
+
+function ticketWalletMapPopupElement(group, label) {
+  const groups = (Array.isArray(group) ? group : [group]).filter(Boolean);
+  const records = [...new Map(groups.flatMap((item) => item.records || []).map((record) => [record.id, record])).values()];
+  const element = document.createElement('div'); const strong = document.createElement('strong'); strong.textContent = label;
+  const small = document.createElement('small'); small.textContent = records.length + (state.language === 'en' ? (records.length === 1 ? ' ticket' : ' tickets') : ' 张票据');
+  element.append(strong, document.createElement('br'), small);
+  records.forEach((record) => {
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'ticket-wallet-map-popup-ticket'; button.dataset.ticketWalletMapTicket = record.id;
+    button.textContent = ticketTypeLabel(record.type) + ' · ' + (record.title || [record.from, record.to].filter(Boolean).join(' → ') || ticketTypeLabel(record.type));
+    button.addEventListener('click', (event) => {
+      event.preventDefault(); event.stopPropagation(); ticketWalletMapFocusId = '';
+      state.ticketWalletTypeFilter = ticketWalletCategoryForType(record.type); saveTicketWalletTypeFilter(); state.ticketWalletView = 'tickets'; state.ticketWalletSelectedId = record.id; state.ticketWalletEditorOpen = false;
+      render();
+    });
+    element.appendChild(button);
+  });
+  return element;
+}
+async function ticketWalletGeocodePlace(value) {
+  const key = ticketWalletMapPlaceKey(value); if (!key) return null;
+  const cache = ticketWalletMapCache(); if (Array.isArray(cache[key])) return cache[key];
+  const local = Object.entries(TICKET_WALLET_CITY_COORDINATES).find(([city]) => key.includes(city) || city.includes(key));
+  if (local) { cache[key] = local[1]; saveTicketWalletMapCache(cache); return local[1]; }
+  if (ticketWalletGeocodePromises.has(key)) return ticketWalletGeocodePromises.get(key);
+  const promise = (async () => { const wait = Math.max(0, ticketWalletGeocodeNextAt - Date.now()); if (wait) await new Promise((resolve) => setTimeout(resolve, wait)); ticketWalletGeocodeNextAt = Date.now() + 1000; const response = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=zh-CN&countrycodes=cn&q=' + encodeURIComponent(String(value || key) + ', 中国'), { headers: { Accept: 'application/json' } }); const items = response.ok ? await response.json() : []; const item = items?.[0]; const coordinates = item && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lon)) ? [Number(item.lat), Number(item.lon)] : null; if (coordinates) { const nextCache = ticketWalletMapCache(); nextCache[key] = coordinates; saveTicketWalletMapCache(nextCache); } return coordinates; })().catch(() => null).finally(() => ticketWalletGeocodePromises.delete(key));
+  ticketWalletGeocodePromises.set(key, promise); return promise;
+}
+function ticketWalletLoadLeaflet() {
+  if (window.L) return Promise.resolve(window.L); if (ticketWalletLeafletPromise) return ticketWalletLeafletPromise;
+  ticketWalletLeafletPromise = (async () => {
+    let lastError = null;
+    for (const [index, asset] of TICKET_WALLET_LEAFLET_ASSETS.entries()) {
+      try {
+        const cssId = 'ticketWalletLeafletCss' + index;
+        if (!document.getElementById(cssId)) { const link = document.createElement('link'); link.id = cssId; link.rel = 'stylesheet'; link.href = asset.css; link.dataset.ticketWalletLeaflet = 'true'; document.head.appendChild(link); }
+        await new Promise((resolve, reject) => { const script = document.createElement('script'); script.async = true; script.dataset.ticketWalletLeaflet = String(index); script.src = asset.js; script.onload = () => window.L ? resolve() : reject(Error('Leaflet unavailable')); script.onerror = () => reject(Error('Leaflet CDN unavailable')); document.head.appendChild(script); });
+        if (window.L) return window.L;
+      } catch (error) { lastError = error; document.querySelector('script[data-ticket-wallet-leaflet="' + index + '"]')?.remove(); }
+    }
+    throw lastError || Error('Leaflet unavailable');
+  })();
+  return ticketWalletLeafletPromise;
+}
+const TICKET_WALLET_MAP_TILE_SIZE = 256;
+function ticketWalletMapProject(point, zoom) {
+  const latitude = Math.max(-85.05112878, Math.min(85.05112878, Number(point[0]) || 0)); const longitude = Number(point[1]) || 0; const scale = TICKET_WALLET_MAP_TILE_SIZE * (2 ** zoom); const radians = latitude * Math.PI / 180; const sin = Math.max(-0.9999, Math.min(0.9999, Math.sin(radians)));
+  return { x: (longitude + 180) / 360 * scale, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale };
+}
+function ticketWalletMapUnproject(point, zoom) {
+  const scale = TICKET_WALLET_MAP_TILE_SIZE * (2 ** zoom); const longitude = point.x / scale * 360 - 180; const mercator = Math.PI * (1 - 2 * point.y / scale); const latitude = 180 / Math.PI * Math.atan(Math.sinh(mercator)); return [latitude, longitude];
+}
+function ticketWalletMapFitZoom(points, width, height) {
+  if (points.length < 2) return 9; for (let zoom = 8; zoom >= 4; zoom -= 1) { const projected = points.map((point) => ticketWalletMapProject(point, zoom)); const spanX = Math.max(...projected.map((point) => point.x)) - Math.min(...projected.map((point) => point.x)); const spanY = Math.max(...projected.map((point) => point.y)) - Math.min(...projected.map((point) => point.y)); if (spanX <= Math.max(180, width - 96) && spanY <= Math.max(120, height - 96)) return zoom; } return 4;
+}
+function ticketWalletMapViewport(points, width, height) {
+  if (!points.length) return { center: [35.8617, 104.1954], zoom: 4 };
+  const zoom = points.length > 1 ? ticketWalletMapFitZoom(points, width, height) : 9;
+  const projected = points.map((point) => ticketWalletMapProject(point, zoom));
+  const midpoint = { x: (Math.min(...projected.map((point) => point.x)) + Math.max(...projected.map((point) => point.x))) / 2, y: (Math.min(...projected.map((point) => point.y)) + Math.max(...projected.map((point) => point.y))) / 2 };
+  return { center: ticketWalletMapUnproject(midpoint, zoom), zoom };
+}
+function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, geocodedPlaces = [], contextGeocodedPlaces = geocodedPlaces) {
+  const models = [];
+  const duplicateRoutes = new Map();
+  const markerGroups = new Map();
+  const addMarker = (point, label, group, type) => {
+    if (!point) return;
+    const key = Number(point[0]).toFixed(4) + ',' + Number(point[1]).toFixed(4);
+    if (!markerGroups.has(key)) markerGroups.set(key, { point, label, type, groups: [] });
+    const marker = markerGroups.get(key);
+    if (!marker.groups.some((item) => item.key === group.key)) marker.groups.push(group);
+  };
+  geocoded.forEach(({ group, from, to }) => {
+    if (!from && !to) return;
+    const type = ticketWalletMapRouteType(group);
+    const style = TICKET_WALLET_ROUTE_STYLES[type];
+    const routeKey = from && to ? from.join(',') + '|' + to.join(',') : '';
+    const duplicateIndex = duplicateRoutes.get(routeKey) || 0;
+    if (routeKey) duplicateRoutes.set(routeKey, duplicateIndex + 1);
+    const points = from && to && duplicateIndex
+      ? [from, [(from[0] + to[0]) / 2 + duplicateIndex * .12, (from[1] + to[1]) / 2 - duplicateIndex * .12], to]
+      : [from, to].filter(Boolean);
+    models.push({ group, from, to, points, type, color: style.lineColor, dash: style.dash });
+    addMarker(from, group.from || (state.language === 'en' ? 'Origin' : '起点'), group, type);
+    addMarker(to, group.to || (state.language === 'en' ? 'Destination' : '终点'), group, type);
+  });
+  geocodedPlaces.forEach(({ entry, point }) => addMarker(point, entry.location, entry.group, entry.type));
+  const allPoints = models.flatMap((model) => [model.from, model.to].filter(Boolean)).concat(geocodedPlaces.map(({ point }) => point).filter(Boolean));
+  const contextPoints = contextGeocoded.flatMap((model) => [model.from, model.to].filter(Boolean)).concat(contextGeocodedPlaces.map(({ point }) => point).filter(Boolean));
+  const previousController = element.__ticketWalletFallbackMap;
+  if (previousController?.cleanup) previousController.cleanup();
+  const interactionAbort = new AbortController();
+  const controller = { zoom: null, center: null, resize: null, cleanup: () => interactionAbort.abort() };
+  const mapSize = () => ({ width: Math.max(320, element.clientWidth || 680), height: Math.max(240, element.clientHeight || 360) });
+  const render = async () => {
+    const { width, height } = mapSize();
+    if (!controller.zoom || !controller.center) {
+      const focused = ticketWalletMapFocusId ? models.find((model) => model.group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
+      const focusedPlace = ticketWalletMapFocusId ? geocodedPlaces.find((place) => place.entry.group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
+      const focusPoints = focused ? [focused.from, focused.to].filter(Boolean) : focusedPlace?.point ? [focusedPlace.point] : [];
+      const viewPoints = focusPoints.length ? focusPoints : contextPoints.length ? contextPoints : allPoints;
+      const viewport = ticketWalletMapPendingView || (viewPoints.length ? ticketWalletMapViewport(viewPoints, width, height) : ticketWalletMapViewportContext || ticketWalletMapViewport([], width, height));
+      if (viewPoints.length) ticketWalletMapViewportContext = viewport;
+      if (ticketWalletMapPendingView) ticketWalletMapPendingView = null;
+      controller.zoom = viewport.zoom;
+      controller.center = [...viewport.center];
+      if (focused || focusedPlace) ticketWalletMapFocusId = '';
+    }
+
+    const center = ticketWalletMapProject(controller.center, controller.zoom);
+    const topLeft = { x: center.x - width / 2, y: center.y - height / 2 };
+    const tiles = [];
+    const retina = window.devicePixelRatio > 1 && controller.zoom < 19;
+    const tileZoom = controller.zoom + (retina ? 1 : 0);
+    const tileSize = TICKET_WALLET_MAP_TILE_SIZE / (retina ? 2 : 1);
+    const firstX = Math.floor(topLeft.x / tileSize) - 1;
+    const lastX = Math.floor((topLeft.x + width) / tileSize) + 1;
+    const firstY = Math.floor(topLeft.y / tileSize) - 1;
+    const lastY = Math.floor((topLeft.y + height) / tileSize) + 1;
+    const tileCount = 2 ** tileZoom;
+    for (let tileX = firstX; tileX <= lastX; tileX += 1) {
+      for (let tileY = firstY; tileY <= lastY; tileY += 1) {
+        if (tileY < 0 || tileY >= tileCount) continue;
+        const wrappedX = ((tileX % tileCount) + tileCount) % tileCount;
+        const tileBase = 'https://tile.openstreetmap.org';
+        tiles.push('<img class="ticket-wallet-fallback-tile" alt="" src="' + tileBase + '/' + tileZoom + '/' + wrappedX + '/' + tileY + '.png" style="width:' + tileSize + 'px!important;height:' + tileSize + 'px!important;left:' + (tileX * tileSize - topLeft.x).toFixed(1) + 'px;top:' + (tileY * tileSize - topLeft.y).toFixed(1) + 'px">');
+      }
+    }
+    const projectOnScreen = (point) => {
+      const projected = ticketWalletMapProject(point, controller.zoom);
+      return { x: projected.x - topLeft.x, y: projected.y - topLeft.y };
+    };
+    const routes = models.map((model) => {
+      const route = model.points.map(projectOnScreen);
+      const id = model.group.records[0]?.id || '';
+      const title = [model.group.from, model.group.to].filter(Boolean).join(' → ');
+      const dash = model.dash ? ' stroke-dasharray="' + model.dash + '"' : '';
+      return '<g class="ticket-wallet-fallback-route" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(title) + '"><title>' + escapeHtml(title) + '</title><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="var(--ticket-wallet-map-route-casing, ' + model.color + ')" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '2.2' : '1.8') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="' + model.color + '" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '1.8' : '1.5') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline></g>';
+    }).join('');
+    const markers = [...markerGroups.values()].map((marker) => {
+      const screen = projectOnScreen(marker.point);
+      const records = [...new Map(marker.groups.flatMap((group) => group.records).map((record) => [record.id, record])).values()];
+      const id = records[0]?.id || '';
+      const label = marker.groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || marker.label;
+      const venueGroup = marker.groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
+      const venueLabel = venueGroup?.from || '';
+      const visibleLabel = ticketWalletMapMode === 'simplified' ? venueLabel || marker.label : label;
+      const typeStyle = ticketWalletMapItemStyle(marker.type);
+      const placeTypes = [...new Set(records.map((record) => ticketWalletCategoryForType(record.type)).filter((type) => ['dining', 'entertainment'].includes(type)))];
+      const placeBadges = (records.length > 1 ? placeTypes : []).map((type, index) => {
+        const color = ticketWalletMapItemStyle(type).color;
+        const x = screen.x + 6 + index * 8;
+        const y = screen.y + 6;
+        const symbol = type === 'dining'
+          ? 'M-1.8 -2.7v2M0 -2.7v2M1.8 -2.7v2M-1.8 -.6h3.6M0 -.6v3.5'
+          : 'M0 -3l.8 2.1L3 0l-2.2.7L0 3l-.8-2.3L-3 0l2.2-.9z';
+        return '<g fill="none" stroke="var(--panel)" stroke-width="1.2"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2" fill="' + color + '"></circle><path d="' + symbol + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" stroke="var(--panel)" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"></path></g>';
+      }).join('');
+      const placeLabel = ticketWalletMapMode === 'simplified' && venueGroup ? '<text class="ticket-wallet-fallback-place-label" x="' + (screen.x + 13).toFixed(1) + '" y="' + (screen.y - 10).toFixed(1) + '">' + escapeHtml(visibleLabel) + '</text>' : '';
+      return '<g class="ticket-wallet-fallback-marker" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(visibleLabel) + '"><title>' + escapeHtml(visibleLabel) + '</title><circle cx="' + screen.x.toFixed(1) + '" cy="' + screen.y.toFixed(1) + '" r="' + (records.length > 1 ? 9 : 7) + '" fill="var(--panel)" stroke="' + typeStyle.color + '" stroke-width="2"></circle>' + (records.length > 1 ? '<text x="' + screen.x.toFixed(1) + '" y="' + (screen.y + 3).toFixed(1) + '" text-anchor="middle">' + records.length + '</text>' : '') + placeBadges + placeLabel + '</g>';
+    }).join('');
+    const currentLocation = controller.currentLocation ? projectOnScreen(controller.currentLocation) : null;
+    const locationMarkup = currentLocation ? '<g class="ticket-wallet-fallback-location" aria-label="' + escapeHtml(state.language === 'en' ? 'Current location' : '当前位置') + '"><circle cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="12"></circle><circle cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="5"></circle></g>' : '';
+    const overlayMarkup = routes + markers + locationMarkup;
+    const isSimplifiedMap = ticketWalletMapMode === 'simplified';
+    let comicMapLibre = null;
+    if (isSimplifiedMap) {
+      try { comicMapLibre = await ticketWalletLoadComicMapLibre(); }
+      catch (error) { console.warn('Comic map engine unavailable; keeping the illustrated paper background.', error); }
+      if (token !== ticketWalletLeafletRenderToken || !element.isConnected) return;
+    }
+    const attribution = isSimplifiedMap ? '' : '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+    const tileMarkup = isSimplifiedMap ? '' : '<div class="ticket-wallet-fallback-tiles">' + tiles.join('') + '</div>';
+    element.innerHTML = '<div class="ticket-wallet-fallback-map' + (isSimplifiedMap ? ' is-simplified-map' : '') + '">' + (isSimplifiedMap ? ticketWalletComicFilterMarkup() : '') + tileMarkup + '<svg class="ticket-wallet-fallback-overlay" viewBox="0 0 ' + width + ' ' + height + '" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Selectable travel routes' : '可点选的出行路线') + '">' + overlayMarkup + '</svg><div class="ticket-wallet-fallback-controls">' + ticketWalletMapControlMarkup() + '</div>' + (attribution ? '<div class="ticket-wallet-fallback-attribution">' + attribution + '</div>' : '') + '</div>';
+    const overlay = element.querySelector('.ticket-wallet-fallback-overlay');
+    overlay?.addEventListener('pointerdown', (event) => { if (event.target.closest('[data-ticket-wallet-map-ticket]')) event.stopPropagation(); });
+    overlay?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const target = event.target.closest('[data-ticket-wallet-map-ticket]');
+      if (!target) return;
+      event.preventDefault(); target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    element.querySelectorAll('[data-ticket-wallet-map-action]').forEach((button) => button.addEventListener('click', (event) => {
+      event.preventDefault(); event.stopPropagation();
+      ticketWalletHandleMapControl(button.dataset.ticketWalletMapAction, element, button);
+    }));
+  };
+  controller.resize = render;
+  const zoomAround = (screenX, screenY, direction) => {
+    if (!controller.zoom || !controller.center) return;
+    const { width, height } = mapSize();
+    const nextZoom = Math.max(3, Math.min(19, controller.zoom + direction));
+    if (nextZoom === controller.zoom) return;
+    const centerPixel = ticketWalletMapProject(controller.center, controller.zoom);
+    const topLeft = { x: centerPixel.x - width / 2, y: centerPixel.y - height / 2 };
+    const geographicPoint = ticketWalletMapUnproject({ x: topLeft.x + screenX, y: topLeft.y + screenY }, controller.zoom);
+    const nextPixel = ticketWalletMapProject(geographicPoint, nextZoom);
+    controller.zoom = nextZoom;
+    controller.center = ticketWalletMapUnproject({ x: nextPixel.x - screenX + width / 2, y: nextPixel.y - screenY + height / 2 }, nextZoom);
+    render();
+  };
+  controller.zoomBy = (direction) => { const { width, height } = mapSize(); zoomAround(width / 2, height / 2, direction); };
+  controller.setLocation = (latlng) => { controller.center = [...latlng]; controller.zoom = 13; controller.currentLocation = [...latlng]; render(); };
+  let drag = null;
+  const pointers = new Map();
+  let pinch = null;
+  const mapPointFromEvent = (event) => {
+    const rect = element.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+  const beginDrag = (pointer) => {
+    drag = { pointerId: pointer.pointerId, startX: pointer.x, startY: pointer.y, center: controller.center ? [...controller.center] : null };
+    pinch = null;
+  };
+  const beginPinch = () => {
+    if (pointers.size < 2 || !controller.center || !controller.zoom) return;
+    const [first, second] = [...pointers.values()];
+    const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+    const distance = Math.max(1, Math.hypot(first.x - second.x, first.y - second.y));
+    const { width, height } = mapSize();
+    const centerPixel = ticketWalletMapProject(controller.center, controller.zoom);
+    const topLeft = { x: centerPixel.x - width / 2, y: centerPixel.y - height / 2 };
+    pinch = { startDistance: distance, startZoom: controller.zoom, anchor: ticketWalletMapUnproject({ x: topLeft.x + midpoint.x, y: topLeft.y + midpoint.y }, controller.zoom) };
+    drag = null;
+  };
+  const updatePinch = () => {
+    if (!pinch || pointers.size < 2) return;
+    const [first, second] = [...pointers.values()];
+    const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+    const distance = Math.max(1, Math.hypot(first.x - second.x, first.y - second.y));
+    const nextZoom = Math.max(3, Math.min(19, Math.round(pinch.startZoom + Math.log2(distance / pinch.startDistance))));
+    const { width, height } = mapSize();
+    const anchorPixel = ticketWalletMapProject(pinch.anchor, nextZoom);
+    controller.zoom = nextZoom;
+    controller.center = ticketWalletMapUnproject({ x: anchorPixel.x - midpoint.x + width / 2, y: anchorPixel.y - midpoint.y + height / 2 }, nextZoom);
+    render();
+  };
+  element.addEventListener('wheel', (event) => {
+    if (!element.querySelector('.ticket-wallet-fallback-map') || event.target.closest('button, a, [data-ticket-wallet-map-ticket]')) return;
+    event.preventDefault(); const point = mapPointFromEvent(event); zoomAround(point.x, point.y, event.deltaY < 0 ? 1 : -1);
+  }, { passive: false, signal: interactionAbort.signal });
+  element.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.target.closest('button, a, [data-ticket-wallet-map-ticket]') || !element.querySelector('.ticket-wallet-fallback-map')) return;
+    const point = mapPointFromEvent(event);
+    pointers.set(event.pointerId, { pointerId: event.pointerId, x: point.x, y: point.y });
+    element.setPointerCapture?.(event.pointerId);
+    if (pointers.size >= 2) beginPinch(); else beginDrag({ pointerId: event.pointerId, x: point.x, y: point.y });
+    event.preventDefault();
+  }, { signal: interactionAbort.signal });
+  element.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    const point = mapPointFromEvent(event);
+    pointers.set(event.pointerId, { pointerId: event.pointerId, x: point.x, y: point.y });
+    if (pointers.size >= 2 && pinch) { updatePinch(); event.preventDefault(); return; }
+    if (!drag || drag.pointerId !== event.pointerId || !drag.center || !controller.zoom) return;
+    const centerPixel = ticketWalletMapProject(drag.center, controller.zoom);
+    controller.center = ticketWalletMapUnproject({ x: centerPixel.x - (point.x - drag.startX), y: centerPixel.y - (point.y - drag.startY) }, controller.zoom);
+    render(); event.preventDefault();
+  }, { passive: false, signal: interactionAbort.signal });
+  const stopDragging = (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    try { element.releasePointerCapture?.(event.pointerId); } catch {}
+    if (pinch && pointers.size < 2) { pinch = null; const remaining = pointers.values().next().value; if (remaining) beginDrag(remaining); }
+    if (drag?.pointerId === event.pointerId) drag = null;
+  };
+  element.addEventListener('pointerup', stopDragging, { signal: interactionAbort.signal });
+  element.addEventListener('pointercancel', stopDragging, { signal: interactionAbort.signal });
+  render();
+  element.__ticketWalletFallbackMap = controller;
+}
+function ticketWalletMapError(element, geocoded = [], contextGeocoded = geocoded, geocodedPlaces = [], contextGeocodedPlaces = geocodedPlaces) { ticketWalletFallbackMap(element, geocoded, contextGeocoded, geocodedPlaces, contextGeocodedPlaces); }
+function ticketWalletMapMarkerIcon(L, type, count, placeTypes = []) {
+  const style = ticketWalletMapItemStyle(type);
+  const content = count > 1 ? '<b>' + count + '</b>' : ticketWalletMapItemIcon(type);
+  const badges = placeTypes.map((placeType) => {
+    const placeStyle = ticketWalletMapItemStyle(placeType);
+    return '<i class="ticket-wallet-map-marker-badge" style="--map-badge-color:' + placeStyle.color + '">' + ticketWalletMapItemIcon(placeType) + '</i>';
+  }).join('');
+  return L.divIcon({
+    className: 'ticket-wallet-map-div-icon' + (ticketWalletMapMode === 'simplified' ? ' ticket-wallet-map-div-icon-comic' : ''),
+    html: '<span class="ticket-wallet-map-marker" style="--map-point-color:' + style.color + '">' + content + badges + '</span>',
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  });
+}
+async function hydrateTicketWalletMap() {
+  const element = $('[data-ticket-wallet-real-map]');
+  if (!element) {
+    ticketWalletLeafletRenderToken += 1;
+    if (ticketWalletLeafletMap) { try { ticketWalletLeafletMap.remove(); } catch {} }
+    ticketWalletLeafletMap = null; ticketWalletLeafletMapElement = null;
+    return;
+  }
+  try { ticketWalletJourneyTrackRecords = await window.OneBoxTrack?.listRecords?.() || []; }
+  catch { ticketWalletJourneyTrackRecords = []; }
+  ticketWalletJourneyTracksLoaded = true;
+  const journeyList = $('[data-ticket-wallet-journey-list]');
+  if (journeyList && element.isConnected) journeyList.innerHTML = renderTicketWalletJourneyEntries();
+  if (ticketWalletLeafletPendingElement === element) return;
+  if (ticketWalletLeafletMap && ticketWalletLeafletMapElement !== element) {
+    try { ticketWalletLeafletMap.remove(); } catch {}
+    ticketWalletLeafletMap = null; ticketWalletLeafletMapElement = null;
+  }
+  if (ticketWalletLeafletMap && ticketWalletLeafletMapElement === element) { ticketWalletLeafletMap.invalidateSize(); return; }
+
+  const token = ++ticketWalletLeafletRenderToken;
+  ticketWalletLeafletPendingElement = element;
+  const journeys = ticketWalletMapJourneys(state.ticketWallet);
+  const placeEntries = ticketWalletMapPlaceEntries(state.ticketWallet);
+  const journeyTracks = ticketWalletJourneyTrackRecords.filter((track) => Array.isArray(track.points) && track.points.length > 0);
+  element.classList.toggle('is-empty', !journeys.length && !placeEntries.length && !journeyTracks.length);
+  const geocoded = [];
+  const geocodedPlaces = [];
+  try {
+    for (const group of journeys) geocoded.push({ group, from: await ticketWalletGeocodePlace(group.from), to: await ticketWalletGeocodePlace(group.to) });
+    for (const entry of placeEntries) {
+      let point = null;
+      for (const location of [entry.location, ...(entry.fallbackLocations || [])]) {
+        point = await ticketWalletGeocodePlace(location);
+        if (point) break;
+      }
+      geocodedPlaces.push({ entry, point });
+    }
+    if (token !== ticketWalletLeafletRenderToken || !element.isConnected) return;
+
+    const L = await ticketWalletLoadLeaflet();
+    if (token !== ticketWalletLeafletRenderToken || !element.isConnected) return;
+    const isSimplifiedMap = ticketWalletMapMode === 'simplified';
+    element.innerHTML = '';
+    element.classList.toggle('is-simplified-map', isSimplifiedMap);
+    const mapMaxZoom = 19;
+    const map = L.map(element, { zoomControl: false, scrollWheelZoom: true, touchZoom: true, dragging: true, doubleClickZoom: true, attributionControl: true, maxZoom: mapMaxZoom, minZoom: 1, maxBounds: [[180, -Infinity], [-180, Infinity]], maxBoundsViscosity: 1 });
+    element.__ticketWalletMap = map;
+    element.__ticketWalletLeaflet = L;
+    if (isSimplifiedMap) element.insertAdjacentHTML('afterbegin', ticketWalletComicFilterMarkup());
+    const fallbackTileLayer = L.tileLayer(ticketWalletMapTileUrl(), { maxZoom: mapMaxZoom, detectRetina: true, attribution: ticketWalletMapTileAttribution() }).addTo(map);
+    element.classList.toggle('is-map-base-fallback', isSimplifiedMap);
+    const mapControls = L.control({ position: 'bottomright' });
+    mapControls.onAdd = () => {
+      const container = L.DomUtil.create('div', 'leaflet-control ticket-wallet-map-controls-wrap');
+      container.innerHTML = ticketWalletMapControlMarkup();
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      container.querySelectorAll('[data-ticket-wallet-map-action]').forEach((button) => {
+        L.DomEvent.on(button, 'click', (event) => {
+          L.DomEvent.stop(event);
+          ticketWalletHandleMapControl(button.dataset.ticketWalletMapAction, element, button);
+        });
+      });
+      container.querySelectorAll('[data-ticket-wallet-map-mode]').forEach((button) => {
+        L.DomEvent.on(button, 'click', (event) => {
+          L.DomEvent.stop(event);
+          ticketWalletChangeMapMode(button.dataset.ticketWalletMapMode, element);
+        });
+      });
+      return container;
+    };
+    mapControls.addTo(map);
+    const bounds = [];
+    const duplicateRoutes = new Map();
+    const pointGroups = new Map();
+    const pointLayers = [];
+    const routeLayers = [];
+    const journeyTrackLayers = [];
+    const addPoint = (point, label, group, type) => {
+      if (!point) return;
+      bounds.push(point);
+      const key = Number(point.lat).toFixed(4) + ',' + Number(point.lng).toFixed(4);
+      if (!pointGroups.has(key)) pointGroups.set(key, { point, label, type, groups: [] });
+      const cluster = pointGroups.get(key);
+      if (!cluster.groups.some((item) => item.key === group.key)) cluster.groups.push(group);
+    };
+
+    geocoded.forEach(({ group, from, to }) => {
+      if (!from && !to) return;
+      const type = ticketWalletMapRouteType(group);
+      const routeStyle = TICKET_WALLET_ROUTE_STYLES[type];
+      const fromPoint = from ? L.latLng(from[0], from[1]) : null;
+      const toPoint = to ? L.latLng(to[0], to[1]) : null;
+      addPoint(fromPoint, group.from || (state.language === 'en' ? 'Origin' : '起点'), group, type);
+      addPoint(toPoint, group.to || (state.language === 'en' ? 'Destination' : '终点'), group, type);
+      if (!fromPoint || !toPoint) return;
+
+      const routeKey = fromPoint.lat + ',' + fromPoint.lng + '|' + toPoint.lat + ',' + toPoint.lng;
+      const duplicateIndex = duplicateRoutes.get(routeKey) || 0;
+      duplicateRoutes.set(routeKey, duplicateIndex + 1);
+      const routePoints = duplicateIndex
+        ? [fromPoint, L.latLng((fromPoint.lat + toPoint.lat) / 2 + duplicateIndex * .12, (fromPoint.lng + toPoint.lng) / 2 - duplicateIndex * .12), toPoint]
+        : [fromPoint, toPoint];
+      const route = L.polyline(routePoints, {
+        color: routeStyle.lineColor,
+        weight: ticketWalletMapMode === 'simplified' ? 2.2 : 1.8,
+        opacity: ticketWalletMapMode === 'simplified' ? .92 : .78,
+        className: 'ticket-wallet-map-route' + (ticketWalletMapMode === 'simplified' ? ' ticket-wallet-map-route-comic' : ''),
+        dashArray: routeStyle.dash || null,
+        lineCap: 'round',
+        lineJoin: 'round',
+        smoothFactor: 0,
+        noClip: true,
+      }).addTo(map).bindPopup(ticketWalletMapPopupElement(group, (group.from || '起点') + ' → ' + (group.to || '终点')));
+      routeLayers.push({ layer: route, points: routePoints, group });
+    });
+    geocodedPlaces.forEach(({ entry, point }) => {
+      if (!point) return;
+      addPoint(L.latLng(point[0], point[1]), entry.location, entry.group, entry.type);
+    });
+    const trackColor = 'var(--ticket-wallet-map-track-line, var(--ink))';
+    journeyTracks.forEach((track) => {
+      const points = track.points.filter((point) => Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))).map((point) => L.latLng(Number(point.lat), Number(point.lng)));
+      if (!points.length) return;
+      bounds.push(...points);
+      const popup = document.createElement('div');
+      const title = document.createElement('strong'); title.textContent = track.name || (state.language === 'en' ? 'Recorded route' : '记录的路线');
+      const date = document.createElement('small'); date.textContent = new Date(track.start || track.saved || 0).toLocaleString();
+      popup.append(title, document.createElement('br'), date);
+      const route = points.length > 1
+        ? L.polyline(points, { color: trackColor, weight: ticketWalletMapMode === 'simplified' ? 2.8 : 2.3, opacity: .96, className: 'ticket-wallet-map-track', lineCap: 'round', lineJoin: 'round' }).addTo(map).bindPopup(popup)
+        : L.circleMarker(points[0], { radius: 5, color: trackColor, weight: 1.7, fillColor: 'var(--panel)', fillOpacity: 1 }).addTo(map).bindPopup(popup);
+      journeyTrackLayers.push({ id: track.id, layer: route, points });
+      if (points.length > 1) points.forEach((point, index) => {
+        if (index !== 0 && index !== points.length - 1) return;
+        L.circleMarker(point, { radius: 4, color: trackColor, weight: 1.6, fillColor: 'var(--panel)', fillOpacity: 1 }).addTo(map);
+      });
+      (track.waypoints || []).forEach((waypoint) => {
+        const lat = Number(waypoint.lat); const lng = Number(waypoint.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        const point = L.latLng(lat, lng); bounds.push(point);
+        L.circleMarker(point, { radius: 3.5, color: trackColor, weight: 1.4, fillColor: trackColor, fillOpacity: 1 }).addTo(map).bindTooltip(waypoint.name || (state.language === 'en' ? 'Waypoint' : '轨迹点'));
+      });
+    });
+
+    pointGroups.forEach((cluster) => {
+      const records = [...new Map(cluster.groups.flatMap((group) => group.records).map((record) => [record.id, record])).values()];
+      const type = cluster.type;
+      const label = cluster.groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || cluster.label;
+      const venueGroup = cluster.groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
+      const venueLabel = venueGroup?.from || '';
+      const hasVenueLabel = Boolean(venueGroup);
+      const usePermanentLabel = hasVenueLabel;
+      const visibleLabel = ticketWalletMapMode === 'simplified' ? venueLabel || cluster.label : label;
+      const placeTypes = [...new Set(records.map((record) => ticketWalletCategoryForType(record.type)).filter((placeType) => ['dining', 'entertainment'].includes(placeType)))];
+      const placeBadges = records.length > 1 ? placeTypes : [];
+      const marker = L.marker(cluster.point, { icon: ticketWalletMapMarkerIcon(L, type, records.length, placeBadges), keyboard: true, riseOnHover: true })
+        .addTo(map)
+        .bindTooltip(visibleLabel, { permanent: usePermanentLabel, direction: 'top', offset: [0, -12], className: usePermanentLabel ? 'ticket-wallet-place-label' : '' })
+        .bindPopup(ticketWalletMapPopupElement(cluster.groups, cluster.label));
+      pointLayers.push({ layer: marker, groups: cluster.groups });
+    });
+
+    const syncRouteLayers = () => {
+      routeLayers.forEach(({ layer, points }) => layer.setLatLngs(points));
+      pointLayers.forEach(({ layer }, index) => layer.setZIndexOffset(1000 + index));
+    };
+    syncRouteLayers();
+    map.on('zoomend moveend resize', syncRouteLayers);
+    requestAnimationFrame(() => { map.invalidateSize(); syncRouteLayers(); });
+    const viewport = ticketWalletMapViewport(bounds.map((point) => [point.lat, point.lng]), element.clientWidth || 680, element.clientHeight || 360);
+    ticketWalletMapViewportContext = viewport;
+    const focused = ticketWalletMapFocusId ? geocoded.find(({ group }) => group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
+    const focusedPlace = ticketWalletMapFocusId ? geocodedPlaces.find(({ entry, point }) => Boolean(point) && entry.group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
+    if (focused) {
+      const focusPoints = [focused.from, focused.to].filter(Boolean).map((point) => L.latLng(point[0], point[1]));
+      if (focusPoints.length > 1) map.fitBounds(focusPoints, { padding: [48, 48], maxZoom: 8, animate: false });
+      else if (focusPoints.length) map.setView(focusPoints[0], 10, { animate: false });
+      routeLayers.find(({ group }) => group.key === focused.group.key)?.layer.openPopup();
+      pointLayers.find(({ groups }) => groups.some((group) => group.key === focused.group.key))?.layer.openPopup();
+      ticketWalletMapFocusId = '';
+    } else if (focusedPlace) {
+      const point = focusedPlace.point;
+      map.setView(L.latLng(point[0], point[1]), 10, { animate: false });
+      pointLayers.find(({ groups }) => groups.some((group) => group.key === focusedPlace.entry.group.key))?.layer.openPopup();
+      ticketWalletMapFocusId = '';
+    } else if (ticketWalletJourneyTrackFocusId && journeyTrackLayers.some(({ id }) => id === ticketWalletJourneyTrackFocusId)) {
+      const focusedTrack = journeyTrackLayers.find(({ id }) => id === ticketWalletJourneyTrackFocusId);
+      if (focusedTrack.points.length > 1) map.fitBounds(focusedTrack.points, { padding: [48, 48], maxZoom: 13, animate: false });
+      else map.setView(focusedTrack.points[0], 13, { animate: false });
+      focusedTrack.layer.openPopup();
+      ticketWalletJourneyTrackFocusId = '';
+    } else {
+      const pendingView = ticketWalletMapPendingView;
+      map.setView(pendingView?.center || viewport.center, pendingView?.zoom || viewport.zoom);
+      ticketWalletMapPendingView = null;
+    }
+    if (isSimplifiedMap && comicMapLibre?.Map) {
+      try { ticketWalletMountComicMap(L, map, comicMapLibre, fallbackTileLayer); }
+      catch (error) { console.warn('Illustrated map could not be mounted; keeping the paper background.', error); }
+    }
+    ticketWalletLeafletMap = map;
+    ticketWalletLeafletMapElement = element;
+  } catch {
+    if (token === ticketWalletLeafletRenderToken && element.isConnected) ticketWalletMapError(element, geocoded, geocoded, geocodedPlaces, geocodedPlaces);
+  } finally {
+    if (ticketWalletLeafletPendingElement === element) ticketWalletLeafletPendingElement = null;
+  }
+}
+function ticketWalletJourneyMapMarkup(journeys, places = []) {
+  const hasMapItems = journeys.length || places.length;
+  return '<section class="ticket-wallet-route-map"><div class="ticket-wallet-route-map-canvas"><div class="ticket-wallet-map-overlay">' + ticketWalletMapLegendMarkup() + '</div><div class="ticket-wallet-real-map' + (hasMapItems || ticketWalletJourneyTrackRecords.length ? '' : ' is-empty') + '" data-ticket-wallet-real-map role="region" aria-label="' + escapeHtml(state.language === 'en' ? 'Ticket and track routes' : '票据与轨迹地图') + '"><div class="ticket-wallet-map-loading">' + escapeHtml(state.language === 'en' ? 'Loading map…' : '正在加载地图…') + '</div></div></div></section>';
+}
+function renderTicketWalletJourneys() {
+  const journeys = ticketWalletMapJourneys(state.ticketWallet);
+  const places = ticketWalletMapPlaceEntries(state.ticketWallet);
+  return '<div class="ticket-wallet-journey-stage" data-ticket-wallet-journey-stage>' + ticketWalletJourneyMapMarkup(journeys, places) + (window.OneBoxTrack?.renderJourneyControls?.() || '') + '</div>';
+}
+function ticketWalletJourneyTimestamp(value) {
+  const timestamp = typeof value === 'number' ? value : new Date(value || 0).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+function renderTicketWalletJourneyEntries() {
+  const entries = [];
+  ticketWalletJourneys(state.ticketWallet).forEach((group) => {
+    const first = group.records.find((record) => (TICKET_WALLET_TRAVEL_TYPES.includes(record.type) && record.from && record.to) || ticketWalletMapPlaceEntry(record)) || group.records[0];
+    entries.push({ type: 'ticket', timestamp: ticketWalletJourneyTimestamp(group.start), group, first });
+  });
+  ticketWalletJourneyTrackRecords.forEach((track) => entries.push({ type: 'track', timestamp: ticketWalletJourneyTimestamp(track.start || track.saved), track }));
+  entries.sort((a, b) => b.timestamp - a.timestamp);
+  if (!entries.length) return '<div class="ticket-wallet-journey-empty">' + escapeHtml(!ticketWalletJourneyTracksLoaded ? (state.language === 'en' ? 'Loading journey records…' : '正在读取旅程记录…') : (state.language === 'en' ? 'No journey records yet.' : '还没有旅程记录。')) + '</div>';
+  return entries.map((entry) => {
+    if (entry.type === 'track') {
+      const track = entry.track;
+      const distance = Number(track.distance || 0);
+      const distanceLabel = distance >= 1000 ? (distance / 1000).toFixed(2) + ' km' : Math.round(distance) + ' m';
+      const details = new Date(track.start || track.saved || 0).toLocaleString() + ' · ' + distanceLabel;
+      return '<article class="ticket-wallet-journey-card ticket-wallet-journey-entry ticket-wallet-journey-track-entry"><button type="button" class="ticket-wallet-journey-entry-main" data-ticket-wallet-track-focus="' + escapeHtml(track.id) + '"><span class="ticket-wallet-journey-entry-type">' + escapeHtml(state.language === 'en' ? 'Track' : '轨迹') + '</span><strong>' + escapeHtml(track.name || (state.language === 'en' ? 'Recorded route' : '记录的路线')) + '</strong><small>' + escapeHtml(details) + '</small></button><div class="ticket-wallet-journey-entry-actions"><button type="button" data-track-export="' + escapeHtml(track.id) + '">' + escapeHtml(state.language === 'en' ? 'GPX' : '导出') + '</button><button type="button" data-track-delete="' + escapeHtml(track.id) + '">' + escapeHtml(t('ticketWalletDelete')) + '</button></div></article>';
+    }
+    const group = entry.group;
+    const first = entry.first;
+    const title = [group.from || '—', group.to ? '→ ' + group.to : ''].filter(Boolean).join(' ');
+    const timeline = group.records.map((record) => '<div class="ticket-wallet-timeline-item"><span class="ticket-wallet-timeline-dot ' + escapeHtml(record.type) + '">' + ((TICKET_TYPES[record.type] || TICKET_TYPES.other).icon) + '</span><div><strong>' + escapeHtml(record.title || ticketTypeLabel(record.type)) + '</strong><small>' + escapeHtml(ticketWalletDateLabel(record.departAt || record.createdAt)) + (record.carrier ? ' · ' + escapeHtml(record.carrier) : '') + '</small></div></div>').join('');
+    const memory = group.memory ? '<div class="ticket-wallet-memory-preview"><strong>' + escapeHtml(group.memory.title || t('ticketWalletMemory')) + '</strong><p>' + escapeHtml(group.memory.description || '') + '</p></div>' : '';
+    return '<article class="ticket-wallet-journey-card ticket-wallet-journey-entry"><button type="button" class="ticket-wallet-journey-entry-main" data-ticket-wallet-journey-focus="' + escapeHtml(first?.id || '') + '"><span class="ticket-wallet-eyebrow">' + escapeHtml(ticketWalletDateLabel(group.start, false)) + ' · ' + escapeHtml(state.language === 'en' ? 'Tickets' : '票据') + '</span><strong class="ticket-wallet-journey-entry-title">' + escapeHtml(title) + '</strong></button><div class="ticket-wallet-timeline">' + timeline + '</div>' + memory + '<div class="ticket-wallet-journey-actions"><button class="secondary" data-ticket-wallet-memory="' + escapeHtml(group.key) + '">' + escapeHtml(group.memory ? t('ticketWalletEditMemory') : t('ticketWalletAddMemory')) + '</button><button class="ghost" data-ticket-wallet-share="' + escapeHtml(group.key) + '">' + escapeHtml(t('ticketWalletShare')) + '</button></div></article>';
+  }).join('');
+}
+function ticketWalletJourneyTabsMarkup() {
+  const tabs = [
+    ['tickets', t('ticketWalletTickets'), '<rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M8 9h8M8 13h5"></path>'],
+    ['journeys', t('ticketWalletJourneys'), '<path d="M5 19c4-1 6-4 7-7s3-6 7-7"></path><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="5" r="2"></circle>'],
+  ];
+  return '<div class="ticket-wallet-tabs ticket-wallet-view-switcher journey-tabs" role="tablist" aria-label="' + escapeHtml(t('journey')) + '">' + tabs.map(([id, label, icon]) => '<button type="button" class="' + (state.ticketWalletView === id ? 'active' : '') + '" data-ticket-wallet-view="' + id + '" role="tab" aria-selected="' + (state.ticketWalletView === id ? 'true' : 'false') + '"><span class="ticket-wallet-view-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + icon + '</svg></span><span>' + escapeHtml(label) + '</span></button>').join('') + '</div>';
+}
+function renderTicketWallet() {
+  const ticketWalletCardLayout = TicketWalletLayout.normalize(state.ticketWalletCardLayout);
+  const ticketWalletFilterRow = ticketWalletFilterRowMarkup();
+  const ticketWalletViewSwitcher = ticketWalletJourneyTabsMarkup();
+  const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
+  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + ticketWalletPageBodyMarkup() + '</div></div></div>' + ticketWalletAddSheetMarkup() + '</div>';
+}
+
+function isValidAccountEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? '').trim());
+}
+function renderAccountCloudSection(profileAvatarMarkup = '') {
+  const github = state.github || {};
+  const githubUser = github.user || null;
+  const connected = Boolean(github.token && githubUser);
+  const sync = state.githubSync || { active: false, mode: '', progress: 0, message: '', error: '' };
+  const waiting = Boolean(github.deviceCode);
+  const agreementChecked = state.githubAgreementAccepted === true;
+  const loginMode = state.accountLoginMode === 'github' ? 'github' : 'email';
+  const accountEmailValid = isValidAccountEmail(state.accountEmail);
+  const accountVerificationCodePresent = Boolean(String(state.accountVerificationCode || '').trim());
+  const accountSubmitDisabled = !agreementChecked || (loginMode === 'email' && (!accountEmailValid || !accountVerificationCodePresent));
+  const currentLevel = petCurrentLevel();
+  const currentLevelPoints = Math.max(0, Number(state.petProfile?.points) || 0);
+  const nextLevel = PET_LEVELS.find((item) => item.level > currentLevel.level);
+  const currentLevelTarget = nextLevel ? nextLevel.minPoints : currentLevel.minPoints;
+  const currentLevelSummary = '<span class="account-cloud-current-points">' + currentLevelPoints + '/' + currentLevelTarget + '</span>';
+  const accountLevelBadge = currentLevel.level >= 0 ? '<span class="account-cloud-rank-badge" aria-hidden="true">V' + currentLevel.level + '</span>' : '';
+  const uploadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
+  const downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
+  const syncActions = '<div class="account-cloud-actions"><button type="button" data-github-upload aria-label="' + escapeHtml(t('githubBackup')) + '" title="' + escapeHtml(t('githubBackup')) + '" ' + (sync.active ? 'disabled' : '') + '>' + uploadIcon + '</button><button type="button" data-github-download aria-label="' + escapeHtml(t('githubRestore')) + '" title="' + escapeHtml(t('githubRestore')) + '" ' + (sync.active ? 'disabled' : '') + '>' + downloadIcon + '</button></div>';
+  const connectedStatus = connected
+    ? '<div class="account-cloud-connected-view"><div class="account-cloud-status"><span class="account-cloud-avatar-wrap"><span class="github-avatar' + (githubAvatarUrl(githubUser) ? '' : ' is-fallback') + '">' + (githubAvatarMarkup(githubUser) || accountProviderIcon('github')) + '</span>' + accountLevelBadge + '</span><span class="account-cloud-identity"><span class="account-cloud-identity-details"><strong class="account-cloud-username">' + escapeHtml(githubUser.login || 'GitHub') + '</strong>' + currentLevelSummary + '</span></span>' + syncActions + '</div></div>'
+    : '';
+  const agreement = '<label class="account-cloud-agreement account-email-agreement"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + escapeHtml(t('githubAgreementCheck')) + ' <button type="button" class="github-agreement-link" data-open-agreement>' + escapeHtml(t('viewAgreement')) + '</button></span></label>';
+  const loginForm = '<div class="account-email-login" data-account-login-form data-login-mode="' + loginMode + '">' +
+    '<div class="account-login-fields">' +
+      '<label class="account-login-field"><span>' + escapeHtml(state.language === 'en' ? t('accountEmail') : '邮　箱') + '</span><input id="accountEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" value="' + escapeHtml(state.accountEmail || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '></label>' +
+      '<label class="account-login-field"><span>' + escapeHtml(t('accountVerificationCode')) + '</span><span class="account-login-code-control"><input id="accountVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="' + escapeHtml(state.language === 'en' ? 'Enter code' : '请输入验证码') + '" value="' + escapeHtml(state.accountVerificationCode || '') + '" data-account-mode-input ' + (loginMode === 'github' ? 'disabled aria-disabled="true"' : '') + '><button type="button" class="account-login-send-code" data-account-send-code aria-label="' + escapeHtml(t('accountSendCode')) + '" title="' + escapeHtml(t('accountSendCode')) + '" ' + (loginMode === 'github' || !accountEmailValid ? 'disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21.317 14.035a.5.5 0 0 1 .649.647l-2.75 7a.5.5 0 0 1-.928.01l-1.012-2.428a1 1 0 0 0-.54-.54l-2.427-1.008a.5.5 0 0 1 .008-.927z"></path><path d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6.93"></path><path d="m22 7-8.97 5.7a2 2 0 0 1-2.06 0L2 7"></path></svg></button></span></label>' +
+    '</div><div class="account-login-choice-row">' + agreement +
+    '<div class="account-login-provider-switch" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Sign-in method' : '登录方式') + '">' +
+      '<button type="button" class="account-login-provider' + (loginMode === 'email' ? ' is-active' : '') + '" data-account-mode="email" aria-label="' + escapeHtml(t('accountEmail')) + '" title="' + escapeHtml(t('accountEmail')) + '" aria-pressed="' + String(loginMode === 'email') + '">' + accountProviderIcon('email') + '</button>' +
+      '<button type="button" class="account-login-provider' + (loginMode === 'github' ? ' is-active' : '') + '" data-account-mode="github" aria-label="GitHub" title="GitHub" aria-pressed="' + String(loginMode === 'github') + '">' + accountProviderIcon('github') + '</button>' +
+    '</div></div>' +
+    (waiting ? '<button type="button" class="account-login-submit" data-github-cancel>' + escapeHtml(t('githubCancel')) + '</button>' : '<button type="button" class="account-login-submit" data-account-submit ' + (accountSubmitDisabled ? 'disabled' : '') + '>' + escapeHtml(t('accountLoginAction')) + '</button>') +
+    '</div>';
+  const deviceCode = github.userCode
+    ? '<div class="device-code"><strong>' + escapeHtml(github.userCode) + '</strong><a class="github-device-link" href="' + escapeHtml(github.verificationUriComplete || github.verificationUri || 'https://github.com/login/device') + '" target="_blank" rel="noreferrer">' + escapeHtml(t('openDevice')) + '</a></div>'
+    : '';
+  const manualToken = github.manualTokenOpen
+    ? '<div class="github-manual-token"><label for="githubAccessToken">' + escapeHtml(t('githubAccessToken')) + '</label><input id="githubAccessToken" type="password" placeholder="github_pat_…" autocomplete="off"><button type="button" class="github-secondary-button" data-github-token>' + escapeHtml(t('githubUseToken')) + '</button></div>'
+    : '';
+  const disconnectedStatus = '<div class="account-cloud-disconnected">' + loginForm + deviceCode + manualToken + '</div>';
+  return '<section class="account-cloud-section' + (connected ? '' : ' account-cloud-section-login') + '" aria-label="' + escapeHtml(state.language === 'en' ? 'Account sign-in' : '账号登录') + '"><div class="account-cloud-body">' + (connected ? connectedStatus : disconnectedStatus) + (sync.active ? githubSyncProgressMarkup(sync) : '') + '</div></section>';
+}
+function renderPetDialog(asPageContent = false) {
+  if (!asPageContent && state.section === 'mine' && state.minePage === 'pet') return render();
+  const dialog = $('#petDialog');
+  if (!dialog) return;
+  bindPetProfileToCurrentUser();
+  const current = petCurrentLevel();
+  const petImage = state.mascotVisible ? 'icons/mascot-fox-full.png?v=' + APP_VERSION : 'icons/onebox-brand-v317-64.png?v=' + APP_VERSION;
+  const pointsRules = '<div class="pet-points-popover" data-pet-points-popover hidden role="tooltip"><p>' + escapeHtml(t('petEarnHint')) + '</p><div><span>' + escapeHtml(t('petArticlePoints')) + '</span><span>' + escapeHtml(t('petBookPoints')) + '</span><span>' + escapeHtml(t('petToolPoints')) + '</span></div></div>';
+  const levelSlides = PET_LEVELS.map((item) => {
+    const isCurrent = item.level === current.level;
+    const isUnlocked = item.level <= current.level;
+    const stateLabel = isCurrent ? (state.language === 'en' ? 'Current level' : '当前等级') : isUnlocked ? (state.language === 'en' ? 'Unlocked' : '已解锁') : (state.language === 'en' ? 'Locked' : '未解锁');
+    const displayStatus = stateLabel;
+    return '<button type="button" class="pet-level-slide' + (isCurrent ? ' is-current is-viewed' : '') + (isUnlocked ? ' is-unlocked' : ' is-locked') + '" data-pet-level-slide="' + item.level + '" data-pet-level-min-points="' + item.minPoints + '" ' + (isCurrent ? 'aria-current="true" aria-pressed="true"' : 'aria-pressed="false"') + ' aria-label="V' + item.level + ' · ' + escapeHtml(displayStatus) + '"><small>V' + item.level + '</small></button>';
+  }).join('');
+  const avatarMarkup = '<button type="button" class="pet-profile-avatar level-' + current.level + (state.mascotVisible ? '' : ' is-pet-hidden') + '" data-pet-visibility-toggle aria-label="' + escapeHtml(state.mascotVisible ? t('hideMascot') : t('showMascot')) + '" aria-pressed="' + String(state.mascotVisible) + '"><img src="' + petImage + '" alt="" aria-hidden="true"></button>';
+  const githubConnected = Boolean(state.github?.token && state.github?.user);
+  const profileMarkup = githubConnected && !asPageContent ? '<section class="pet-profile-card"><div class="pet-profile-copy"><div class="pet-level-carousel" data-pet-level-carousel tabindex="0" aria-label="' + (state.language === 'en' ? 'Account levels, swipe to inspect unlocked and locked levels' : '账号等级，可左右滑动查看已解锁和未解锁等级') + '">' + levelSlides + '</div>' + petLevelDetailMarkup(current.level, pointsRules) + '</div></section>' : '';
+  if (asPageContent) {
+    dialog.hidden = true; dialog.innerHTML = ''; state.petDialogOpen = false;
+    const accountLogoutMarkup = githubConnected ? '<button type="button" class="account-cloud-logout" data-github-logout ' + (state.githubSync?.active ? 'disabled' : '') + '>' + escapeHtml(t('githubLogout')) + '</button>' : '';
+    return mineSubpageFrame(t('petAccount'), renderAccountCloudSection(avatarMarkup) + accountLogoutMarkup, 'mine-pet-page');
+  }
+  dialog.innerHTML = '<div class="dialog-card pet-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head pet-dialog-head"><div><h2>' + escapeHtml(t('petAccount')) + '</h2></div><button class="icon-btn small" data-close-pet aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div><div class="pet-dialog-body">' + profileMarkup + renderAccountCloudSection(avatarMarkup) + '</div></div>';
+  dialog.hidden = false;
+  state.petDialogOpen = true;
+  mountPetLevelCarousel(dialog.querySelector('[data-pet-level-carousel]'));
+}
+
+function closePetDialog() { const dialog = $('#petDialog'); if (dialog) dialog.hidden = true; state.petDialogOpen = false; }
+
+function recentFeedActivityRecords() {
+  const liveItems = new Map();
+  Object.values(state.homeFeed.sources || {}).forEach((source) => (source.items || []).forEach((item) => liveItems.set(String(item.id), item)));
+  const records = new Map();
+  const activity = state.homeFeedActivity && typeof state.homeFeedActivity === 'object' ? state.homeFeedActivity : {};
+  Object.entries(activity).forEach(([id, entry]) => {
+    const item = liveItems.get(id) || compactFeedActivityItem(entry?.item);
+    const readAt = Math.max(Number(entry?.readAt) || 0, Number(state.homeFeedRead[id]) || 0);
+    const reaction = ['like', 'dislike'].includes(entry?.reaction) ? entry.reaction : '';
+    if (item && (readAt || reaction)) records.set(id, { item, readAt, reaction, updatedAt: Number(entry?.updatedAt) || Number(entry?.reactionAt) || readAt });
+  });
+  Object.entries(state.homeFeedRead || {}).forEach(([id, value]) => {
+    const readAt = Number(value) || 0;
+    if (!readAt) return;
+    const existing = records.get(id);
+    const item = existing?.item || liveItems.get(id);
+    if (item) records.set(id, { ...existing, item, readAt: Math.max(readAt, Number(existing?.readAt) || 0), reaction: existing?.reaction || '', updatedAt: Math.max(Number(existing?.updatedAt) || 0, readAt) });
+  });
+  return [...records.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+function recentFeedItems(filter = state.homeFeed.activityFilter) {
+  return recentFeedActivityRecords().filter((record) => filter === 'like' ? record.reaction === 'like' : filter === 'dislike' ? record.reaction === 'dislike' : Boolean(record.readAt)).map((record) => record.item);
+}
+function homeFeedActivityCounts() {
+  return recentFeedActivityRecords().reduce((counts, record) => {
+    if (record.readAt) counts.read += 1;
+    if (record.reaction === 'like') counts.like += 1;
+    if (record.reaction === 'dislike') counts.dislike += 1;
+    return counts;
+  }, { read: 0, like: 0, dislike: 0 });
+}
+function renderHomeFeedActivityFilters() {
+  const counts = homeFeedActivityCounts();
+  const options = [
+    ['read', t('feedFootprintRead')], ['like', t('feedFootprintLike')], ['dislike', t('feedFootprintDislike')],
+  ];
+  return '<div class="home-feed-category-tags home-footprint-category-tags" role="group" aria-label="' + homeFeedFootprintName() + '">' + options.map(([id, label]) => {
+    const active = state.homeFeed.activityFilter === id;
+    const hue = feedCategoryHue(label);
+    return '<button type="button" class="feed-item-category home-feed-category-tag has-category-hue' + (active ? ' is-active' : '') + '" style="--feed-category-hue:' + hue + '" data-feed-activity-filter="' + id + '" aria-pressed="' + active + '">' + escapeHtml(label) + '<span class="feed-activity-count">' + counts[id] + '</span></button>';
+  }).join('') + '</div>';
+}
+function renderRecentReading() {
+  const dialog = $('#recentReadingDialog');
+  if (!dialog) return;
+  const items = recentFeedItems();
+  const body = items.length ? '<div class="feed-list recent-reading-list">' + items.map(renderFeedItem).join('') + '</div>' : '<p class="empty compact">' + (state.language === 'en' ? 'No articles read yet.' : '还没有阅读过首页消息。') + '</p>';
+  dialog.innerHTML = '<div class="dialog-card recent-reading-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><h2>' + (state.language === 'en' ? 'Recent reading' : '最近阅读') + '</h2><button class="icon-btn small" data-close-recent-reading aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div>' + body + '</div>';
+  dialog.hidden = false;
+  state.recentReadingOpen = true;
+}
+function closeRecentReading() {
+  const dialog = $('#recentReadingDialog');
+  if (dialog) dialog.hidden = true;
+  state.recentReadingOpen = false;
+}
+
+// Reader --------------------------------------------------------------------
+let readerCloudReady = false;
+function readerCloudStatusLabel(status = {}) {
+  if (!state.github.token && (!status.state || status.state === 'idle')) return '';
+  const message = String(status.message || '');
+  if (state.language !== 'en') return message || (state.github.token ? '书籍原件同步已开启' : '');
+  const labels = { unconfigured: 'Cloud storage is not configured', idle: 'Book originals sync is ready', syncing: 'Syncing book originals…', success: 'Book originals are synced', offline: 'Offline · will sync when you reconnect', paused: 'Book sync is paused', 'reading-disabled': 'Reading sync is turned off' };
+  if (status.state === 'disabled') return state.language === 'en' ? 'Book sync is paused' : '书籍同步已暂停';
+  return status.state === 'error' ? message : (labels[status.state] || '');
+}
+function updateReaderCloudStatus(status) {
+  const node = $('#readerCloudSyncStatus');
+  if (!node) return;
+  node.textContent = readerCloudStatusLabel(status);
+  node.dataset.state = status?.state || 'idle';
+  node.title = status?.state === 'error' ? String(status.message || '') : '';
+}
+function configureReaderCloudSync() {
+  if (!window.OneBoxReaderCloudSync) return;
+  window.OneBoxReaderCloudSync.configure({
+    isReady: () => readerCloudReady,
+    isEnabled: () => githubSyncCustomGroupEnabled('reading'),
+    disabledStatus: () => 'disabled',
+    isBookOpen: (id) => state.readerMode === 'reading' && state.readerBookId === id,
+    getGithubToken: () => state.github.token,
+    getBooks: () => state.library,
+    deleteLocalBook: async (id) => { await oneBoxDbDelete('books', id); await oneBoxDbDelete('book-covers', id); },
+    readBookFile: async (book) => {
+      const stored = await oneBoxDbGet('books', book.id);
+      if (stored) return stored;
+      if (book.type === 'md' && typeof book.content === 'string') return new TextEncoder().encode(book.content);
+      return null;
+    },
+    writeBookFile: async (book, bytes) => {
+      if (book.type === 'md') {
+        book.content = new TextDecoder('utf-8').decode(bytes);
+        book.size = bytes.byteLength;
+      }
+      if (!await oneBoxDbPut('books', book.id, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))) throw Error('无法把云端书籍保存到本机');
+      delete book.syncFileMissing;
+    },
+    applyRemoteBooks: async (books) => {
+      state.library = normalizeReaderLibrary(books);
+      saveLibrary({ preserveUpdatedAt: true, skipCloudSync: true });
+      if (state.section === 'tools' && state.tool === 'reader' && state.readerMode !== 'reading') render();
+    },
+    onStatus: updateReaderCloudStatus,
+  });
+}
+function queueReaderCloudSync(delay = 1800) {
+  if (readerCloudReady) window.OneBoxReaderCloudSync?.queueSync(delay);
+}
+function readerBookSyncMetadata(book) {
+  const copy = { ...book };
+  ['content', 'progress', 'progressUpdatedAt', 'updatedAt', 'syncFileMissing'].forEach((key) => { delete copy[key]; });
+  Object.keys(copy).forEach((key) => { if (key.startsWith('_')) delete copy[key]; });
+  return JSON.stringify(copy);
+}
+function saveLibrary(options = {}) {
+  const previousBooks = parseStored(STORAGE.library, []) || [];
+  const previousById = new Map((Array.isArray(previousBooks) ? previousBooks : []).filter((book) => book?.id).map((book) => [book.id, book]));
+  const books = state.library.slice(0, 80);
+  if (!options.preserveUpdatedAt) books.forEach((book) => {
+    const previous = previousById.get(book.id);
+    if (!book.updatedAt || !previous || readerBookSyncMetadata(previous) !== readerBookSyncMetadata(book)) book.updatedAt = Date.now();
+  });
+  const currentIds = new Set(books.map((book) => book.id));
+  const deletedIds = [...previousById.keys()].filter((id) => !currentIds.has(id));
+  saveStored(STORAGE.library, books);
+  void oneBoxDbPut('snapshot', 'reader-library', { value: JSON.stringify(books), savedAt: Date.now() });
+  const checkpoints = localStorage.getItem(STORAGE.readerProgress);
+  if (checkpoints) void oneBoxDbPut('snapshot', 'reader-progress', { value: checkpoints, savedAt: Date.now() });
+  if (!options.skipCloudSync) {
+    if (deletedIds.length) window.OneBoxReaderCloudSync?.markDeleted(deletedIds);
+    queueReaderCloudSync(2200);
+  }
+}
+const READER_BACKUP_MAGIC = new TextEncoder().encode('ONEBOX-READER-BACKUP\n');
+const READER_BACKUP_MAX_BYTES = 256 * 1024 * 1024;
+const READER_BACKUP_MAX_MANIFEST_BYTES = 4 * 1024 * 1024;
+let readerBackupBusy = false;
+function readerBackupBytes(value) {
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  return null;
+}
+async function readerBackupHash(bytes) {
+  if (!window.crypto?.subtle) throw Error('SHA-256 unavailable');
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+function readerBackupMetadata(book) {
+  const metadata = {};
+  Object.entries(book || {}).forEach(([key, value]) => {
+    if (key === 'content' || key === 'syncFileMissing' || key.startsWith('_')) return;
+    metadata[key] = value;
+  });
+  return metadata;
+}
+function readerBackupCheckpoint(book, checkpoints) {
+  const checkpoint = checkpoints?.[book.id];
+  return Number(checkpoint?.savedAt) > Number(book.progressUpdatedAt || 0)
+    ? { progress: checkpoint.progress, savedAt: Number(checkpoint.savedAt) }
+    : { progress: book.progress, savedAt: Number(book.progressUpdatedAt || 0) };
+}
+async function readerBackupSource(book) {
+  let bytes = readerBackupBytes(await oneBoxDbGet('books', book.id));
+  if (!bytes && book.type === 'md' && typeof book.content === 'string') bytes = new TextEncoder().encode(book.content);
+  if (!bytes) throw Error('missing-book-source');
+  return bytes;
+}
+async function buildReaderBackupFile() {
+  const books = state.library.slice(0, 80);
+  if (!books.length) throw Error('empty-reader-library');
+  const checkpoints = parseStored(STORAGE.readerProgress, {}) || {};
+  const segments = [];
+  const records = [];
+  let payloadSize = 0;
+  for (const book of books) {
+    const source = await readerBackupSource(book);
+    const record = { metadata: readerBackupMetadata(book), source: { offset: payloadSize, length: source.byteLength, sha256: await readerBackupHash(source) } };
+    segments.push(source); payloadSize += source.byteLength;
+    const progress = readerBackupCheckpoint(book, checkpoints);
+    if (progress.savedAt) { record.metadata.progress = progress.progress; record.metadata.progressUpdatedAt = progress.savedAt; }
+    const cover = typeof book._coverData === 'string' ? book._coverData : await oneBoxDbGet('book-covers', book.id);
+    if (typeof cover === 'string' && /^data:image\//i.test(cover)) {
+      const coverBytes = new TextEncoder().encode(cover);
+      if (coverBytes.byteLength <= 8 * 1024 * 1024) {
+        record.cover = { offset: payloadSize, length: coverBytes.byteLength, sha256: await readerBackupHash(coverBytes) };
+        segments.push(coverBytes); payloadSize += coverBytes.byteLength;
+      }
+    }
+    records.push(record);
+    if (payloadSize + READER_BACKUP_MAGIC.length + 4 > READER_BACKUP_MAX_BYTES) throw Error('backup-too-large');
+  }
+  const manifest = { app: 'OneBox', kind: 'reader-library-backup', version: 1, createdAt: new Date().toISOString(), payloadBytes: payloadSize, books: records };
+  const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+  if (manifestBytes.byteLength > READER_BACKUP_MAX_MANIFEST_BYTES || payloadSize + READER_BACKUP_MAGIC.byteLength + 4 + manifestBytes.byteLength > READER_BACKUP_MAX_BYTES) throw Error('backup-too-large');
+  const length = new Uint8Array(4);
+  new DataView(length.buffer).setUint32(0, manifestBytes.byteLength, true);
+  const date = new Date().toISOString().slice(0, 10);
+  return new File([READER_BACKUP_MAGIC, length, manifestBytes, ...segments], 'OneBox-Reader-' + date + '.oneboxreader', { type: 'application/octet-stream', lastModified: Date.now() });
+}
+function downloadReaderBackup(file) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url; link.download = file.name; link.hidden = true;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function exportReaderBackup(button) {
+  if (readerBackupBusy) return;
+  readerBackupBusy = true;
+  const originalLabel = button?.textContent || t('readerBackupExport');
+  if (button) { button.disabled = true; button.textContent = t('readerBackupBuilding'); }
+  try {
+    const file = await buildReaderBackupFile();
+    let shareFiles = false;
+    try { shareFiles = Boolean(navigator.share && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })); } catch {}
+    if (shareFiles) {
+      try {
+        await navigator.share({ files: [file], title: t('readerBackupTitle'), text: t('readerBackupReady') });
+        toast(t('readerBackupReady'));
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+        downloadReaderBackup(file);
+        toast(t('readerBackupExported'));
+      }
+    } else {
+      downloadReaderBackup(file);
+      toast(t('readerBackupExported'));
+    }
+  } catch (error) {
+    const key = error?.message === 'empty-reader-library' ? 'readerBackupEmpty' : error?.message === 'missing-book-source' ? 'readerBackupMissingSource' : error?.message === 'backup-too-large' ? 'readerBackupTooLarge' : 'readerBackupFailed';
+    toast(t(key), 'error');
+  } finally {
+    readerBackupBusy = false;
+    if (button) { button.disabled = false; button.textContent = originalLabel; }
+  }
+}
+function readerBackupIntegrityError() { throw Error('invalid-reader-backup'); }
+async function parseReaderBackupFile(file) {
+  if (!file || file.size > READER_BACKUP_MAX_BYTES) throw Error('backup-too-large');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.byteLength < READER_BACKUP_MAGIC.byteLength + 4 || !READER_BACKUP_MAGIC.every((byte, index) => bytes[index] === byte)) readerBackupIntegrityError();
+  const headerOffset = READER_BACKUP_MAGIC.byteLength;
+  const manifestLength = new DataView(bytes.buffer, bytes.byteOffset + headerOffset, 4).getUint32(0, true);
+  const manifestStart = headerOffset + 4;
+  const payloadStart = manifestStart + manifestLength;
+  if (!manifestLength || manifestLength > READER_BACKUP_MAX_MANIFEST_BYTES || payloadStart > bytes.byteLength) readerBackupIntegrityError();
+  let manifest;
+  try { manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(manifestStart, payloadStart))); } catch { readerBackupIntegrityError(); }
+  if (manifest?.app !== 'OneBox' || manifest?.kind !== 'reader-library-backup' || manifest?.version !== 1 || !Array.isArray(manifest.books) || manifest.books.length > 80 || !manifest.books.length || Number(manifest.payloadBytes) !== bytes.byteLength - payloadStart) readerBackupIntegrityError();
+  const segments = [];
+  const parsedBooks = [];
+  const ids = new Set();
+  const payload = bytes.subarray(payloadStart);
+  for (const record of manifest.books) {
+    const metadata = record?.metadata;
+    const type = String(metadata?.type || '').toLowerCase();
+    const id = String(metadata?.id || '');
+    if (!metadata || !id || ids.has(id) || !String(metadata.name || '').trim() || !['md', 'txt', 'pdf', 'epub'].includes(type)) readerBackupIntegrityError();
+    ids.add(id);
+    const source = record.source;
+    if (!source || !Number.isSafeInteger(source.offset) || !Number.isSafeInteger(source.length) || source.offset < 0 || source.length < 0 || source.offset + source.length > payload.byteLength || !/^[a-f0-9]{64}$/i.test(source.sha256 || '')) readerBackupIntegrityError();
+    const sourceBytes = payload.slice(source.offset, source.offset + source.length);
+    if (await readerBackupHash(sourceBytes) !== String(source.sha256).toLowerCase()) readerBackupIntegrityError();
+    segments.push({ offset: source.offset, length: source.length });
+    let cover = '';
+    if (record.cover) {
+      const item = record.cover;
+      if (!Number.isSafeInteger(item.offset) || !Number.isSafeInteger(item.length) || item.length > 8 * 1024 * 1024 || item.offset < 0 || item.length < 1 || item.offset + item.length > payload.byteLength || !/^[a-f0-9]{64}$/i.test(item.sha256 || '')) readerBackupIntegrityError();
+      const coverBytes = payload.slice(item.offset, item.offset + item.length);
+      if (await readerBackupHash(coverBytes) !== String(item.sha256).toLowerCase()) readerBackupIntegrityError();
+      cover = new TextDecoder('utf-8', { fatal: true }).decode(coverBytes);
+      if (!/^data:image\//i.test(cover)) readerBackupIntegrityError();
+      segments.push({ offset: item.offset, length: item.length });
+    }
+    parsedBooks.push({ metadata: { ...metadata, type }, sourceBytes, cover });
+  }
+  segments.sort((a, b) => a.offset - b.offset);
+  let nextOffset = 0;
+  for (const segment of segments) {
+    if (segment.offset !== nextOffset) readerBackupIntegrityError();
+    nextOffset += segment.length;
+  }
+  if (nextOffset !== payload.byteLength) readerBackupIntegrityError();
+  return parsedBooks;
+}
+function readerBackupAnnotationMerge(current = [], incoming = []) {
+  const merged = new Map();
+  [...current, ...incoming].forEach((note, index) => {
+    if (!note || typeof note !== 'object') return;
+    const key = String(note.id || [note.quote || '', note.note || '', note.createdAt || index].join('|'));
+    const previous = merged.get(key);
+    if (!previous || Number(note.updatedAt || note.createdAt || 0) >= Number(previous.updatedAt || previous.createdAt || 0)) merged.set(key, note);
+  });
+  return [...merged.values()];
+}
+function clearReaderDeletionMarkers(importedBooks = []) {
+  try {
+    const deleted = parseStored(STORAGE.readerDeleted, {}) || {};
+    let changed = false;
+    (Array.isArray(importedBooks) ? importedBooks : []).forEach((book) => {
+      const key = String(book?.id || '').trim();
+      const importedAt = Number(book?.updatedAt) || 0;
+      const deletedAt = Number(deleted[key]) || 0;
+      if (key && Object.prototype.hasOwnProperty.call(deleted, key) && importedAt > deletedAt) {
+        delete deleted[key];
+        changed = true;
+      }
+    });
+    if (changed) saveStored(STORAGE.readerDeleted, deleted);
+  } catch { /* a local restore should remain usable if marker storage is unavailable */ }
+}
+function readerImportUpdatedAt(book, id) {
+  const deletedAt = Number(readerSyncDeletedMap()[String(id || '')]) || 0;
+  return Math.max(Date.now(), Number(book?.updatedAt || 0) + 1, deletedAt + 1);
+}
+function readerBooksAfterDeletionMarkers(library, deleted = {}) {
+  return (Array.isArray(library) ? library : []).filter((book) => {
+    const deletedAt = Number(deleted[String(book?.id || '')]) || 0;
+    return !deletedAt || Number(book?.updatedAt || book?.createdAt || 0) > deletedAt;
+  });
+}
+async function importReaderBackup(file) {
+  try {
+    const imported = await parseReaderBackupFile(file);
+    const localCheckpoints = parseStored(STORAGE.readerProgress, {}) || {};
+    const library = [...state.library];
+    const bookWrites = [];
+    const coverWrites = [];
+    const importedBookTimes = {};
+    const restoredCheckpoints = { ...localCheckpoints };
+    for (const item of imported) {
+      const incoming = item.metadata;
+      const matching = library.find((book) => book.id === incoming.id)
+        || library.find((book) => incoming.fingerprint && book.fingerprint === incoming.fingerprint)
+        || library.find((book) => book.syncFileMissing && book.type === incoming.type && book.name?.trim().toLocaleLowerCase() === incoming.name.trim().toLocaleLowerCase() && Number(book.size) === item.sourceBytes.byteLength);
+      const targetId = matching?.id || incoming.id;
+      let merged = incoming;
+      if (matching) {
+        const preferIncoming = Number(incoming.updatedAt || incoming.createdAt || 0) > Number(matching.updatedAt || matching.createdAt || 0);
+        merged = preferIncoming ? { ...matching, ...incoming } : { ...incoming, ...matching };
+        merged.id = targetId;
+        merged.createdAt = Number(matching.createdAt || incoming.createdAt || Date.now());
+        merged.annotations = readerBackupAnnotationMerge(matching.annotations, incoming.annotations);
+        const localProgress = readerBackupCheckpoint(matching, localCheckpoints);
+        const incomingProgress = { progress: incoming.progress, savedAt: Number(incoming.progressUpdatedAt || 0) };
+        const progress = incomingProgress.savedAt > localProgress.savedAt ? incomingProgress : localProgress;
+        merged.progress = progress.progress;
+        merged.progressUpdatedAt = progress.savedAt;
+        delete merged.syncFileMissing;
+        library[library.indexOf(matching)] = merged;
+      } else {
+        merged = { ...incoming, id: targetId, annotations: readerBackupAnnotationMerge([], incoming.annotations) };
+        library.push(merged);
+      }
+      merged.size = item.sourceBytes.byteLength;
+      // Re-importing a book is an explicit restore action and must supersede
+      // any older deletion marker that may still be present in a Gist.
+      merged.updatedAt = readerImportUpdatedAt(merged, targetId);
+      importedBookTimes[targetId] = merged.updatedAt;
+      if (merged.type === 'md') merged.content = readerDecodeText(item.sourceBytes);
+      delete merged.syncFileMissing;
+      bookWrites.push([targetId, item.sourceBytes.buffer.slice(item.sourceBytes.byteOffset, item.sourceBytes.byteOffset + item.sourceBytes.byteLength)]);
+      if (item.cover) {
+        coverWrites.push([targetId, item.cover]);
+        merged.hasCover = true;
+        readerDefineCover(merged, item.cover);
+      } else if (!matching) merged.hasCover = false;
+      if (merged.progressUpdatedAt) restoredCheckpoints[targetId] = { progress: merged.progress, savedAt: merged.progressUpdatedAt };
+    }
+    if (library.length > 80) throw Error('backup-library-limit');
+    const deletedBeforeWrite = parseStored(STORAGE.readerDeleted, {}) || {};
+    const blockedBeforeWrite = new Set(Object.entries(importedBookTimes)
+      .filter(([id, updatedAt]) => (Number(deletedBeforeWrite[id]) || 0) >= Number(updatedAt))
+      .map(([id]) => id));
+    const pendingBookWrites = bookWrites.filter(([id]) => !blockedBeforeWrite.has(id));
+    const pendingCoverWrites = coverWrites.filter(([id]) => !blockedBeforeWrite.has(id));
+    const written = pendingBookWrites.length || pendingCoverWrites.length
+      ? await oneBoxDbPutBatch({ books: pendingBookWrites, 'book-covers': pendingCoverWrites })
+      : true;
+    if (!written) throw Error('backup-write-failed');
+    clearReaderDeletionMarkers(Object.entries(importedBookTimes).map(([id, updatedAt]) => ({ id, updatedAt })));
+    const deletedAfterWrite = parseStored(STORAGE.readerDeleted, {}) || {};
+    const rejectedAfterWrite = new Set(Object.entries(importedBookTimes)
+      .filter(([id, updatedAt]) => (Number(deletedAfterWrite[id]) || 0) >= Number(updatedAt))
+      .map(([id]) => id));
+    const restoredAgainDuringImport = new Set(state.library
+      .filter((book) => Number(book?.updatedAt || 0) > (Number(deletedAfterWrite[String(book?.id || '')]) || 0))
+      .map((book) => String(book.id)));
+    await Promise.all([...rejectedAfterWrite].filter((id) => !restoredAgainDuringImport.has(id)).flatMap((id) => [
+      oneBoxDbDelete('books', id), oneBoxDbDelete('book-covers', id),
+    ]));
+    const latestDeleted = parseStored(STORAGE.readerDeleted, {}) || {};
+    const mergedLibrary = mergeReaderLibraryByUpdatedAt(state.library, library);
+    state.library = normalizeReaderLibrary(readerBooksAfterDeletionMarkers(mergedLibrary, latestDeleted).slice(0, 80));
+    const latestCheckpoints = parseStored(STORAGE.readerProgress, {}) || {};
+    Object.entries(latestCheckpoints).forEach(([id, checkpoint]) => {
+      if (!restoredCheckpoints[id] || Number(checkpoint?.savedAt || 0) > Number(restoredCheckpoints[id]?.savedAt || 0)) restoredCheckpoints[id] = checkpoint;
+    });
+    saveStored(STORAGE.readerProgress, restoredCheckpoints);
+    saveLibrary({ preserveUpdatedAt: true, skipCloudSync: true });
+    queuePersistentSnapshot();
+    if (state.readerMode !== 'reading') render();
+    toast(t('readerBackupImported'));
+  } catch (error) {
+    const key = error?.message === 'backup-too-large' ? 'readerBackupTooLarge' : error?.message === 'backup-library-limit' ? 'readerBackupLimit' : error?.message === 'backup-write-failed' ? 'readerBackupFailed' : 'readerBackupInvalid';
+    toast(t(key), 'error');
+  }
+}
+function saveReaderCheckpoint(book) {
+  const checkpoints = parseStored(STORAGE.readerProgress, {}) || {};
+  book.progressUpdatedAt = Date.now();
+  checkpoints[book.id] = { progress: book.progress, savedAt: book.progressUpdatedAt };
+  saveStored(STORAGE.readerProgress, checkpoints);
+}
+function saveReaderLayout() { localStorage.setItem(STORAGE.readerLayout, state.readerLayout); queuePersistentSnapshot(); }
+function readerBookById(id) { return state.library.find((book) => book.id === id); }
+function readerHeadingId(index) { return 'reader-heading-' + index; }
+function readerTextToc(source) {
+  const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n');
+  const items = [];
+  const chapterPattern = /^(?:第\s*[0-9０-９零〇一二三四五六七八九十百千万两]+\s*[章回节卷部篇集话]|[一二三四五六七八九十百千万两]+[、.．]|chapter\s+\d+|part\s+[0-9ivxlc]+|序章|序言|前言|引子|楔子|尾声|后记|番外|附录)(?:\s+|[:：、.．-])?.{0,42}$/i;
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    const markdown = trimmed.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if (markdown) {
+      items.push({ id: readerHeadingId(items.length), label: markdown[2].trim(), depth: Math.min(3, markdown[1].length - 1), line: index, markdown: true });
+      return;
+    }
+    if (trimmed.length <= 48 && chapterPattern.test(trimmed)) items.push({ id: readerHeadingId(items.length), label: trimmed, depth: 0, line: index });
+  });
+  return items;
+}
+function readerDecodeText(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch {
+    try { return new TextDecoder('gb18030').decode(bytes); } catch { return new TextDecoder().decode(bytes); }
+  }
+}
+function markdownToHtml(source) {
+  const sourceToc = readerTextToc(source);
+  const markdownToc = sourceToc.filter((item) => item.markdown);
+  let markdownHeadingIndex = 0;
+  const blocks = String(source || '').replace(/\r\n?/g, '\n').split(/\n{2,}/).map((rawBlock, blockIndex) => {
+    const block = escapeHtml(rawBlock);
+    if (/^```/.test(rawBlock)) return '<pre><code>' + block.replace(/^```[^\n]*\n?/, '').replace(/```$/, '') + '</code></pre>';
+    const heading = rawBlock.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if (heading) {
+      const tocItem = markdownToc[markdownHeadingIndex++] || { id: readerHeadingId(blockIndex) };
+      return '<h' + Math.min(3, heading[1].length) + ' id="' + tocItem.id + '">' + escapeHtml(heading[2].trim()) + '</h' + Math.min(3, heading[1].length) + '>';
+    }
+    if (/^> /.test(rawBlock)) return '<blockquote>' + block.replace(/^&gt; /gm, '') + '</blockquote>';
+    if (/^(?:[-*] |\d+\. )/.test(block)) {
+      const ordered = /^\d+\. /.test(rawBlock);
+      const items = block.split('\n').map((line) => '<li>' + line.replace(/^(?:[-*] |\d+\. )/, '') + '</li>').join('');
+      return '<' + (ordered ? 'ol' : 'ul') + '>' + items + '</' + (ordered ? 'ol' : 'ul') + '>';
+    }
+    return '<p>' + block.replace(/\n/g, '<br>') + '</p>';
+  });
+  return blocks.join('');
+}
+function textToHtml(source) {
+  const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n');
+  const toc = readerTextToc(source);
+  const chapters = new Map(toc.map((item) => [item.line, item]));
+  const blocks = [];
+  let paragraph = [];
+  const flush = () => { if (paragraph.length) { blocks.push('<p>' + escapeHtml(paragraph.join('\n')).replace(/\n/g, '<br>') + '</p>'); paragraph = []; } };
+  lines.forEach((line, index) => {
+    const chapter = chapters.get(index);
+    if (chapter) { flush(); blocks.push('<h2 id="' + chapter.id + '">' + escapeHtml(chapter.label) + '</h2>'); return; }
+    if (!line.trim()) { flush(); return; }
+    paragraph.push(line);
+  });
+  flush();
+  return blocks.join('');
+}
+function sanitizeReaderMarkup(markup) {
+  const documentFragment = new DOMParser().parseFromString(String(markup || ''), 'text/html');
+  documentFragment.querySelectorAll('script,style,iframe,object,embed,form,link,meta').forEach((node) => node.remove());
+  documentFragment.querySelectorAll('*').forEach((node) => [...node.attributes].forEach((attribute) => {
+    if (/^on/i.test(attribute.name) || attribute.name === 'srcdoc') node.removeAttribute(attribute.name);
+  }));
+  return documentFragment.body.innerHTML;
+}
+function zipEntries(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 65557); index -= 1) {
+    if (view.getUint32(index, true) === 0x06054b50) { eocd = index; break; }
+  }
+  if (eocd < 0) throw Error('Invalid EPUB archive');
+  const count = view.getUint16(eocd + 10, true);
+  const offset = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder(); const entries = new Map(); let cursor = offset;
+  for (let index = 0; index < count; index += 1) {
+    if (view.getUint32(cursor, true) !== 0x02014b50) break;
+    const method = view.getUint16(cursor + 10, true);
+    const compressedSize = view.getUint32(cursor + 20, true);
+    const nameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const localOffset = view.getUint32(cursor + 42, true);
+    const name = decoder.decode(bytes.slice(cursor + 46, cursor + 46 + nameLength));
+    entries.set(name, { method, compressedSize, localOffset });
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+async function readZipEntry(bytes, entries, name) {
+  const entry = entries.get(name); if (!entry) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const local = entry.localOffset;
+  const nameLength = view.getUint16(local + 26, true);
+  const extraLength = view.getUint16(local + 28, true);
+  const start = local + 30 + nameLength + extraLength;
+  const data = bytes.slice(start, start + entry.compressedSize);
+  if (entry.method === 0) return data;
+  if (entry.method !== 8 || !window.DecompressionStream) throw Error('This EPUB compression is not supported');
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function xmlAttribute(tag, name) {
+  return tag.match(new RegExp(`${name}\\s*=\\s*["']([^"']+)`, 'i'))?.[1] || '';
+}
+function readerPath(dir, href) {
+  const rawPath = String(dir || '') + String(href || '').split('#')[0];
+  let normalizedPath = rawPath;
+  try { normalizedPath = decodeURIComponent(rawPath); } catch { /* keep the original path */ }
+  const parts = normalizedPath.split('/');
+  const resolved = [];
+  parts.forEach((part) => { if (!part || part === '.') return; if (part === '..') resolved.pop(); else resolved.push(part); });
+  return resolved.join('/');
+}
+function readerHrefParts(href) {
+  const value = String(href || '');
+  const hashIndex = value.indexOf('#');
+  const queryIndex = value.indexOf('?');
+  const pathEnd = [hashIndex, queryIndex].filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? value.length;
+  let anchor = hashIndex < 0 ? '' : value.slice(hashIndex + 1).split('?')[0];
+  try { anchor = decodeURIComponent(anchor); } catch { /* keep the original anchor */ }
+  return { path: value.slice(0, pathEnd), anchor };
+}
+function readerStripTags(value) { return String(value || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
+const READER_COVER_MAX_BYTES = 180 * 1024;
+function readerBytesToBase64(bytes) {
+  let value = '';
+  for (let index = 0; index < bytes.length; index += 0x8000) value += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  return btoa(value);
+}
+function readerImageMime(bytes, media = '', path = '') {
+  if (!bytes?.length) return '';
+  if (/^image\//i.test(media)) return media.split(';')[0].trim();
+  const head = bytes.subarray(0, 16);
+  let detected = '';
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) detected = 'image/jpeg';
+  else if (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) detected = 'image/png';
+  else if (head[0] === 0x47 && head[1] === 0x49 && head[2] === 0x46) detected = 'image/gif';
+  else if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) detected = 'image/webp';
+  else if (/^\s*(?:<\?xml[^>]*>\s*)?<svg\b/i.test(new TextDecoder().decode(bytes.subarray(0, 600)))) detected = 'image/svg+xml';
+  if (detected) return detected;
+  const extension = String(path || '').split(/[?#]/)[0].split('.').pop()?.toLowerCase();
+  return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif', bmp: 'image/bmp' })[extension] || '';
+}
+function readerImageDataUrl(bytes, media = '') {
+  if (!bytes?.length || bytes.length > READER_COVER_MAX_BYTES) return '';
+  const mime = readerImageMime(bytes, media);
+  return mime ? 'data:' + mime + ';base64,' + readerBytesToBase64(bytes) : '';
+}
+const READER_EMBEDDED_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+function readerImageObjectUrl(bytes, media = '', path = '') {
+  if (!bytes?.length || bytes.length > READER_EMBEDDED_IMAGE_MAX_BYTES || typeof URL.createObjectURL !== 'function') return '';
+  const mime = readerImageMime(bytes, media, path);
+  if (!mime) return '';
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  state.readerAssetUrls.push(url);
+  return url;
+}
+function releaseReaderAssets() {
+  (state.readerAssetUrls || []).forEach((url) => { try { URL.revokeObjectURL(url); } catch {} });
+  state.readerAssetUrls = [];
+}
+function readerDefineCover(book, data) {
+  if (!book || !data) return;
+  Object.defineProperty(book, '_coverData', { value: data, writable: true, configurable: true, enumerable: false });
+}
+function readerMarkdownCover(source) {
+  const value = String(source || '');
+  const data = value.match(/(?:!\[[^\]]*\]\(|<img\b[^>]*src\s*=\s*["'])(data:image\/[a-z0-9.+-]+;base64,[^\s)"']+)/i)?.[1] || '';
+  return /^data:image\//i.test(data) && data.length <= Math.ceil(READER_COVER_MAX_BYTES * 1.38) ? data : '';
+}
+async function epubCoverData(bytes) {
+  try {
+    const entries = zipEntries(bytes); const decoder = new TextDecoder();
+    const container = decoder.decode(await readZipEntry(bytes, entries, 'META-INF/container.xml') || new Uint8Array());
+    const opfPath = container.match(/full-path\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (!opfPath) return '';
+    const opf = decoder.decode(await readZipEntry(bytes, entries, opfPath) || new Uint8Array());
+    const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+    const manifest = {};
+    [...opf.matchAll(/<item\b[^>]*>/gi)].forEach((match) => {
+      const tag = match[0]; const id = xmlAttribute(tag, 'id');
+      if (id) manifest[id] = { href: decodeURIComponent(xmlAttribute(tag, 'href')), media: xmlAttribute(tag, 'media-type'), properties: xmlAttribute(tag, 'properties') };
+    });
+    const coverId = opf.match(/<meta\b[^>]*name\s*=\s*["']cover["'][^>]*content\s*=\s*["']([^"']+)["'][^>]*>/i)?.[1];
+    const candidates = [manifest[coverId], ...Object.values(manifest).filter((item) => /cover-image/i.test(item.properties || '') || /image\//i.test(item.media || '') && /cover|title/i.test(item.href || ''))].filter(Boolean);
+    const seen = new Set();
+    for (const item of candidates) {
+      if (seen.has(item.href) || !/^image\//i.test(item.media || '')) continue;
+      seen.add(item.href);
+      const data = await readZipEntry(bytes, entries, readerPath(base, item.href));
+      const url = readerImageDataUrl(data, item.media);
+      if (url) return url;
+    }
+  } catch { /* an unsupported cover should not block importing the book */ }
+  return '';
+}
+async function hydrateReaderBookCover(book) {
+  if (!book || book._coverData || book._coverHydrating || book._coverHydrated) return;
+  Object.defineProperty(book, '_coverHydrating', { value: true, writable: true, configurable: true, enumerable: false });
+  const hadCover = book.hasCover === true;
+  try {
+    let cover = book.type === 'md' ? readerMarkdownCover(book.content) : '';
+    if (!cover) cover = await oneBoxDbGet('book-covers', book.id) || '';
+    if (!cover && book.type === 'epub') {
+      const binary = await oneBoxDbGet('books', book.id);
+      if (binary) cover = await epubCoverData(new Uint8Array(binary));
+    }
+    if (cover) {
+      readerDefineCover(book, cover);
+      await oneBoxDbPut('book-covers', book.id, cover);
+    }
+    book.hasCover = Boolean(cover);
+    if (book.hasCover !== hadCover) saveLibrary();
+    if (cover) updateReaderBookCover(book);
+  } finally {
+    book._coverHydrating = false;
+    Object.defineProperty(book, '_coverHydrated', { value: true, configurable: true, enumerable: false });
+  }
+}
+async function epubToHtml(bytes) {
+  const entries = zipEntries(bytes); const decoder = new TextDecoder();
+  const container = decoder.decode(await readZipEntry(bytes, entries, 'META-INF/container.xml') || new Uint8Array());
+  const opfPath = container.match(/full-path\s*=\s*["']([^"']+)["']/i)?.[1];
+  if (!opfPath) throw Error('EPUB package not found');
+  const opf = decoder.decode(await readZipEntry(bytes, entries, opfPath) || new Uint8Array());
+  const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+  const manifest = {};
+  [...opf.matchAll(/<item\b[^>]*>/gi)].forEach((match) => {
+    const tag = match[0]; const id = xmlAttribute(tag, 'id');
+    if (id) manifest[id] = { href: decodeURIComponent(xmlAttribute(tag, 'href')), media: xmlAttribute(tag, 'media-type'), properties: xmlAttribute(tag, 'properties') };
+  });
+  const manifestByPath = new Map(Object.values(manifest).map((item) => [readerPath(base, item.href), item]));
+  const spine = [...opf.matchAll(/<itemref\b[^>]*>/gi)].map((match) => xmlAttribute(match[0], 'idref')).map((id) => manifest[id]).filter(Boolean);
+  const spineEntries = [];
+  const parts = [];
+  const inferredToc = [];
+  for (const item of spine) {
+    if (!/html|xhtml/i.test(item.media)) continue;
+    const path = readerPath(base, item.href);
+    const html = decoder.decode(await readZipEntry(bytes, entries, path) || new Uint8Array());
+    const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
+    const section = spineEntries.length;
+    spineEntries.push({ item, path, section });
+    const sectionDocument = new DOMParser().parseFromString('<body>' + sanitizeReaderMarkup(body) + '</body>', 'text/html');
+    const sectionBase = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+    for (const mediaNode of sectionDocument.body.querySelectorAll('img, image')) {
+      const source = mediaNode.getAttribute('src') || mediaNode.getAttribute('data-src') || mediaNode.getAttribute('href') || mediaNode.getAttribute('xlink:href') || '';
+      const sourcePath = readerHrefParts(source).path;
+      if (!sourcePath || /^(?:data|blob|https?|file):/i.test(sourcePath)) continue;
+      const assetPath = readerPath(sectionBase, sourcePath);
+      const asset = await readZipEntry(bytes, entries, assetPath);
+      const assetUrl = readerImageObjectUrl(asset, manifestByPath.get(assetPath)?.media || '', assetPath);
+      if (!assetUrl) continue;
+      if (mediaNode.localName === 'image') {
+        mediaNode.setAttribute('href', assetUrl);
+        mediaNode.setAttribute('xlink:href', assetUrl);
+      } else {
+        mediaNode.setAttribute('src', assetUrl);
+        mediaNode.removeAttribute('srcset');
+      }
+      mediaNode.removeAttribute('data-src');
+    }
+    [...sectionDocument.body.querySelectorAll('h1,h2,h3,h4,h5,h6')].forEach((heading, headingIndex) => {
+      if (!heading.id) heading.id = 'reader-epub-heading-' + section + '-' + headingIndex;
+      const label = readerStripTags(heading.textContent);
+      if (label) inferredToc.push({ id: readerHeadingId(inferredToc.length), label, depth: Math.min(3, Number(heading.tagName.slice(1)) - 1), section, anchor: heading.id });
+    });
+    const mediaNodes = sectionDocument.body.querySelectorAll('img,svg');
+    const sectionText = readerStripTags(sectionDocument.body.textContent);
+    const isCoverSection = section === 0 && mediaNodes.length === 1 && sectionText.length <= 80;
+    const sectionClass = 'reader-epub-section' + (isCoverSection ? ' reader-epub-cover-section' : '');
+    parts.push('<section class="' + sectionClass + '" id="reader-epub-section-' + section + '">' + sectionDocument.body.innerHTML + '</section>');
+  }
+  if (!parts.length) throw Error('EPUB has no readable chapters');
+  const toc = [];
+  const navItem = Object.values(manifest).find((item) => /\bnav\b/i.test(item.properties || ''));
+  const ncxItem = spine.find((item) => /ncx/i.test(item.media || '')) || Object.values(manifest).find((item) => /ncx/i.test(item.media || ''));
+  const tocFilePath = navItem ? readerPath(base, navItem.href) : ncxItem ? readerPath(base, ncxItem.href) : base;
+  const tocDir = tocFilePath.replace(/[^/]*$/, '');
+  const addTocLink = (label, href, depth = 0) => {
+    const hrefParts = readerHrefParts(href);
+    const targetPath = readerPath(tocDir, hrefParts.path);
+    const match = spineEntries.find((entry) => entry.path === targetPath || entry.path.endsWith('/' + targetPath));
+    if (!label || !match) return;
+    const key = match.section + ':' + label;
+    if (toc.some((item) => item.key === key)) return;
+    toc.push({ id: readerHeadingId(toc.length), key, label, depth: Math.min(3, Number(depth) || 0), section: match.section, anchor: hrefParts.anchor });
+  };
+  if (navItem) {
+    const navPath = readerPath(base, navItem.href);
+    const navHtml = decoder.decode(await readZipEntry(bytes, entries, navPath) || new Uint8Array());
+    const navBlocks = [...navHtml.matchAll(/<nav\b[\s\S]*?<\/nav>/gi)].map((match) => match[0]);
+    const navBody = navBlocks.find((block) => /(?:epub:type|role)\s*=\s*["'][^"']*(?:toc|doc-toc)/i.test(block.match(/^<nav\b[^>]*>/i)?.[0] || '')) || navBlocks[0] || navHtml;
+    [...navBody.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].forEach((match) => addTocLink(readerStripTags(match[2]), match[1], (match[0].match(/data-depth\s*=\s*["'](\d+)/i) || [])[1] || 0));
+  }
+  if (!toc.length && ncxItem) {
+    const ncxPath = readerPath(base, ncxItem.href);
+    const ncx = decoder.decode(await readZipEntry(bytes, entries, ncxPath) || new Uint8Array());
+    [...ncx.matchAll(/<navPoint\b[^>]*>[\s\S]*?<text>([\s\S]*?)<\/text>[\s\S]*?<content\b[^>]*src\s*=\s*["']([^"']+)["'][\s\S]*?<\/navPoint>/gi)].forEach((match) => addTocLink(readerStripTags(match[1]), match[2]));
+  }
+  const finalToc = toc.length ? toc : inferredToc;
+  const title = opf.match(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/i)?.[1]?.replace(/<[^>]+>/g, '').trim();
+  return { title, html: parts.join('<hr>'), toc: finalToc.map(({ key, ...item }) => item) };
+}
+async function importReaderFiles(fileList) {
+  const files = [...(fileList || [])]; if (!files.length) return;
+  let addedCount = 0; let duplicateCount = 0;
+  for (const file of files) {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['md', 'markdown', 'txt', 'pdf', 'epub', 'fb2', 'mobi', 'azw3'].includes(extension)) { toast(t('unsupportedFile'), 'error'); continue; }
+    try {
+      const type = extension === 'markdown' ? 'md' : extension;
+      const fingerprint = [type, file.name.trim().toLocaleLowerCase(), file.size, file.lastModified || 0].join('|');
+      const duplicate = state.library.find((book) => book.fingerprint === fingerprint || (book.syncFileMissing && book.type === type && book.name.trim().toLocaleLowerCase() === file.name.trim().toLocaleLowerCase() && Number(book.size) === file.size) || (!book.fingerprint && book.type === type && book.name.trim().toLocaleLowerCase() === file.name.trim().toLocaleLowerCase() && Number(book.size) === file.size));
+      if (duplicate && !duplicate.syncFileMissing) { duplicateCount += 1; continue; }
+      const id = duplicate?.id || uid();
+      const book = { ...(duplicate || {}), id, name: file.name, type, size: file.size, fingerprint, createdAt: duplicate?.createdAt || Date.now(), updatedAt: readerImportUpdatedAt(duplicate, id), lastOpenedAt: duplicate?.lastOpenedAt || 0, order: duplicate?.order ?? state.library.reduce((max, item) => Math.max(max, Number(item.order) || 0), 0) + 1, progress: duplicate?.progress ?? 0, annotations: duplicate?.annotations || [], hasCover: false };
+      delete book.syncFileMissing;
+      let cover = '';
+      if (book.type === 'md') {
+        const binary = await file.arrayBuffer();
+        if (!await oneBoxDbPut('books', id, binary)) throw Error('Markdown file could not be saved locally');
+        book.content = new TextDecoder('utf-8').decode(binary);
+        cover = readerMarkdownCover(book.content);
+      } else {
+        const binary = await file.arrayBuffer();
+        if (!await oneBoxDbPut('books', id, binary)) throw Error('Book file could not be saved locally');
+        if (book.type === 'epub') cover = await epubCoverData(new Uint8Array(binary));
+      }
+      if (cover) { book.hasCover = true; readerDefineCover(book, cover); await oneBoxDbPut('book-covers', id, cover); }
+      clearReaderDeletionMarkers([{ id, updatedAt: book.updatedAt }]);
+      if (duplicate) state.library = state.library.map((item) => item.id === duplicate.id ? book : item);
+      else state.library.unshift(book);
+      saveLibrary(); addedCount += 1;
+    } catch { toast(t('importFailed'), 'error'); }
+  }
+  const input = $('#readerFileInput'); if (input) input.value = '';
+  render();
+  if (addedCount && duplicateCount) toast(state.language === 'en' ? addedCount + ' document(s) added; duplicates skipped' : '已添加 ' + addedCount + ' 个文档，已跳过重复文档');
+  else if (addedCount) toast(state.language === 'en' ? 'Document added' : '文档已添加');
+  else if (duplicateCount) toast(state.language === 'en' ? 'Document already exists' : '文档已添加过');
+}
+window.OneBoxReaderExtras?.setImporter?.(importReaderFiles);
+function readerAnnotationMarkup(book) {
+  const notes = (book.annotations || []).slice().reverse();
+  if (!notes.length) return '<p class="empty compact">' + t('noAnnotations') + '</p>';
+  return notes.map((note) => '<div class="reader-note"><blockquote>' + escapeHtml(note.quote) + '</blockquote><p>' + escapeHtml(note.note) + '</p><button class="icon-btn small" data-delete-annotation="' + escapeHtml(note.id) + '" aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div>').join('');
+}
+let readerPositionRestoring = false;
+let readerRestoreGeneration = 0;
+let readerProgressFrame = 0;
+let readerProgressTimer = null;
+let readerRestoreTimer = null;
+let readerPageLayoutFrame = 0;
+let readerPageResizeObserver = null;
+let readerPageResizeTarget = null;
+let readerNativeFullscreen = false;
+let readerMarkupRestoreTimer = null;
+function readerUsesDocumentScroll() {
+  return isIosSafariBrowser() && state.readerImmersive && state.readerMode === 'reading' && state.readerReadingMode !== 'pages' && document.documentElement.classList.contains('reader-focus');
+}
+function readerDocumentScrollMetrics(content) {
+  if (!readerUsesDocumentScroll() || !content) return null;
+  const rect = content.getBoundingClientRect();
+  const documentTop = rect.top + (window.scrollY || window.pageYOffset || 0);
+  const contentHeight = Math.max(content.scrollHeight, rect.height);
+  const viewportHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+  return {
+    top: Math.max(0, (window.scrollY || window.pageYOffset || 0) - documentTop),
+    max: Math.max(1, contentHeight - viewportHeight),
+    documentTop,
+  };
+}
+function readerScrollProgress(content) {
+  if (!content) return 0;
+  const documentMetrics = readerDocumentScrollMetrics(content);
+  if (documentMetrics) return Math.min(1, Math.max(0, documentMetrics.top / documentMetrics.max));
+  return Math.min(1, Math.max(0, content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight)));
+}
+function readerDocumentPageInfo(content) {
+  if (!readerUsesDocumentScroll() || !content) return null;
+  const metrics = readerDocumentScrollMetrics(content);
+  if (!metrics) return null;
+  const viewportHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+  const contentHeight = Math.max(content.scrollHeight, content.getBoundingClientRect().height);
+  const count = Math.max(1, Math.ceil(contentHeight / viewportHeight));
+  return { current: Math.min(count, Math.floor(metrics.top / viewportHeight) + 1), count };
+}
+function scheduleReaderPositionRestore() {
+  readerPositionRestoring = true;
+  const generation = ++readerRestoreGeneration;
+  const bookId = state.readerBookId;
+  if (readerRestoreTimer) clearTimeout(readerRestoreTimer);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (generation !== readerRestoreGeneration || bookId !== state.readerBookId) return;
+    restoreReaderPosition();
+    readerRestoreTimer = setTimeout(() => {
+      if (generation !== readerRestoreGeneration || bookId !== state.readerBookId) return;
+      readerRestoreTimer = null;
+      restoreReaderPosition();
+      requestAnimationFrame(() => { if (generation === readerRestoreGeneration) readerPositionRestoring = false; });
+    }, 140);
+  }));
+}
+function scheduleReaderProgress(content) {
+  if (readerPositionRestoring || document.hidden || !content?.isConnected) return;
+  const book = readerBookById(state.readerBookId); if (!book || !content || !content.scrollHeight) return;
+  if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+    const count = readerPageCount(content);
+    book.progress = state.readerPage / Math.max(1, count - 1);
+  } else {
+    book.progress = readerScrollProgress(content);
+  }
+  saveReaderCheckpoint(book);
+  if (!readerProgressFrame) readerProgressFrame = requestAnimationFrame(() => {
+    readerProgressFrame = 0;
+    if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) updateReaderPager();
+    else updateReaderReferenceChrome();
+  });
+  clearTimeout(readerProgressTimer);
+  readerProgressTimer = setTimeout(() => { readerProgressTimer = null; saveLibrary(); }, 350);
+}
+function flushReaderProgress(capturePosition = true) {
+  clearTimeout(readerProgressTimer);
+  readerProgressTimer = null;
+  const book = readerBookById(state.readerBookId);
+  const content = $('[data-reader-content]');
+  if (!book) return;
+  if (capturePosition && !readerPositionRestoring && content?.scrollHeight) {
+    book.progress = state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')
+      ? Math.min(1, Math.max(0, state.readerPage / Math.max(1, readerPageCount(content) - 1)))
+      : readerScrollProgress(content);
+    saveReaderCheckpoint(book);
+  }
+  saveLibrary();
+}
+function applyReaderPageLayout(preserveProgress = true) {
+  const viewport = $('.reader-page-viewport');
+  const flow = $('.reader-page-flow');
+  if (!viewport || !flow || !viewport.clientWidth || !viewport.clientHeight) return;
+  const previousCount = Number(viewport.dataset.readerLayoutPages) || readerPageCount(viewport);
+  const progress = preserveProgress && previousCount > 1
+    ? Math.min(1, Math.max(0, state.readerPage / Math.max(1, previousCount - 1)))
+    : 0;
+  applyReaderPageColumns(viewport, flow);
+  requestAnimationFrame(() => {
+    if (!viewport.isConnected || !flow.isConnected) return;
+    const count = readerPageCount(viewport);
+    setReaderPagePosition(Math.round(progress * Math.max(0, count - 1)), 'instant');
+  });
+}
+function scheduleReaderPageLayout() {
+  if (readerPageLayoutFrame) return;
+  readerPageLayoutFrame = requestAnimationFrame(() => {
+    readerPageLayoutFrame = 0;
+    if (state.readerReadingMode === 'pages') applyReaderPageLayout(true);
+  });
+}
+function syncReaderPageResizeObserver() {
+  const viewport = state.readerReadingMode === 'pages' ? $('.reader-page-viewport') : null;
+  if (readerPageResizeTarget === viewport) return;
+  readerPageResizeObserver?.disconnect();
+  readerPageResizeObserver = null;
+  readerPageResizeTarget = viewport;
+  if (!viewport || !window.ResizeObserver) return;
+  readerPageResizeObserver = new ResizeObserver(scheduleReaderPageLayout);
+  readerPageResizeObserver.observe(viewport);
+}
+function readerPageGeometry(viewport, flow = viewport?.querySelector('.reader-page-flow')) {
+  const styles = flow ? getComputedStyle(flow) : null;
+  const leftPadding = Math.max(0, Number.parseFloat(styles?.paddingLeft || 0) || 0);
+  const rightPadding = Math.max(0, Number.parseFloat(styles?.paddingRight || 0) || 0);
+  const pageWidth = Math.max(1, Math.round(viewport?.clientWidth || 1));
+  const columnWidth = Math.max(1, pageWidth - Math.round(leftPadding + rightPadding));
+  const columnGap = Math.max(0, Math.round(leftPadding + rightPadding));
+  return { pageWidth, columnWidth, columnGap, horizontalPadding: leftPadding + rightPadding };
+}
+function applyReaderPageColumns(viewport, flow) {
+  const geometry = readerPageGeometry(viewport, flow);
+  delete viewport.dataset.readerPageMeasureKey;
+  delete viewport.dataset.readerMeasuredPages;
+  flow.style.columnWidth = geometry.columnWidth + 'px';
+  flow.style.webkitColumnWidth = geometry.columnWidth + 'px';
+  flow.style.columnGap = geometry.columnGap + 'px';
+  flow.style.webkitColumnGap = geometry.columnGap + 'px';
+  flow.style.columnFill = 'auto';
+  flow.style.webkitColumnFill = 'auto';
+  flow.style.height = Math.max(1, Math.round(viewport.clientHeight)) + 'px';
+  return geometry;
+}
+function readerPageMeasureKey(viewport, flow, geometry) {
+  return [
+    viewport.clientWidth,
+    viewport.clientHeight,
+    geometry.columnWidth,
+    geometry.columnGap,
+    flow.scrollWidth,
+    flow.scrollHeight,
+    flow.childElementCount,
+  ].join('|');
+}
+function readerMeasuredLastContentPage(viewport, flow, geometry) {
+  const key = readerPageMeasureKey(viewport, flow, geometry);
+  if (viewport.dataset.readerPageMeasureKey === key && viewport.dataset.readerMeasuredPages) {
+    return Number(viewport.dataset.readerMeasuredPages) || 0;
+  }
+
+  // WebKit can expose one extra CSS column for the trailing padding. Counting
+  // scrollWidth then makes the last page look real even though it contains no
+  // content. Measure the last painted text line instead, with the track
+  // transform temporarily removed so this also works after a page turn.
+  const previousTransform = flow.style.transform;
+  const previousWebkitTransform = flow.style.webkitTransform;
+  flow.style.transform = 'none';
+  flow.style.webkitTransform = 'none';
+  let pages = 0;
+  try {
+    // WebKit may defer the column relayout caused by removing the page
+    // transform. Read layout once before walking text ranges so the last
+    // painted line is measured in the untransformed coordinate space.
+    void flow.offsetWidth;
+    const styles = getComputedStyle(flow);
+    const leftPadding = Math.max(0, Number.parseFloat(styles.paddingLeft || 0) || 0);
+    const flowRect = flow.getBoundingClientRect();
+    const contentLeft = flowRect.left + leftPadding;
+    const stride = Math.max(1, geometry.columnWidth + geometry.columnGap);
+    const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
+    let node;
+    let lastRect = null;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue?.trim()) continue;
+      const range = document.createRange();
+      try {
+        range.selectNodeContents(node);
+        const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+        if (rects.length) lastRect = rects[rects.length - 1];
+      } catch { /* Ignore detached or non-rendered text nodes. */ }
+      finally { range.detach?.(); }
+    }
+    if (lastRect) {
+      const column = Math.max(0, Math.floor((lastRect.left - contentLeft + 1) / stride));
+      pages = column + 1;
+    }
+  } finally {
+    flow.style.transform = previousTransform;
+    flow.style.webkitTransform = previousWebkitTransform;
+  }
+
+  if (!pages) {
+    const totalWidth = Math.max(geometry.columnWidth, flow.scrollWidth - geometry.horizontalPadding + geometry.columnGap);
+    pages = Math.max(1, Math.ceil(totalWidth / Math.max(1, geometry.columnWidth + geometry.columnGap)));
+  }
+  viewport.dataset.readerPageMeasureKey = key;
+  viewport.dataset.readerMeasuredPages = String(pages);
+  return pages;
+}
+function readerPageCount(viewport) {
+  const flow = viewport?.querySelector('.reader-page-flow');
+  if (!viewport || !flow) return 1;
+  const geometry = readerPageGeometry(viewport, flow);
+  return readerMeasuredLastContentPage(viewport, flow, geometry);
+}
+function ensureReaderPageColumns(viewport, flow) {
+  if (!viewport || !flow) return;
+  const geometry = readerPageGeometry(viewport, flow);
+  const height = Math.max(1, Math.round(viewport.clientHeight)) + 'px';
+  if (flow.style.columnWidth !== geometry.columnWidth + 'px' || flow.style.columnGap !== geometry.columnGap + 'px' || flow.style.height !== height) {
+    applyReaderPageColumns(viewport, flow);
+  }
+}
+function readerPageForTarget(viewport, target) {
+  const flow = viewport?.querySelector('.reader-page-flow');
+  if (!viewport || !flow || !target || !viewport.clientWidth) return 0;
+  ensureReaderPageColumns(viewport, flow);
+  const geometry = readerPageGeometry(viewport, flow);
+  const count = readerPageCount(viewport);
+  const previousTransform = flow.style.transform;
+  const previousWebkitTransform = flow.style.webkitTransform;
+  flow.style.transform = 'none';
+  flow.style.webkitTransform = 'none';
+  let page = 0;
+  try {
+    // offsetLeft is relative to the nearest offset parent and is not a page
+    // coordinate for nested EPUB sections or headings split by CSS columns.
+    // Read the actual painted position with the track untransformed instead.
+    void flow.offsetWidth;
+    const styles = getComputedStyle(flow);
+    const leftPadding = Math.max(0, Number.parseFloat(styles.paddingLeft || 0) || 0);
+    const flowRect = flow.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const firstColumnLeft = flowRect.left + leftPadding;
+    const stride = Math.max(1, geometry.columnWidth + geometry.columnGap);
+    page = Math.floor(Math.max(0, targetRect.left - firstColumnLeft + 1) / stride);
+  } finally {
+    flow.style.transform = previousTransform;
+    flow.style.webkitTransform = previousWebkitTransform;
+  }
+  return Math.min(Math.max(0, page), Math.max(0, count - 1));
+}
+function setReaderPagePosition(page, behavior = 'smooth') {
+  const viewport = $('.reader-page-viewport');
+  const flow = $('.reader-page-flow');
+  if (!viewport || !flow || !viewport.clientWidth) return 0;
+  ensureReaderPageColumns(viewport, flow);
+  const count = readerPageCount(viewport);
+  const nextPage = Math.min(Math.max(0, Math.round(Number(page) || 0)), count - 1);
+  state.readerPage = nextPage;
+  const transform = 'translate3d(' + (-nextPage * viewport.clientWidth) + 'px, 0, 0)';
+  const transition = behavior === 'smooth' ? 'transform .68s cubic-bezier(.22,.72,.24,1)' : 'none';
+  flow.style.transition = transition;
+  flow.style.webkitTransition = transition;
+  flow.style.transform = transform;
+  flow.style.webkitTransform = transform;
+  const previousBehavior = viewport.style.scrollBehavior;
+  viewport.style.scrollBehavior = 'auto';
+  viewport.scrollLeft = 0;
+  viewport.style.scrollBehavior = previousBehavior;
+  if (behavior === 'smooth') {
+    clearTimeout(flow.readerPageTransitionTimer);
+    flow.readerPageTransitionTimer = setTimeout(() => {
+      if (!flow.isConnected) return;
+      flow.style.transition = '';
+      flow.style.webkitTransition = '';
+    }, 720);
+  }
+  updateReaderPager();
+  if (!readerPositionRestoring) scheduleReaderProgress(viewport);
+  return nextPage;
+}
+function updateReaderPager() {
+  const viewport = $('.reader-page-viewport'); if (!viewport) return;
+  const flow = $('.reader-page-flow');
+  if (flow) ensureReaderPageColumns(viewport, flow);
+  const count = readerPageCount(viewport);
+  state.readerPage = Math.min(Math.max(0, Math.round(Number(state.readerPage) || 0)), count - 1);
+  viewport.dataset.readerLayoutPages = String(count);
+  if (flow) {
+    const transform = 'translate3d(' + (-state.readerPage * viewport.clientWidth) + 'px, 0, 0)';
+    flow.style.transform = transform;
+    flow.style.webkitTransform = transform;
+  }
+  const current = $('[data-reader-page-current]'); const total = $('[data-reader-page-count]');
+  if (current) current.textContent = String(state.readerPage + 1);
+  if (total) total.textContent = String(count);
+  const previous = $('[data-reader-page-prev]'); const next = $('[data-reader-page-next]');
+  if (previous) previous.disabled = state.readerPage <= 0;
+  if (next) next.disabled = state.readerPage >= count - 1;
+  updateReaderReferenceChrome();
+}
+function restoreReaderPosition() {
+  const book = readerBookById(state.readerBookId); const content = $('[data-reader-content]'); if (!book || !content) return;
+  if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+    const count = readerPageCount(content);
+    const page = state.readerPage || Math.round((book.progress || 0) * Math.max(0, count - 1));
+    setReaderPagePosition(page, 'instant');
+  } else if (book.progress) {
+    const progress = Math.min(1, Math.max(0, Number(book.progress) || 0));
+    const documentMetrics = readerDocumentScrollMetrics(content);
+    if (documentMetrics) {
+      window.scrollTo({ top: documentMetrics.documentTop + documentMetrics.max * progress, behavior: 'auto' });
+    } else {
+      const maxScrollTop = Math.max(0, content.scrollHeight - content.clientHeight);
+      content.scrollTop = maxScrollTop * progress;
+    }
+  }
+  updateReaderReferenceChrome();
+}
+function readerFullscreenElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+async function requestReaderFullscreen() {
+  // iPhone Safari does not support element fullscreen for ordinary page
+  // content. Skip the rejected/native path entirely so a transient WebKit
+  // fullscreen event cannot undo the CSS immersive reader state.
+  if (isIosSafariBrowser()) { readerNativeFullscreen = false; return false; }
+  if (readerFullscreenElement()) { readerNativeFullscreen = true; return true; }
+  const root = document.documentElement;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!request) { readerNativeFullscreen = false; return false; }
+  try {
+    await Promise.resolve(request.call(root, { navigationUI: 'hide' }));
+    readerNativeFullscreen = Boolean(readerFullscreenElement());
+    return readerNativeFullscreen;
+  } catch {
+    // iPhone Safari rejects element fullscreen for ordinary page content. The
+    // CSS reader-focus fallback remains active in that case.
+    readerNativeFullscreen = false;
+    return false;
+  }
+}
+function exitReaderFullscreen() {
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  readerNativeFullscreen = false;
+  if (!readerFullscreenElement() || !exit) return Promise.resolve();
+  try { return Promise.resolve(exit.call(document)).catch(() => {}); } catch { return Promise.resolve(); }
+}
+function updateReaderFullscreenControl() {
+  const buttons = $$('.reader-fullscreen-tool'); if (!buttons.length) return;
+  const active = state.readerImmersive || Boolean(readerFullscreenElement());
+  const icon = active
+    ? '<svg class="reader-fullscreen-icon reader-fullscreen-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M20 15h-5v5M9 20v-5H4"/></svg>'
+    : '<svg class="reader-fullscreen-icon reader-fullscreen-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+  buttons.forEach((button) => {
+    button.innerHTML = icon + '<span>' + (active ? t('readerExitFullscreen') : t('readerFullscreen')) + '</span>';
+    button.setAttribute('aria-label', active ? t('readerExitFullscreen') : t('readerFullscreen'));
+  });
+}
+function ensureReaderFullscreenTool() {
+  const header = $('.reader-reference-top');
+  const topButton = header?.querySelector('[data-reader-fullscreen]');
+  topButton?.classList.add('reader-fullscreen-tool', 'reader-reference-top-fullscreen');
+  topButton?.setAttribute('aria-label', t('readerFullscreen'));
+  const row = $('.reader-reference-tool-row');
+  if (row && !row.querySelector('.reader-fullscreen-tool')) {
+    const button = document.createElement('button');
+    button.className = 'reader-reference-tool reader-fullscreen-tool';
+    button.setAttribute('data-reader-fullscreen', '');
+    button.setAttribute('aria-label', t('readerFullscreen'));
+    button.innerHTML = '<span>' + t('readerFullscreen') + '</span>';
+    const annotation = row.querySelector('.reader-annotate-button');
+    row.insertBefore(button, annotation || null);
+  }
+}
+function toggleReaderFullscreen() {
+  flushReaderProgress();
+  readerPositionRestoring = true;
+  const wasDocumentScroll = readerUsesDocumentScroll();
+  const content = $('[data-reader-content]');
+  const previousProgress = wasDocumentScroll ? readerScrollProgress(content) : null;
+  state.readerImmersive = !state.readerImmersive;
+  state.readerChromeHidden = state.readerImmersive;
+  state.readerPreferences.fullscreenOnOpen = state.readerImmersive;
+  saveReaderPreferences();
+  if (state.readerImmersive) requestReaderFullscreen(); else exitReaderFullscreen();
+  render();
+  if (wasDocumentScroll && !state.readerImmersive && previousProgress != null) {
+    requestAnimationFrame(() => {
+      const nextContent = $('[data-reader-content]');
+      if (nextContent) nextContent.scrollTop = previousProgress * Math.max(0, nextContent.scrollHeight - nextContent.clientHeight);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      updateReaderReferenceChrome();
+    });
+  }
+}
+function renderReaderView(content, hint = '', toc = [], readingMode = 'pages') {
+  readerPositionRestoring = true;
+  state.readerContent = content;
+  state.readerHint = hint;
+  state.readerToc = Array.isArray(toc) ? toc : [];
+  state.readerMode = 'reading';
+  state.readerReadingMode = readingMode === 'scroll' ? 'scroll' : 'pages';
+  state.readerChromeHidden = state.readerImmersive;
+  state.readerPage = 0;
+  render();
+  scheduleReaderPositionRestore();
+}
+async function readerFoliateFormat(bytes, type, book) {
+  if (type !== 'fb2' && bytes.byteLength > 128 * 1024 * 1024) throw Error('MOBI/AZW3 files over 128 MB are not supported in the browser reader');
+  const source = new Blob([bytes]);
+  let parsed;
+  if (type === 'fb2') {
+    const { makeFB2 } = await import('./vendor/reader-formats/fb2.mjs?v=2.18.780');
+    parsed = await makeFB2(source);
+  } else {
+    const [{ MOBI }, { unzlibSync }] = await Promise.all([
+      import('./vendor/reader-formats/mobi.mjs?v=2.18.780'),
+      import('./vendor/reader-formats/fflate.mjs?v=2.18.780'),
+    ]);
+    const parser = new MOBI({ unzlib: unzlibSync });
+    parsed = await parser.open(source);
+  }
+  try {
+    const sections = Array.isArray(parsed.sections) ? parsed.sections : [];
+    if (!sections.length) throw Error('Book has no readable sections');
+    const headings = [];
+    const parts = [];
+    for (const section of sections) {
+      const url = await section.load();
+      const response = await fetch(url);
+      if (!response.ok) throw Error('Could not read a book section');
+      const documentFragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const body = documentFragment.body || documentFragment.documentElement;
+      const clean = new DOMParser().parseFromString(sanitizeReaderMarkup(body?.innerHTML || ''), 'text/html');
+      clean.body.querySelectorAll('h1,h2,h3').forEach((heading) => {
+        let id = heading.id;
+        if (!id) { id = readerHeadingId(headings.length); heading.id = id; }
+        const label = String(heading.textContent || '').trim();
+        if (label) headings.push({ id, label, depth: Number(heading.tagName.slice(1)) - 1 });
+      });
+      parts.push(clean.body.innerHTML);
+    }
+    Object.defineProperty(book, '_readerAdapterDestroy', { configurable: true, value: () => parsed?.destroy?.() });
+    return { html: parts.join('<hr>'), toc: headings, title: parsed.metadata?.title || book.name };
+  } catch (error) {
+    parsed?.destroy?.();
+    throw error;
+  }
+}
+async function openReaderBook(id) {
+  const book = readerBookById(id); if (!book) return;
+  flushReaderProgress();
+  readerPositionRestoring = true;
+  releaseReaderAssets();
+  state.readerImmersive = state.readerPreferences.fullscreenOnOpen === true;
+  if (state.readerImmersive) requestReaderFullscreen(); else exitReaderFullscreen();
+  window.dispatchEvent(new CustomEvent('onebox:reader-session-start', { detail: { bookId: id } }));
+  readerBookById(state.readerBookId)?._readerAdapterDestroy?.();
+  state.readerBookId = id; state.readerSelectedText = ''; state.readerSelection = null; state.readerAnnotationDraft = null; book.lastOpenedAt = Date.now(); saveLibrary();
+  awardPetPoints(5, 'book', 'book:' + id + ':' + dateKey(new Date()));
+  try {
+    let content = ''; let hint = ''; let toc = [];
+    if (book.type === 'md') { content = markdownToHtml(book.content); toc = readerTextToc(book.content).map((item) => ({ ...item })); }
+    else if (book.type === 'txt' && typeof book.content === 'string') { content = textToHtml(book.content); toc = readerTextToc(book.content).map((item) => ({ ...item })); hint = 'TXT · ' + Math.max(1, Math.round(book.size / 1024)) + ' KB'; }
+    else {
+      const data = await oneBoxDbGet('books', id);
+      if (!data) {
+        if (book.syncFileMissing) throw Error(t('readerFileMissing'));
+        throw Error();
+      }
+      const bytes = new Uint8Array(data);
+      if (book.type === 'txt') { const source = readerDecodeText(bytes); content = textToHtml(source); toc = readerTextToc(source).map((item) => ({ ...item })); hint = 'TXT · ' + Math.max(1, Math.round(book.size / 1024)) + ' KB'; }
+      else if (book.type === 'epub') { const parsed = await epubToHtml(bytes); content = parsed.html; toc = parsed.toc || []; hint = parsed.title ? parsed.title + ' · ' + t('epubHint') : t('epubHint'); }
+      else if (['fb2', 'mobi', 'azw3'].includes(book.type)) { const parsed = await readerFoliateFormat(bytes, book.type, book); content = parsed.html; toc = parsed.toc || []; hint = (parsed.title || book.name) + ' · ' + book.type.toUpperCase(); }
+      else { state.readerUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); content = '<iframe class="reader-pdf" title="' + escapeHtml(book.name) + '" src="' + state.readerUrl + '"></iframe>'; hint = t('pdfHint'); }
+    }
+    // Restore the user's last reading mode for both Safari and the PWA. The
+    // mode is a device preference, not a per-open default.
+    renderReaderView(content, hint, toc, state.readerPreferences.readingMode === 'pages' ? 'pages' : 'scroll');
+  } catch (error) { releaseReaderAssets(); toast(error?.message || t('importFailed'), 'error'); state.readerBookId = null; }
+}
+function closeReader() {
+  flushReaderProgress();
+  window.dispatchEvent(new CustomEvent('onebox:reader-session-stop'));
+  readerBookById(state.readerBookId)?._readerAdapterDestroy?.();
+  const wasDocumentScroll = readerUsesDocumentScroll();
+  exitReaderFullscreen();
+  if (state.readerUrl) URL.revokeObjectURL(state.readerUrl);
+  releaseReaderAssets();
+  if (wasDocumentScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+  state.readerUrl = ''; state.readerBookId = null; state.readerContent = ''; state.readerHint = ''; state.readerToc = []; state.readerDialog = ''; state.readerChromeHidden = false; state.readerImmersive = false; state.readerMode = 'library'; state.readerReadingMode = 'scroll'; state.readerPage = 0; state.readerSelectedText = ''; state.readerSelection = null; state.readerAnnotationDraft = null;
+  render();
+}
+const READER_THEME_VALUES = {
+  paper: { bg: '#f4f0e7', panel: '#faf7ef', ink: '#2d3035', muted: '#74736d', line: '#d9d3c8' },
+  sepia: { bg: '#e7e2d6', panel: '#eee9dd', ink: '#45423b', muted: '#777268', line: '#c9c2b5' },
+  green: { bg: '#e7f1e7', panel: '#f5fbf5', ink: '#263b2e', muted: '#65756a', line: '#cbdcca' },
+  dark: { bg: '#1d1f24', panel: '#25282f', ink: '#c5c8cf', muted: '#959aa5', line: '#3b3f49' },
+};
+const READER_FONT_VALUES = { system: 'var(--font-sans)', serif: 'Georgia, "Times New Roman", serif', mono: 'ui-monospace, SFMono-Regular, Menlo, monospace' };
+function saveReaderPreferences() { saveStored(STORAGE.readerPreferences, state.readerPreferences); }
+let readerSafariTintPulse = 0;
+function pulseReaderSafariTint(color) {
+  if (!isIosSafariReaderSurfaceActive()) return;
+  const meta = $('meta[name="theme-color"]');
+  if (!meta) return;
+  const pulse = ++readerSafariTintPulse;
+  meta.setAttribute('content', color);
+  requestAnimationFrame(() => {
+    if (pulse !== readerSafariTintPulse || !isIosSafariReaderSurfaceActive()) return;
+    // Safari 26 may keep the previous sampled tint after a live CSS update.
+    // A one-frame alpha variant wakes its tint observer; the clean color is
+    // restored on the following frame without changing the visible page.
+    meta.setAttribute('content', color + 'fe');
+    requestAnimationFrame(() => {
+      if (pulse === readerSafariTintPulse && isIosSafariReaderSurfaceActive()) meta.setAttribute('content', color);
+    });
+  });
+}
+function syncReaderSafariSurface() {
+  const root = document.documentElement;
+  const body = document.body;
+  const active = isIosSafariReaderSurfaceActive();
+  root.classList.toggle('reader-safari-surface', active);
+  root.classList.toggle('reader-safari-page-surface', active && state.readerReadingMode === 'pages');
+  const metas = $$('meta[name="theme-color"]');
+  if (!active) {
+    readerSafariTintPulse += 1;
+    root.style.removeProperty('--onebox-reader-surface-bg');
+    root.style.removeProperty('background');
+    root.style.removeProperty('background-color');
+    body?.style.removeProperty('background');
+    body?.style.removeProperty('background-color');
+    metas.forEach((meta) => {
+      if (!meta.dataset.oneboxReaderThemeColor) return;
+      meta.content = meta.dataset.oneboxReaderThemeColor;
+      const media = meta.dataset.oneboxReaderThemeMedia;
+      if (media) meta.setAttribute('media', media);
+      else meta.removeAttribute('media');
+      delete meta.dataset.oneboxReaderThemeColor;
+      delete meta.dataset.oneboxReaderThemeMedia;
+    });
+    $('.reader-safari-edge-top')?.style.removeProperty('background');
+    $('.reader-safari-edge-top')?.style.removeProperty('background-color');
+    return;
+  }
+  const palette = READER_THEME_VALUES[state.readerPreferences.theme] || READER_THEME_VALUES.paper;
+  root.style.setProperty('--onebox-reader-surface-bg', palette.bg);
+  root.style.setProperty('background', palette.bg, 'important');
+  root.style.setProperty('background-color', palette.bg, 'important');
+  if (body) {
+    body.style.setProperty('background', palette.bg, 'important');
+    body.style.setProperty('background-color', palette.bg, 'important');
+  }
+  metas.forEach((meta, index) => {
+    if (!meta.dataset.oneboxReaderThemeColor) {
+      meta.dataset.oneboxReaderThemeColor = meta.content;
+      meta.dataset.oneboxReaderThemeMedia = meta.getAttribute('media') || '';
+    }
+    // Safari can keep using the dark media-qualified tag after its content
+    // changes. During the reader surface, expose one unconditional tag and
+    // disable the original alternatives until the reader closes.
+    if (index === 0) meta.removeAttribute('media');
+    else meta.setAttribute('media', 'not all');
+    meta.content = palette.bg;
+  });
+  const edge = $('.reader-safari-edge-top');
+  edge?.style.setProperty('background', palette.bg, 'important');
+  edge?.style.setProperty('background-color', palette.bg, 'important');
+}
+function applyReaderPreferences() {
+  syncReaderSafariSurface();
+  const shell = $('.reader-reference-shell, .reader-reading-shell'); if (!shell) return;
+  const prefs = state.readerPreferences; const palette = READER_THEME_VALUES[prefs.theme] || READER_THEME_VALUES.paper;
+  // Reader dialogs are mounted outside the reading shell. Their contrast must
+  // follow the selected reading surface, not the app-wide theme, otherwise a
+  // light note sheet can inherit light text from the global dark mode.
+  const readerUiDark = prefs.theme === 'dark';
+  const readerUiInk = readerUiDark ? '#ffffff' : '#000000';
+  const readerUiMuted = readerUiDark ? '#bdbdbd' : '#606060';
+  const readerUiPanel = palette.panel;
+  const readerUiLine = palette.line;
+  shell.dataset.readerTheme = prefs.theme;
+  shell.style.setProperty('--reader-bg', palette.bg);
+  shell.style.setProperty('--reader-panel', palette.panel);
+  shell.style.setProperty('--reader-ink', palette.ink);
+  shell.style.setProperty('--reader-muted', palette.muted);
+  shell.style.setProperty('--reader-line', palette.line);
+  shell.style.setProperty('--reader-font', READER_FONT_VALUES[prefs.fontFamily] || READER_FONT_VALUES.system);
+  shell.style.setProperty('--reader-size', prefs.fontSize + 'px');
+  shell.style.setProperty('--reader-line-height', prefs.lineHeight);
+  shell.style.setProperty('--reader-paragraph-spacing', prefs.paragraphSpacing + 'px');
+  shell.style.setProperty('--reader-letter-spacing', prefs.letterSpacing + 'px');
+  // The dialogs are mounted outside the reader shell. Their surface follows
+  // Mine > Settings > Theme and their text stays deliberately black/white;
+  // the reading page itself keeps the selected paper/sepia/green/night ink.
+  ['#readerDialog', '#annotationDialog'].forEach((selector) => {
+    const dialog = $(selector); if (!dialog) return;
+    dialog.dataset.readerTheme = prefs.theme;
+    dialog.style.setProperty('--reader-bg', palette.bg);
+    dialog.style.setProperty('--reader-panel', palette.panel);
+    dialog.style.setProperty('--reader-ink', palette.ink);
+    dialog.style.setProperty('--reader-muted', palette.muted);
+    dialog.style.setProperty('--reader-line', palette.line);
+    dialog.style.setProperty('--reader-ui-ink', readerUiInk);
+    dialog.style.setProperty('--reader-ui-muted', readerUiMuted);
+    dialog.style.setProperty('--reader-ui-panel', readerUiPanel);
+    dialog.style.setProperty('--reader-ui-line', readerUiLine);
+  });
+  // Reapply after the reader variables and edge node are updated. This is
+  // intentionally a second pass for iOS Safari, whose chrome samples the
+  // viewport edge during style recalculation.
+  if (isIosSafariReaderSurfaceActive()) {
+    syncReaderSafariSurface();
+    pulseReaderSafariTint(palette.bg);
+    requestAnimationFrame(() => { if (isIosSafariReaderSurfaceActive()) syncReaderSafariSurface(); });
+  }
+}
+function readerDialogMarkup(kind) {
+  const dialog = $('#readerDialog'); if (!dialog) return;
+  const prefs = state.readerPreferences;
+  const closeButton = '<button class="reader-dialog-close" data-close-reader-dialog aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button>';
+  const title = (heading, hint) => '<div class="reader-dialog-title"><h2>' + heading + '</h2><small>' + hint + '</small></div>';
+  const themeButton = (id, label) => '<button class="reader-theme-choice ' + (prefs.theme === id ? 'active' : '') + '" data-reader-theme="' + id + '"><span class="reader-theme-dot theme-' + id + '"></span>' + label + '</button>';
+  const choiceButton = (group, value, label, current) => '<button type="button" class="reader-theme-choice reader-setting-choice ' + (String(current) === String(value) ? 'active' : '') + '" data-reader-choice="' + group + '" data-reader-choice-value="' + value + '">' + label + '</button>';
+  const choiceGroup = (heading, group, current, choices, className) => '<div class="reader-setting-row"><h3>' + heading + '</h3><div class="reader-choice-grid ' + (className || '') + '">' + choices.map(([value, label]) => choiceButton(group, value, label, current)).join('') + '</div></div>';
+  if (kind === 'toc') {
+    const items = state.readerToc || [];
+    const currentIndex = currentReaderChapterIndex();
+    const body = items.length ? items.map((item, position) => '<button class="reader-toc-item depth-' + Math.min(3, Number(item.depth) || 0) + (position === currentIndex ? ' active' : '') + '" data-reader-toc-id="' + escapeHtml(item.id || '') + '" data-reader-toc-section="' + (item.section == null ? '' : item.section) + '" data-reader-toc-anchor="' + escapeHtml(item.anchor || '') + '"' + (position === currentIndex ? ' aria-current="true"' : '') + '><span>' + escapeHtml(item.label || '—') + '</span></button>').join('') : '<p class="empty compact reader-dialog-empty">' + t('readerNoContents') + '</p>';
+    dialog.innerHTML = '<div class="reader-dialog-card reader-panel-card" role="dialog" aria-modal="true"><div class="dialog-head reader-dialog-head">' + title(t('readerContents'), t('readerTocHint')) + closeButton + '</div><div class="reader-toc-list">' + body + '</div></div>';
+  } else if (kind === 'background') {
+    dialog.innerHTML = '<div class="reader-dialog-card reader-panel-card reader-sheet-card" role="dialog" aria-modal="true"><div class="dialog-head reader-dialog-head">' + title(t('readerTheme'), t('readerSettingsHint')) + closeButton + '</div><div class="reader-sheet-body"><div class="reader-theme-grid reader-theme-grid-large">' + themeButton('paper', t('readerThemePaper')) + themeButton('sepia', t('readerThemeSepia')) + themeButton('green', t('readerThemeGreen')) + themeButton('dark', t('readerThemeDark')) + '</div></div></div>';
+  } else if (kind === 'comments') {
+    const comments = readerCommentEntries(readerBookById(state.readerBookId)).slice().reverse();
+    const body = comments.length ? comments.map((item) => '<button type="button" class="reader-comment-item" data-reader-comment-item="' + escapeHtml(item.id || '') + '"><span class="reader-comment-item-number">' + escapeHtml(item.label) + '</span><span class="reader-comment-item-copy"><strong>' + escapeHtml(item.quote || '—') + '</strong><small>' + escapeHtml(item.note || '') + '</small></span></button>').join('') : '<p class="empty compact reader-dialog-empty">' + t('noAnnotations') + '</p>';
+    dialog.innerHTML = '<div class="reader-dialog-card reader-panel-card reader-comments-card" role="dialog" aria-modal="true"><div class="dialog-head reader-dialog-head">' + title(t('readerComments'), t('readerNotesHint')) + closeButton + '</div><div class="reader-comments-list">' + body + '</div></div>';
+  } else if (kind === 'animation') {
+    const option = (value, label) => '<button class="reader-sheet-choice ' + (prefs.pageAnimation === value ? 'active' : '') + '" data-reader-animation="' + value + '"><span>' + label + '</span><i>' + (prefs.pageAnimation === value ? '✓' : '') + '</i></button>';
+    dialog.innerHTML = '<div class="reader-dialog-card reader-panel-card reader-sheet-card" role="dialog" aria-modal="true"><div class="dialog-head reader-dialog-head">' + title(t('readerAnimation'), t('readerSettingsHint')) + closeButton + '</div><div class="reader-sheet-body reader-choice-list">' + option('slide', state.language === 'en' ? 'Smooth horizontal slide' : '水平平滑翻页') + option('none', t('readerAnimationNone')) + '</div></div>';
+  } else {
+    const nearestChoice = (value, choices) => choices.reduce((best, choice) => Math.abs(Number(choice) - Number(value)) < Math.abs(Number(best) - Number(value)) ? choice : best, choices[0]);
+    const fontSizeValues = [16, 18, 20, 22, 24];
+    const lineHeightValues = [1.6, 1.8, 2];
+    const paragraphSpacingValues = [8, 14, 20];
+    const letterSpacingValues = [0, .5, 1];
+    const fontSizeCurrent = nearestChoice(prefs.fontSize, fontSizeValues);
+    const lineHeightCurrent = nearestChoice(prefs.lineHeight, lineHeightValues);
+    const paragraphSpacingCurrent = nearestChoice(prefs.paragraphSpacing, paragraphSpacingValues);
+    const letterSpacingCurrent = nearestChoice(prefs.letterSpacing, letterSpacingValues);
+    if (prefs.fontSize !== fontSizeCurrent || prefs.lineHeight !== lineHeightCurrent || prefs.paragraphSpacing !== paragraphSpacingCurrent || prefs.letterSpacing !== letterSpacingCurrent) {
+      prefs.fontSize = fontSizeCurrent; prefs.lineHeight = lineHeightCurrent; prefs.paragraphSpacing = paragraphSpacingCurrent; prefs.letterSpacing = letterSpacingCurrent; saveReaderPreferences(); applyReaderPreferences();
+    }
+    const fullscreenChoice = choiceGroup(t('readerFullscreenOnOpen'), 'fullscreenOnOpen', prefs.fullscreenOnOpen ? 'true' : 'false', [['true', state.language === 'en' ? 'Fullscreen' : '全屏'], ['false', state.language === 'en' ? 'Windowed' : '非全屏']], 'reader-choice-grid-2');
+    const readingCurrent = state.readerReadingMode === 'scroll' ? 'scroll' : 'pages';
+    const readingChoices = choiceGroup(t('readerReadingMethod'), 'readingMode', readingCurrent, [['scroll', t('readerScroll')], ['pages', t('readerPages')]], 'reader-choice-grid-2');
+    const fontSizeChoices = choiceGroup(t('readerFontSize'), 'fontSize', fontSizeCurrent, fontSizeValues.map((value) => [String(value), value + 'px']), 'reader-choice-grid-5');
+    const fontChoices = choiceGroup(t('readerFontFamily'), 'fontFamily', prefs.fontFamily, [['system', '系统无衬线'], ['serif', '阅读衬线'], ['mono', '等宽字体']], 'reader-choice-grid-3');
+    const lineHeightChoices = choiceGroup(t('readerLineHeight'), 'lineHeight', lineHeightCurrent, lineHeightValues.map((value) => [String(value), value.toFixed(1)]), 'reader-choice-grid-3');
+    const paragraphSpacingChoices = choiceGroup(t('readerParagraphSpacing'), 'paragraphSpacing', paragraphSpacingCurrent, paragraphSpacingValues.map((value) => [String(value), value + 'px']), 'reader-choice-grid-3');
+    const letterSpacingChoices = choiceGroup(t('readerLetterSpacing'), 'letterSpacing', letterSpacingCurrent, [['0', '标准'], ['0.5', '0.5px'], ['1', '1px']], 'reader-choice-grid-3');
+    const themeChoices = '<div class="reader-setting-row"><h3>' + t('readerTheme') + '</h3><div class="reader-theme-grid reader-theme-grid-inline">' + themeButton('paper', t('readerThemePaper')) + themeButton('sepia', t('readerThemeSepia')) + themeButton('green', t('readerThemeGreen')) + themeButton('dark', t('readerThemeDark')) + '</div></div>';
+    dialog.innerHTML = '<div class="reader-dialog-card reader-panel-card" role="dialog" aria-modal="true"><div class="dialog-head reader-dialog-head">' + title(t('settings'), t('readerSettingsHint')) + closeButton + '</div><div class="reader-settings-body">' + themeChoices + fullscreenChoice + readingChoices + fontSizeChoices + fontChoices + lineHeightChoices + paragraphSpacingChoices + letterSpacingChoices + '</div></div>';
+  }
+  dialog.hidden = false;
+}
+function closeReaderDialog() { const dialog = $('#readerDialog'); if (dialog) dialog.hidden = true; state.readerDialog = ''; }
+function openReaderDialog(kind) { state.readerDialog = kind; readerDialogMarkup(kind); updateReaderReferenceChrome(); if (kind === 'toc') requestAnimationFrame(() => updateReaderTocActiveState(true)); }
+function readerPreferenceLabel(key, value) {
+  if (key === 'fontSize' || key === 'paragraphSpacing') return value + 'px';
+  if (key === 'lineHeight') return Number(value).toFixed(2);
+  if (key === 'letterSpacing') return Number(value).toFixed(1) + 'px';
+  return String(value);
+}
+function readerPreferenceChanged(input) {
+  const key = input.dataset.readerPreference; if (!key) return;
+  const numeric = ['fontSize', 'lineHeight', 'paragraphSpacing', 'letterSpacing'].includes(key);
+  state.readerPreferences[key] = numeric ? Number(input.value) : input.value;
+  saveReaderPreferences(); applyReaderPreferences();
+  const value = $('[data-reader-value="' + key + '"]', $('#readerDialog'));
+  if (value) value.textContent = readerPreferenceLabel(key, state.readerPreferences[key]);
+}
+function setReaderReadingMode(mode) {
+  const nextMode = mode === 'pages' ? 'pages' : 'scroll';
+  if (state.readerMode === 'reading' && state.readerReadingMode !== nextMode) {
+    const content = $('[data-reader-content]');
+    const book = readerBookById(state.readerBookId);
+    if (content && book) {
+      book.progress = state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')
+        ? Math.min(1, Math.max(0, state.readerPage / Math.max(1, readerPageCount(content) - 1)))
+        : readerScrollProgress(content);
+      saveReaderCheckpoint(book);
+      saveLibrary();
+    }
+  }
+  readerPositionRestoring = true;
+  state.readerPreferences.readingMode = nextMode;
+  saveReaderPreferences();
+  state.readerReadingMode = nextMode;
+  state.readerChromeHidden = state.readerImmersive;
+  state.readerPage = 0;
+  render();
+  scheduleReaderPositionRestore();
+}
+function hideReaderSelectionMenu() {
+  if (readerSelectionHideTimer) {
+    clearTimeout(readerSelectionHideTimer);
+    readerSelectionHideTimer = 0;
+  }
+  const menu = $('[data-reader-selection-menu]');
+  if (menu) menu.hidden = true;
+  const dock = $('[data-reader-selection-dock]');
+  if (dock) dock.hidden = true;
+  // A hidden menu means the native range is no longer an actionable reader
+  // selection. Clearing this transient state prevents it from swallowing the
+  // next tap on the reader controls or the page surface.
+  if (Date.now() >= readerSelectionSuppressUntil) {
+    state.readerSelection = null;
+    state.readerSelectedText = '';
+  }
+}
+function scheduleReaderSelectionMenuHide(delay = 180) {
+  if (readerSelectionHideTimer) clearTimeout(readerSelectionHideTimer);
+  readerSelectionHideTimer = setTimeout(() => {
+    readerSelectionHideTimer = 0;
+    if (window.getSelection?.()?.rangeCount && !window.getSelection().isCollapsed) return;
+    if (Date.now() < readerSelectionSuppressUntil) {
+      scheduleReaderSelectionMenuHide(Math.max(80, readerSelectionSuppressUntil - Date.now()));
+      return;
+    }
+    hideReaderSelectionMenu();
+  }, delay);
+}
+function suppressReaderPageGesture(duration = 900) {
+  readerSelectionSuppressUntil = Math.max(readerSelectionSuppressUntil, Date.now() + duration);
+}
+function readerHasLiveSelection() {
+  const selection = window.getSelection?.();
+  return Boolean(state.readerSelection || (selection?.rangeCount && !selection.isCollapsed));
+}
+function readerNativeSelectionRange() {
+  if (!state.readerBookId || state.readerMode !== 'reading') return null;
+  const selection = window.getSelection?.();
+  const content = $('[data-reader-content]');
+  if (!selection || !content || selection.rangeCount === 0 || selection.isCollapsed) return null;
+  const range = selection.getRangeAt(0);
+  const inside = (node) => Boolean(node && (node === content || content.contains(node)));
+  // WebKit can report the common ancestor as a document/column wrapper while
+  // the actual endpoints are still inside the reader. Check both endpoints so
+  // a valid iOS selection is not discarded before the action bar is shown.
+  return inside(range.commonAncestorContainer) || (inside(range.startContainer) && inside(range.endContainer)) ? range : null;
+}
+function clearReaderSelectionState() {
+  state.readerSelection = null;
+  state.readerSelectedText = '';
+  state.readerAnnotationDraft = null;
+  window.getSelection?.()?.removeAllRanges();
+}
+function captureReaderPosition(content = $('[data-reader-content]')) {
+  if (!content) return null;
+  return {
+    mode: state.readerReadingMode,
+    page: state.readerPage,
+    progress: readerScrollProgress(content),
+    anchor: state.readerSelection ? { ...state.readerSelection } : null,
+  };
+}
+function syncReaderBookProgressToSnapshot(book, position) {
+  if (!book || !position) return;
+  if (position.mode === 'pages') {
+    const content = $('[data-reader-content]');
+    const count = content?.classList.contains('reader-page-viewport') ? readerPageCount(content) : 1;
+    book.progress = Math.min(1, Math.max(0, Number(position.page || 0) / Math.max(1, count - 1)));
+  } else if (Number.isFinite(Number(position.progress))) {
+    book.progress = Math.min(1, Math.max(0, Number(position.progress)));
+  }
+  saveReaderCheckpoint(book);
+}
+function restoreReaderSnapshotImmediately(position) {
+  if (!position || state.readerMode !== 'reading') return;
+  const content = $('[data-reader-content]');
+  if (!content) return;
+  if (position.mode === 'pages' && state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+    state.readerPage = Math.max(0, Number(position.page) || 0);
+    setReaderPagePosition(state.readerPage, 'instant');
+    updateReaderPager();
+    return;
+  }
+  const progress = Math.min(1, Math.max(0, Number(position.progress) || 0));
+  const metrics = readerDocumentScrollMetrics(content);
+  if (metrics) window.scrollTo({ top: metrics.documentTop + metrics.max * progress, behavior: 'auto' });
+  else content.scrollTop = progress * Math.max(0, content.scrollHeight - content.clientHeight);
+  updateReaderReferenceChrome();
+}
+function preserveReaderPositionAfterRender(position) {
+  if (!position) return;
+  // workspace.innerHTML is replaced synchronously by render(). Put the old
+  // page/scroll position back before the browser paints that new DOM, then
+  // keep the existing delayed pass for CSS columns that settle one frame later.
+  restoreReaderSnapshotImmediately(position);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (state.readerMode !== 'reading') return;
+    const content = $('[data-reader-content]');
+    if (!content) return;
+    if (position.mode === 'pages' && state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+      const fallbackPage = Math.max(0, Number(position.page) || 0);
+      // Markup wrappers can change Range geometry while WebKit is rebuilding
+      // CSS columns. The page the user was reading is the stable source of
+      // truth here; restoring from a newly measured Range can incorrectly
+      // move a third-page annotation back to page 2 or page 1.
+      const restorePage = () => {
+        if (state.readerMode !== 'reading' || state.readerReadingMode !== 'pages') return;
+        state.readerPage = fallbackPage;
+        setReaderPagePosition(fallbackPage, 'instant');
+        updateReaderPager();
+      };
+      restorePage();
+      // A newly wrapped selection can make WebKit report one fewer CSS column
+      // for a frame. Retry after the column track settles so that transient
+      // measurement cannot clamp the captured page and leave it there.
+      clearTimeout(readerMarkupRestoreTimer);
+      readerMarkupRestoreTimer = setTimeout(() => {
+        readerMarkupRestoreTimer = null;
+        restorePage();
+      }, 220);
+      return;
+    }
+    if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) return;
+    const range = position.anchor?.quote ? readerFindQuoteRange(content, position.anchor.quote) : null;
+    const rangeRect = range?.getBoundingClientRect?.();
+    const viewportHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || content.clientHeight || 1);
+    if (rangeRect && rangeRect.height) {
+      if (readerUsesDocumentScroll()) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + rangeRect.top - viewportHeight * 0.3), behavior: 'auto' });
+      } else {
+        const contentRect = content.getBoundingClientRect();
+        content.scrollTop = Math.max(0, content.scrollTop + rangeRect.top - contentRect.top - content.clientHeight * 0.3);
+      }
+    } else {
+      const progress = Math.min(1, Math.max(0, Number(position.progress) || 0));
+      const documentMetrics = readerDocumentScrollMetrics(content);
+      if (documentMetrics) window.scrollTo({ top: documentMetrics.documentTop + documentMetrics.max * progress, behavior: 'auto' });
+      else content.scrollTop = progress * Math.max(0, content.scrollHeight - content.clientHeight);
+    }
+    updateReaderReferenceChrome();
+  }));
+}
+function preserveReaderPageAfterRender(page) {
+  preserveReaderPositionAfterRender({ mode: 'pages', page: Number(page) || 0 });
+}
+function readerTextOffset(root, container, offset) {
+  if (!root || !container) return -1;
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(root);
+    range.setEnd(container, offset);
+    return range.toString().length;
+  } catch { return -1; }
+}
+function readerRangeAtTextOffsets(root, start, end) {
+  if (!root || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node; let cursor = 0; let startNode = null; let endNode = null; let startOffset = 0; let endOffset = 0;
+  while ((node = walker.nextNode())) {
+    const next = cursor + node.nodeValue.length;
+    if (!startNode && start >= cursor && start <= next) { startNode = node; startOffset = Math.max(0, start - cursor); }
+    if (end >= cursor && end <= next) { endNode = node; endOffset = Math.max(0, end - cursor); break; }
+    cursor = next;
+  }
+  if (!startNode || !endNode) return null;
+  const range = document.createRange();
+  try { range.setStart(startNode, startOffset); range.setEnd(endNode, endOffset); return range; } catch { return null; }
+}
+function readerSelectionAnchor(root, range) {
+  const start = readerTextOffset(root, range.startContainer, range.startOffset);
+  const end = readerTextOffset(root, range.endContainer, range.endOffset);
+  if (start < 0 || end <= start) return null;
+  return { start, end, quote: range.toString().trim().slice(0, 1200) };
+}
+function readerSelectionMenuPosition(range) {
+  const menu = $('[data-reader-selection-menu]'); const shell = $('.reader-reference-shell');
+  if (!menu || !shell) return;
+  menu.hidden = false;
+  const shellRect = shell.getBoundingClientRect();
+  const rects = [...range.getClientRects()].filter((item) => item.width > 0 && item.height > 0);
+  const visibleRect = rects.find((item) => item.bottom >= shellRect.top && item.top <= shellRect.bottom && item.right >= shellRect.left && item.left <= shellRect.right);
+  const rect = visibleRect || rects[0] || range.getBoundingClientRect();
+  const menuRect = menu.getBoundingClientRect();
+  const left = Math.min(Math.max(8, rect.left - shellRect.left + (rect.width - menuRect.width) / 2), shellRect.width - menuRect.width - 8);
+  const above = rect.top - shellRect.top - menuRect.height - 8;
+  const top = above >= 8 ? above : Math.min(shellRect.height - menuRect.height - 8, rect.bottom - shellRect.top + 8);
+  menu.style.left = Math.max(8, left) + 'px';
+  menu.style.top = Math.max(8, top) + 'px';
+}
+function readerShowSelectionMenu(range) {
+  const root = $('[data-reader-content]');
+  const inside = (node) => Boolean(node && (node === root || root?.contains(node)));
+  if (!root || !range || !(inside(range.commonAncestorContainer) || (inside(range.startContainer) && inside(range.endContainer)))) return;
+  const anchor = readerSelectionAnchor(root, range);
+  if (!anchor || !anchor.quote) return hideReaderSelectionMenu();
+  if (readerSelectionHideTimer) {
+    clearTimeout(readerSelectionHideTimer);
+    readerSelectionHideTimer = 0;
+  }
+  state.readerSelectedText = anchor.quote;
+  state.readerSelection = anchor;
+  suppressReaderPageGesture(1200);
+  const menu = $('[data-reader-selection-menu]');
+  if (menu) menu.hidden = false;
+  // Keep the browser's live range intact. Clearing it here makes the native
+  // selection highlight disappear on iOS/PWA and also breaks subsequent
+  // copy/share actions. The OneBox menu is positioned independently.
+  requestAnimationFrame(() => readerSelectionMenuPosition(range));
+}
+function syncReaderNativeSelectionMenu() {
+  if (state.readerMode !== 'reading' || !state.readerBookId) return;
+  const range = readerNativeSelectionRange();
+  if (range) {
+    suppressReaderPageGesture(1200);
+    readerShowSelectionMenu(range);
+  } else if (!state.readerSelection || Date.now() >= readerSelectionSuppressUntil) {
+    scheduleReaderSelectionMenuHide();
+  }
+}
+function scheduleReaderNativeSelectionMenuSync() {
+  // iOS Safari can publish the final Range after pointerup/contextmenu. A
+  // single immediate read races that hand-off, especially inside a CSS
+  // column track, so keep a short bounded retry window.
+  [60, 180, 360, 700, 1000].forEach((delay) => window.setTimeout(syncReaderNativeSelectionMenu, delay));
+}
+function readerFindQuoteRange(root, quote) {
+  const text = String(quote || '').trim(); if (!text) return null;
+  const start = root.textContent.indexOf(text);
+  return start < 0 ? null : readerRangeAtTextOffsets(root, start, start + text.length);
+}
+function readerCommentEntries(book) {
+  if (!book) return [];
+  const comments = [];
+  (book.annotations || []).filter((item) => item && item.note).forEach((item) => comments.push({ ...item, type: 'comment' }));
+  (book.markups || []).filter((item) => item && item.type === 'comment' && !comments.some((comment) => comment.id === item.id)).forEach((item) => comments.push({ ...item }));
+  comments.sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+  return comments.map((item, index) => ({ ...item, label: index + 1 > 99 ? '..' : String(index + 1) }));
+}
+function applyReaderMarkups() {
+  const root = $('[data-reader-content]'); const book = readerBookById(state.readerBookId);
+  if (!root || !book || book.type === 'pdf') return;
+  const markups = (book.markups || []).map((item) => ({ ...item, type: item.type === 'comment' ? 'comment' : item.type }));
+  const comments = readerCommentEntries(book);
+  const commentLabels = new Map(comments.map((item) => [item.id, item.label]));
+  const entries = markups.concat(comments).filter((item) => item.type === 'underline' || item.type === 'highlight' || item.type === 'comment');
+  entries.sort((a, b) => Number(b.start ?? -1) - Number(a.start ?? -1));
+  entries.forEach((item) => {
+    const range = Number.isFinite(Number(item.start)) && Number.isFinite(Number(item.end))
+      ? readerRangeAtTextOffsets(root, Number(item.start), Number(item.end))
+      : readerFindQuoteRange(root, item.quote);
+    if (!range || range.collapsed) return;
+    const wrapper = document.createElement(item.type === 'comment' ? 'span' : 'mark');
+    wrapper.className = item.type === 'comment' ? 'reader-comment-anchor' : 'reader-' + item.type;
+    if (item.id) wrapper.dataset.readerMarkupId = item.id;
+    const fragment = range.extractContents();
+    wrapper.appendChild(fragment);
+    if (item.type === 'comment') {
+      const badge = document.createElement('button');
+      badge.className = 'reader-comment-badge';
+      badge.type = 'button';
+      badge.dataset.readerCommentId = item.id || '';
+      badge.setAttribute('aria-label', state.language === 'en' ? 'Show comment' : '查看评论');
+      badge.textContent = commentLabels.get(item.id) || '..';
+      wrapper.appendChild(badge);
+    }
+    range.insertNode(wrapper);
+  });
+}
+function showReaderCommentPopover(id, trigger) {
+  const book = readerBookById(state.readerBookId); const note = (book?.annotations || []).find((item) => item.id === id);
+  const popover = $('[data-reader-comment-popover]'); const shell = $('.reader-reference-shell');
+  if (!note || !popover || !shell) return;
+  popover.innerHTML = '<strong>' + (state.language === 'en' ? 'Comment' : '评论') + '</strong><p>' + escapeHtml(note.note || '') + '</p>';
+  popover.hidden = false;
+  const shellRect = shell.getBoundingClientRect(); const triggerRect = trigger.getBoundingClientRect(); const popoverRect = popover.getBoundingClientRect();
+  const left = Math.min(Math.max(10, triggerRect.left - shellRect.left - 8), shellRect.width - popoverRect.width - 10);
+  const top = Math.min(Math.max(10, triggerRect.bottom - shellRect.top + 8), shellRect.height - popoverRect.height - 10);
+  popover.style.left = left + 'px'; popover.style.top = top + 'px';
+}
+function hideReaderCommentPopover() { const popover = $('[data-reader-comment-popover]'); if (popover) popover.hidden = true; }
+async function copyReaderText(text) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed'; textarea.style.opacity = '0';
+  document.body.appendChild(textarea); textarea.select();
+  const copied = document.execCommand('copy');
+  textarea.remove();
+  if (!copied) throw Error('clipboard unavailable');
+}
+async function applyReaderSelectionAction(action) {
+  const book = readerBookById(state.readerBookId); const selection = state.readerSelection;
+  const position = captureReaderPosition();
+  suppressReaderPageGesture(1200);
+  hideReaderSelectionMenu();
+  if (!book || !selection?.quote) return;
+  if (action === 'comment') {
+    // Moving focus into the note textarea collapses the native Range. Keep a
+    // durable copy of the selection until the user explicitly saves/cancels;
+    // otherwise delayed selection cleanup erases the note target while the
+    // user is still typing.
+    state.readerAnnotationDraft = {
+      bookId: state.readerBookId,
+      quote: selection.quote,
+      start: selection.start,
+      end: selection.end,
+      position,
+    };
+    return renderAnnotationDialog();
+  }
+  if (action === 'copy' || action === 'share') {
+    try {
+      if (action === 'share' && navigator.share) await navigator.share({ title: book.name, text: selection.quote });
+      else await copyReaderText(selection.quote);
+      toast(state.language === 'en' ? (action === 'share' ? 'Shared' : 'Copied') : (action === 'share' ? '已分享' : '已复制'));
+    } catch (error) {
+      if (error?.name !== 'AbortError') toast(state.language === 'en' ? 'Copy failed' : '复制失败', 'error');
+    }
+    clearReaderSelectionState();
+    return;
+  }
+  book.markups ||= [];
+  book.markups.push({ id: uid(), type: action, start: selection.start, end: selection.end, quote: selection.quote, createdAt: Date.now() });
+  syncReaderBookProgressToSnapshot(book, position);
+  clearReaderSelectionState();
+  saveLibrary(); render();
+  preserveReaderPositionAfterRender(position);
+}
+function jumpToReaderToc(item) {
+  closeReaderDialog();
+  const content = $('[data-reader-content]'); if (!content || !item) return;
+  const target = readerTocTarget(item);
+  if (!target) return;
+  if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+    const page = readerPageForTarget(content, target);
+    setReaderPagePosition(page, 'smooth');
+  } else if (readerUsesDocumentScroll()) {
+    const header = $('.reader-reference-top');
+    const chromeVisible = !(state.readerImmersive && state.readerChromeHidden);
+    const offset = chromeVisible ? Math.max(12, header?.getBoundingClientRect().height || 0) : 12;
+    const top = target.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    setTimeout(() => { updateReaderReferenceChrome(); updateReaderTocActiveState(); }, 260);
+  } else {
+    const contentRect = content.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const top = content.scrollTop + targetRect.top - contentRect.top - 12;
+    content.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    setTimeout(updateReaderReferenceChrome, 260);
+  }
+}
+function readerTocTarget(item) {
+  if (!item) return null;
+  if (item.section == null) return document.getElementById(item.id);
+  const section = document.getElementById('reader-epub-section-' + item.section);
+  if (!section || !item.anchor) return section;
+  return [...section.querySelectorAll('[id]')].find((node) => node.id === item.anchor) || section;
+}
+function jumpToReaderComment(id) {
+  const target = $$('.reader-comment-anchor').find((node) => node.dataset.readerMarkupId === String(id || ''));
+  if (!target) return closeReaderDialog();
+  closeReaderDialog();
+  const content = $('[data-reader-content]'); if (!content) return;
+  if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+    const page = readerPageForTarget(content, target);
+    setReaderPagePosition(page, 'smooth');
+  } else {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(updateReaderReferenceChrome, 260);
+  }
+}
+function currentReaderChapterIndex() {
+  const content = $('[data-reader-content]'); if (!content || !state.readerToc.length) return -1;
+  if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+    const page = state.readerPage || 0; let index = 0;
+    state.readerToc.forEach((item, position) => { const target = readerTocTarget(item); if (target && readerPageForTarget(content, target) <= page) index = position; });
+    return index;
+  }
+  const header = $('.reader-reference-top');
+  const chromeVisible = !(state.readerImmersive && state.readerChromeHidden);
+  const top = readerUsesDocumentScroll()
+    ? Math.max(24, chromeVisible ? (header?.getBoundingClientRect().height || 0) + 12 : 24)
+    : content.getBoundingClientRect().top + 24;
+  let index = 0;
+  state.readerToc.forEach((item, position) => { const target = readerTocTarget(item); if (target && target.getBoundingClientRect().top <= top) index = position; });
+  return index;
+}
+function updateReaderTocActiveState(reveal = false) {
+  const currentIndex = currentReaderChapterIndex();
+  const tocItems = $$('#readerDialog [data-reader-toc-id]');
+  tocItems.forEach((node, index) => {
+    const active = index === currentIndex;
+    node.classList.toggle('active', active);
+    if (active) node.setAttribute('aria-current', 'true');
+    else node.removeAttribute('aria-current');
+  });
+  if (reveal) tocItems[currentIndex]?.scrollIntoView({ block: 'nearest' });
+}
+function updateReaderReferenceChrome() {
+  const shell = $('.reader-reference-shell'); if (!shell) return;
+  shell.classList.toggle('chrome-hidden', state.readerImmersive && state.readerChromeHidden);
+  const index = currentReaderChapterIndex(); const item = state.readerToc[index];
+  updateReaderTocActiveState();
+  const name = $('[data-reader-chapter-name]'); const chapterIndex = $('[data-reader-chapter-index]');
+  if (name) name.textContent = item?.label || '—';
+  if (chapterIndex) chapterIndex.textContent = state.readerToc.length ? (index + 1) + '/' + state.readerToc.length : '0/0';
+  const content = $('[data-reader-content]'); const label = $('[data-reader-progress-label]'); const slider = $('[data-reader-progress]');
+  let progress = 0;
+  let pageCount = 1;
+  if (content) {
+    if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+      pageCount = readerPageCount(content);
+      progress = state.readerPage / Math.max(1, pageCount - 1);
+    } else progress = readerScrollProgress(content);
+  }
+  progress = Math.min(1, Math.max(0, progress));
+  if (label) label.textContent = Math.round(progress * 100) + '%';
+  if (slider && document.activeElement !== slider) slider.value = String(Math.round(progress * 100));
+  const percent = Math.round(progress * 100);
+  const pageInfo = $('[data-reader-page-info]');
+  let currentPage = 1;
+  if (content) {
+    if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+      currentPage = Math.min(pageCount, state.readerPage + 1);
+    } else if (readerUsesDocumentScroll()) {
+      const documentPage = readerDocumentPageInfo(content);
+      if (documentPage) { currentPage = documentPage.current; pageCount = documentPage.count; }
+    } else {
+      pageCount = Math.max(1, Math.ceil(content.scrollHeight / Math.max(1, content.clientHeight)));
+      currentPage = Math.min(pageCount, Math.floor(content.scrollTop / Math.max(1, content.clientHeight)) + 1);
+    }
+  }
+  if (pageInfo) pageInfo.textContent = currentPage + ' / ' + pageCount;
+  $$('[data-reader-progress-label]').forEach((node) => { node.textContent = percent + '%'; });
+  $$('[data-reader-progress-ring]').forEach((ring) => {
+    ring.style.setProperty('--reader-progress', percent + '%');
+    const value = ring.querySelector('[data-reader-progress-value]');
+    if (value) value.style.strokeDashoffset = String(56.55 * (1 - progress));
+    ring.setAttribute('aria-label', t('readerProgress') + ' ' + percent + '%');
+  });
+  const fill = $('[data-reader-progress-fill]'); if (fill) fill.style.width = Math.round(progress * 100) + '%';
+  const progressLine = $('[data-reader-progress-line]');
+  if (progressLine) progressLine.setAttribute('aria-valuenow', String(percent));
+  if (chapterIndex) chapterIndex.textContent = state.readerReadingMode === 'pages' && content?.classList.contains('reader-page-viewport') ? currentPage + ' / ' + pageCount : state.readerToc.length ? (index + 1) + ' / ' + state.readerToc.length : '—';
+  const previous = $('[data-reader-chapter-prev]'); const next = $('[data-reader-chapter-next]');
+  if (previous) previous.disabled = !state.readerToc.length || index <= 0;
+  if (next) next.disabled = !state.readerToc.length || index >= state.readerToc.length - 1;
+}
+function goReaderChapter(step) {
+  if (!state.readerToc.length) return toast(state.language === 'en' ? 'No contents available' : '本书暂无目录');
+  const target = currentReaderChapterIndex() + step;
+  if (target < 0 || target >= state.readerToc.length) return;
+  jumpToReaderToc(state.readerToc[target]);
+}
+function toggleReaderChrome() {
+  if (!state.readerImmersive) return;
+  state.readerChromeHidden = !state.readerChromeHidden;
+  updateReaderReferenceChrome();
+}
+function setReaderProgress(value) {
+  const content = $('[data-reader-content]'); if (!content) return;
+  const progress = Math.min(1, Math.max(0, Number(value) / 100));
+  if (state.readerReadingMode === 'pages' && content.classList.contains('reader-page-viewport')) {
+    const count = readerPageCount(content);
+    setReaderPagePosition(Math.round(progress * Math.max(0, count - 1)), 'smooth');
+  } else content.scrollTo({ top: progress * Math.max(0, content.scrollHeight - content.clientHeight), behavior: 'smooth' });
+  updateReaderReferenceChrome();
+}
+function turnReaderPage(direction) {
+  const viewport = $('.reader-page-viewport'); if (!viewport) return;
+  updateReaderPager();
+  const count = readerPageCount(viewport);
+  const nextPage = Math.min(Math.max(0, state.readerPage + direction), count - 1);
+  if (nextPage === state.readerPage) return;
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const behavior = state.readerPreferences.pageAnimation !== 'none' && !prefersReducedMotion ? 'smooth' : 'instant';
+  // Keep one source of truth for the visible page. Moving the real column
+  // track directly avoids the Safari/PWA desynchronisation caused by a
+  // second animated overlay and gives the reader a calm horizontal slide.
+  setReaderPagePosition(nextPage, behavior);
+}
+function renderAnnotationDialog() {
+  if (!state.readerSelectedText) return;
+  const dialog = $('#annotationDialog'); if (!dialog) return;
+  dialog.innerHTML = '<div class="reader-dialog-card reader-panel-card reader-annotation-card" role="dialog" aria-modal="true"><div class="dialog-head reader-dialog-head"><div class="reader-dialog-title"><h2>' + t('addAnnotation') + '</h2><small>' + (state.language === 'en' ? 'Keep a note with this passage' : '为这段文字留下阅读笔记') + '</small></div><button class="reader-dialog-close" data-close-annotation aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><blockquote class="reader-annotation-quote">' + escapeHtml(state.readerSelectedText) + '</blockquote><label class="reader-annotation-field"><span>' + (state.language === 'en' ? 'Add note' : '添加笔记') + '</span><textarea id="annotationText" maxlength="500" placeholder="' + t('annotationPlaceholder') + '"></textarea></label><div class="reader-dialog-actions"><button type="button" class="reader-dialog-secondary" data-close-annotation>' + (state.language === 'en' ? 'Cancel' : '取消') + '</button><button type="button" class="reader-dialog-primary" data-save-annotation>' + t('saveAnnotation') + '</button></div></div>';
+  dialog.hidden = false;
+}
+function readerReadingView(book) {
+  const isPdf = book.type === 'pdf';
+  const hint = state.readerHint || (book.type.toUpperCase() + ' · ' + Math.max(1, Math.round(book.size / 1024)) + ' KB');
+  const contentClass = (isPdf ? 'reader-content reader-pdf-content' : state.readerReadingMode === 'pages' ? 'reader-content reader-page-viewport' : 'reader-content reader-scroll-content') + (book.type === 'epub' ? ' reader-epub-content' : '');
+  const content = state.readerReadingMode === 'pages' && !isPdf ? '<div class="reader-page-flow">' + state.readerContent + '</div>' : state.readerContent;
+  const chapter = state.readerToc[0]?.label || '—';
+  const pageLabel = isPdf ? hint : (state.readerReadingMode === 'pages' ? '1 / 1' : hint);
+  const icon = (path) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+  const tool = (action, path, label) => '<button class="reader-reference-tool" data-' + action + '>' + icon(path) + '<span>' + label + '</span></button>';
+  const chromeClass = (state.readerImmersive && state.readerChromeHidden ? ' chrome-hidden' : '') + (state.readerImmersive ? '' : ' reader-windowed');
+  const commentsIcon = '<path d="M6 4.5h9l3 3v12H6z"/><path d="M15 4.5v3h3M9 11h6M9 14h6M9 17h3"/>';
+  const selectionActions = '<button type="button" data-reader-selection-action="copy">' + (state.language === 'en' ? 'Copy' : '复制') + '</button><button type="button" data-reader-selection-action="underline">' + (state.language === 'en' ? 'Underline' : '划线') + '</button><button type="button" data-reader-selection-action="highlight">' + (state.language === 'en' ? 'Highlight' : '高亮') + '</button><button type="button" data-reader-selection-action="comment">' + t('readerComments') + '</button><button type="button" data-reader-selection-action="share">' + (state.language === 'en' ? 'Share' : '分享') + '</button>';
+  const pageCorners = state.readerReadingMode === 'pages' && !isPdf ? '<button type="button" class="reader-page-turn-corner reader-page-turn-corner-prev" data-reader-page-prev aria-label="' + (state.language === 'en' ? 'Previous page' : '上一页') + '"><span aria-hidden="true"></span></button><button type="button" class="reader-page-turn-corner reader-page-turn-corner-next" data-reader-page-next aria-label="' + (state.language === 'en' ? 'Next page' : '下一页') + '"><span aria-hidden="true"></span></button>' : '';
+  return '<div class="reader-reference-shell' + chromeClass + '" data-reader-theme="' + escapeHtml(state.readerPreferences.theme) + '">' +
+    '<div class="reader-safari-edge-top" aria-hidden="true"></div><header class="reader-reference-top"><button class="reader-ref-icon reader-fullscreen-tool reader-reference-top-fullscreen" data-reader-fullscreen aria-label="' + t('readerFullscreen') + '"></button><div class="reader-reference-title"><strong>' + escapeHtml(book.name) + '</strong><small>' + escapeHtml(hint) + '</small></div><div class="reader-reference-header-progress" data-reader-progress-line role="progressbar" aria-label="' + t('readerProgress') + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="reader-reference-header-track"><i data-reader-progress-fill></i></span><b class="reader-reference-header-percent" data-reader-progress-label>0%</b></div></header>' +
+    '<main class="reader-reference-body"><article class="' + contentClass + ' reader-reference-viewer" data-reader-content data-reader-surface>' + content + '</article>' + pageCorners + '</main>' +
+    '<footer class="reader-reference-bottom"><div class="reader-reference-chapter"><span class="reader-reference-chapter-name" data-reader-chapter-name>' + escapeHtml(chapter) + '</span><span class="reader-reference-page-meta" data-reader-page-info>—</span></div>' +
+    '<div class="reader-reference-tool-row"><button class="reader-reference-tool reader-shelf-tool" data-close-reader aria-label="' + t('bookshelf') + '">' + icon('<path d="m15 5-7 7 7 7"/>') + '<span>' + t('bookshelf') + '</span></button>' + tool('reader-toc', '<path d="M5 5h14M5 12h14M5 19h9"/>', t('readerContents')) + '<button class="reader-reference-tool reader-settings-tool" data-reader-settings>' + icon('<path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h8M16 17h4"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="17" r="2"/>') + '<span>' + t('settings') + '</span></button>' + '<button class="reader-reference-tool reader-comments-tool" data-reader-comments aria-label="' + t('readerComments') + '">' + icon(commentsIcon) + '<span>' + t('readerComments') + '</span></button>' + '<button class="reader-reference-tool reader-fullscreen-tool" data-reader-fullscreen aria-label="' + t('readerFullscreen') + '"></button></div></footer><div class="reader-selection-menu" data-reader-selection-menu hidden role="menu">' + selectionActions + '</div><div class="reader-comment-popover" data-reader-comment-popover hidden></div></div>';
+}
+function readerFormatCoverMarkup(type) {
+  const icons = {
+    fb2: '<path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    mobi: '<path d="M6 4h12v16H6z"/><path d="M9 9v7M12 9v7M15 9v7"/>',
+    azw3: '<path d="M6 4h12v16H6z"/><path d="m9 15 2-6 2 6M9.7 13h2.6"/>',
+    md: '<path d="M7 4.5h7l4 4v11H7z"/><path d="M14 4.5v4h4M9.5 12h5M9.5 15h5M9.5 18h3"/>',
+    txt: '<path d="M6.5 4.5h11v15h-11z"/><path d="M9 9h6M9 12.5h6M9 16h4"/>',
+    pdf: '<path d="M7 4.5h7l4 4v11H7z"/><path d="M14 4.5v4h4M9 15h2.5a1.5 1.5 0 0 0 0-3H9v5M13.5 12v5h1.2a2.5 2.5 0 0 0 0-5z"/>',
+    epub: '<path d="M5.5 5.5c2.3-.9 4.3-.6 6.5 1v13c-2.2-1.6-4.2-1.9-6.5-1zM18.5 5.5c-2.3-.9-4.3-.6-6.5 1v13c2.2-1.6 4.2-1.9 6.5-1z"/><path d="M12 6.5v13"/>',
+  };
+  const key = icons[type] ? type : 'txt';
+  return '<span class="reader-cover-fallback reader-cover-' + key + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[key] + '</svg><b>' + key.toUpperCase() + '</b><small>LOCAL</small></span>';
+}
+function readerBookCoverMarkup(book) {
+  if (book._coverData && /^data:image\//i.test(book._coverData)) return '<img class="reader-book-cover-image" src="' + escapeHtml(book._coverData) + '" alt="" loading="lazy">';
+  return readerFormatCoverMarkup(book.type);
+}
+function updateReaderBookCover(book) {
+  if (state.tool !== 'reader' || state.readerMode !== 'library') return;
+  const card = $$('.reader-book-card').find((item) => item.dataset.id === String(book?.id || ''));
+  const cover = card?.querySelector('.reader-book-cover');
+  const currentCover = cover?.querySelector('.reader-book-cover-image, .reader-cover-fallback');
+  if (currentCover) currentCover.outerHTML = readerBookCoverMarkup(book);
+}
+function reader() {
+  const activeBook = readerBookById(state.readerBookId);
+  if (state.readerMode === 'reading' && activeBook) return readerReadingView(activeBook);
+  const books = [...state.library].sort((a, b) => Number(b.order || 0) - Number(a.order || 0) || Number(b.lastOpenedAt || b.createdAt) - Number(a.lastOpenedAt || a.createdAt));
+  books.forEach((book) => { if (!book._coverData) hydrateReaderBookCover(book); });
+  const cards = books.map((book) => {
+    const progress = typeof book.progress === 'number' ? book.progress : Number(book.progress?.percent || 0);
+    const progressPercent = Math.max(0, Math.min(100, Math.round(progress * 100)));
+    const sizeBytes = Math.max(0, Number(book.size) || 0);
+    const sizeLabel = sizeBytes >= 1024 * 1024 ? (sizeBytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(sizeBytes / 1024)) + ' KB';
+    const bookNameMarkup = state.readerLayout === 'list' ? '<span class="book-copy reader-book-copy"><strong>' + escapeHtml(book.name) + '</strong>' + (book.syncFileMissing ? '<small class="reader-book-source-missing">' + t('readerMissingSource') + '</small>' : '') + '</span>' : '';
+    return '<article class="book-card reader-book-card" data-reader-book-card data-reader-book-index="' + books.indexOf(book) + '" data-id="' + escapeHtml(book.id) + '"><button class="book-open reader-book-open" data-open-reader="' + escapeHtml(book.id) + '" aria-label="' + escapeHtml(book.name) + '"><span class="book-cover reader-book-cover ' + book.type + '">' + readerBookCoverMarkup(book) + '<span class="reader-book-cover-info" aria-hidden="true"><span class="reader-book-cover-meta"><span class="reader-book-cover-format">' + escapeHtml(book.type.toUpperCase()) + '</span><i>·</i><span class="reader-book-cover-size">' + escapeHtml(sizeLabel) + '</span></span><span class="reader-book-cover-percent">' + progressPercent + '%</span><span class="reader-book-cover-progress"><i style="width:' + progressPercent + '%"></i></span></span></span>' + bookNameMarkup + '</button><button class="book-delete reader-book-delete" data-delete-book="' + escapeHtml(book.id) + '" aria-label="' + t('deleteBook') + '" title="' + t('deleteBook') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M8 10v7M12 10v7M16 10v7M7 7l1 14h8l1-14"/></svg></button></article>';
+  }).join('');
+  const layoutClass = state.readerLayout === 'list' ? 'reader-book-list' : 'reader-book-grid-cards';
+  const libraryBody = '<div class="reader-book-grid ' + layoutClass + (!books.length ? ' reader-book-grid-empty' : '') + '">' + (books.length ? cards : '<p class="reader-library-empty">' + t('noBooks') + '</p>') + '</div>';
+  const readerStats = window.OneBoxReaderExtras?.statsMarkup?.() || '';
+  return '<div class="reader-library-view">' + readerStats + '<section class="reader-library-content">' + libraryBody + '</section><input id="readerFileInput" type="file" hidden multiple accept=".md,.markdown,.txt,.pdf,.epub,.fb2,.mobi,.azw3,text/markdown,text/plain,application/pdf,application/epub+zip,application/x-mobipocket-ebook,application/vnd.amazon.ebook"></div>';
+}
+
+// Calendar data --------------------------------------------------------------
+function ensureCalendarEventStore() {
+  if (!state.events || typeof state.events !== 'object' || Array.isArray(state.events)) state.events = {};
+  Object.keys(state.events).forEach((day) => {
+    if (!Array.isArray(state.events[day])) delete state.events[day];
+    else if (state.events[day].some((event) => !event || typeof event !== 'object')) state.events[day] = state.events[day].filter((event) => event && typeof event === 'object');
+  });
+  return state.events;
+}
+function calendarEventEntries() {
+  const store = ensureCalendarEventStore();
+  return Object.entries(store).flatMap(([day, events]) => Array.isArray(events) ? events.filter((event) => event && typeof event === 'object').map((event) => ({ day, event })) : []);
+}
+function eventsForDate(key) {
+  const eventStore = ensureCalendarEventStore();
+  const direct = Array.isArray(eventStore[key]) ? eventStore[key].filter((event) => event && typeof event === 'object') : [];
+  const directIds = new Set(direct.map((event) => event.id));
+  const recurring = calendarEventEntries().map(({ event }) => event).filter((event) => !directIds.has(event.id) && eventMatchesDay(event, key));
+  return direct.concat(recurring);
+}
+const holidayStore = { ...(window.ONEBOX_HOLIDAY_DATA || {}) };
+const holidayLoaded = new Set(Object.keys(holidayStore).map(String));
+const holidaySource = 'https://raw.githubusercontent.com/NateScarlet/holiday-cn/master';
+async function ensureHolidayYear(year) {
+  if (holidayLoaded.has(String(year))) return;
+  holidayLoaded.add(String(year));
+  const cached = parseStored(STORAGE.holidays + '.' + year, null);
+  if (cached) holidayStore[year] = cached;
+  try {
+    const response = await fetch(holidaySource + '/' + year + '.json', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    holidayStore[year] = Object.fromEntries((data.days || []).map((item) => [item.date, { name: item.name, isOffDay: Boolean(item.isOffDay) }]));
+    saveStored(STORAGE.holidays + '.' + year, holidayStore[year]);
+    if (state.tool === 'calendar' && state.month.getFullYear() === Number(year)) render();
+  } catch { /* bundled data remains useful offline */ }
+}
+const holidayFor = (key) => holidayStore[key.slice(0, 4)]?.[key];
+const lunarMonthNames = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+const lunarDayNames = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十', '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
+const lunarFormatters = ['zh-CN-u-ca-chinese', 'zh-TW-u-ca-chinese', 'en-US-u-ca-chinese'].map((locale) => {
+  try { return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }); } catch { return null; }
+}).filter(Boolean);
+function chineseNumber(value) {
+  let text = String(value || '').replace(/[月日]/g, '').replace(/^闰|^閏|^leap/i, '').replace(/^初/, '').trim();
+  const numeric = text.match(/\d+/);
+  if (numeric) return Number(numeric[0]);
+  if (text === '廿') return 20;
+  if (text === '卅') return 30;
+  if (text.startsWith('廿')) return 20 + ({ 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }[text.slice(1)] || 0);
+  if (text.startsWith('卅')) return 30 + ({ 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }[text.slice(1)] || 0);
+  const digits = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 正: 1, 元: 1, 冬: 11, 腊: 12, 臘: 12 };
+  if (text.includes('十')) {
+    const pair = text.split('十');
+    return (pair[0] ? digits[pair[0]] * 10 : 10) + (pair[1] ? digits[pair[1]] : 0);
+  }
+  return digits[text] ?? 0;
+}
+function lunarFor(date) {
+  for (const formatter of lunarFormatters) {
+    const parts = Object.fromEntries(formatter.formatToParts(date).filter((item) => item.type !== 'literal').map((item) => [item.type, item.value]));
+    const rawMonth = parts.month || '';
+    const month = chineseNumber(rawMonth);
+    const day = chineseNumber(parts.day || '');
+    if (!month || !day) continue;
+    const leap = /闰|閏|leap/i.test(rawMonth);
+    const monthText = (leap ? '闰' : '') + (lunarMonthNames[month - 1] || String(month) + '月');
+    const festivals = { '1-1': '春节', '1-15': '元宵节', '5-5': '端午节', '7-7': '七夕', '7-15': '中元节', '8-15': '中秋节', '9-9': '重阳节', '12-8': '腊八节', '12-23': '小年', '12-24': '小年' };
+    const festival = festivals[month + '-' + day] || (month === 12 && day >= 29 ? '除夕' : '');
+    return { month, day, monthText, dayText: lunarDayNames[day] || String(day), yearName: parts.yearName || '', festival, text: monthText + (lunarDayNames[day] || String(day)) };
+  }
+  return null;
+}
+const chineseStems = '甲乙丙丁戊己庚辛壬癸';
+const chineseBranches = '子丑寅卯辰巳午未申酉戌亥';
+function sexagenaryForDate(date) {
+  const value = new Date(date);
+  const jdn = Math.floor(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()) / 86400000) + 2440588;
+  const index = ((jdn + 49) % 60 + 60) % 60;
+  return chineseStems[index % 10] + chineseBranches[index % 12];
+}
+const westernZodiac = [
+  { limit: 119, zh: '摩羯座', en: 'Capricorn', symbol: '♑' },
+  { limit: 218, zh: '水瓶座', en: 'Aquarius', symbol: '♒' },
+  { limit: 320, zh: '双鱼座', en: 'Pisces', symbol: '♓' },
+  { limit: 419, zh: '白羊座', en: 'Aries', symbol: '♈' },
+  { limit: 520, zh: '金牛座', en: 'Taurus', symbol: '♉' },
+  { limit: 621, zh: '双子座', en: 'Gemini', symbol: '♊' },
+  { limit: 722, zh: '巨蟹座', en: 'Cancer', symbol: '♋' },
+  { limit: 822, zh: '狮子座', en: 'Leo', symbol: '♌' },
+  { limit: 922, zh: '处女座', en: 'Virgo', symbol: '♍' },
+  { limit: 1023, zh: '天秤座', en: 'Libra', symbol: '♎' },
+  { limit: 1122, zh: '天蝎座', en: 'Scorpio', symbol: '♏' },
+  { limit: 1221, zh: '射手座', en: 'Sagittarius', symbol: '♐' },
+];
+function constellationFor(date) {
+  const value = new Date(date);
+  const monthDay = (value.getMonth() + 1) * 100 + value.getDate();
+  return westernZodiac.find((item) => monthDay <= item.limit) || westernZodiac[0];
+}
+const solarTermNames = ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'];
+const solarTermConstants21 = [5.4055, 20.12, 3.87, 18.73, 5.63, 20.646, 4.81, 20.1, 5.52, 21.04, 5.678, 21.37, 7.108, 22.83, 7.5, 23.13, 7.646, 23.042, 8.318, 23.438, 7.438, 22.36, 7.18, 21.94];
+function solarTermsForYear(year) {
+  const result = {};
+  if (year < 1900 || year > 2099) return result;
+  const y = year % 100;
+  solarTermNames.forEach((name, index) => {
+    const day = Math.floor(y * .2422 + solarTermConstants21[index]) - Math.floor((index < 4 ? y - 1 : y) / 4);
+    const month = Math.floor(index / 2) + 1;
+    result[year + '-' + pad(month) + '-' + pad(day)] = name;
+  });
+  return result;
+}
+const solarTermCache = {};
+const solarTermFor = (key) => {
+  const year = Number(key.slice(0, 4));
+  solarTermCache[year] ||= solarTermsForYear(year);
+  return solarTermCache[year][key] || '';
+};
+const zodiacFor = (yearName) => ({ 子: '鼠', 丑: '牛', 寅: '虎', 卯: '兔', 辰: '龙', 巳: '蛇', 午: '马', 未: '羊', 申: '猴', 酉: '鸡', 戌: '狗', 亥: '猪' }[yearName?.slice(-1)] || '');
+const INTERNATIONAL_FESTIVAL_NAMES = Object.freeze({
+  '1-1': ['元旦', "New Year's Day"],
+  '2-14': ['情人节', "Valentine's Day"],
+  '3-8': ['国际妇女节', "International Women's Day"],
+  '4-1': ['愚人节', "April Fools' Day"],
+  '4-22': ['世界地球日', 'Earth Day'],
+  '5-1': ['国际劳动节', "International Workers' Day"],
+  '5-4': ['星球大战日', 'Star Wars Day'],
+  '6-1': ['国际儿童节', "International Children's Day"],
+  '6-5': ['世界环境日', 'World Environment Day'],
+  '7-4': ['美国独立日', 'US Independence Day'],
+  '8-12': ['国际青年日', 'International Youth Day'],
+  '9-21': ['国际和平日', 'International Day of Peace'],
+  '10-1': ['国际咖啡日', 'International Coffee Day'],
+  '10-5': ['世界教师日', "World Teachers' Day"],
+  '10-31': ['万圣节', 'Halloween'],
+  '11-1': ['诸圣节', "All Saints' Day"],
+  '11-11': ['停战纪念日', 'Remembrance Day'],
+  '11-20': ['世界儿童日', "World Children's Day"],
+  '12-10': ['世界人权日', 'Human Rights Day'],
+  '12-24': ['平安夜', 'Christmas Eve'],
+  '12-25': ['圣诞节', 'Christmas Day'],
+  '12-31': ['跨年夜', "New Year's Eve"],
+});
+function nthWeekdayOfMonth(year, month, weekday, nth) {
+  const firstWeekday = new Date(year, month - 1, 1).getDay();
+  return 1 + ((weekday - firstWeekday + 7) % 7) + (nth - 1) * 7;
+}
+function westernEasterSunday(year) {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+function internationalFestivalFor(date) {
+  const year = date.getFullYear(), month = date.getMonth() + 1, day = date.getDate();
+  let names = INTERNATIONAL_FESTIVAL_NAMES[month + '-' + day];
+  if (!names && month === 5 && day === nthWeekdayOfMonth(year, 5, 0, 2)) names = ['母亲节', "Mother's Day"];
+  if (!names && month === 6 && day === nthWeekdayOfMonth(year, 6, 0, 3)) names = ['父亲节', "Father's Day"];
+  if (!names && month === 9 && day === nthWeekdayOfMonth(year, 9, 1, 1)) names = ['美国劳动节', 'US Labor Day'];
+  if (!names && month === 11 && day === nthWeekdayOfMonth(year, 11, 4, 4)) names = ['感恩节（美国）', 'Thanksgiving (US)'];
+  if (!names) {
+    const easter = westernEasterSunday(year);
+    if (month === easter.getMonth() + 1 && day === easter.getDate()) names = ['复活节', 'Easter Sunday'];
+    else {
+      const goodFriday = new Date(year, easter.getMonth(), easter.getDate() - 2);
+      if (month === goodFriday.getMonth() + 1 && day === goodFriday.getDate()) names = ['耶稣受难日', 'Good Friday'];
+    }
+  }
+  return names ? names[state.language === 'en' ? 1 : 0] : '';
+}
+function calendarMeta(key) {
+  const date = dateFromKey(key);
+  const lunar = lunarFor(date);
+  const holiday = holidayFor(key);
+  const term = solarTermFor(key);
+  const festival = internationalFestivalFor(date);
+  const label = term || (holiday ? (holiday.isOffDay ? holiday.name : t('makeUpWorkday')) : '') || festival || lunar?.festival || '';
+  return { lunar, holiday, term, festival, label };
+}
+const naYinNames = ['海中金', '海中金', '炉中火', '炉中火', '大林木', '大林木', '路旁土', '路旁土', '剑锋金', '剑锋金', '山头火', '山头火', '涧下水', '涧下水', '城头土', '城头土', '白蜡金', '白蜡金', '杨柳木', '杨柳木', '泉中水', '泉中水', '屋上土', '屋上土', '霹雳火', '霹雳火', '松柏木', '松柏木', '长流水', '长流水', '沙中金', '沙中金', '山下火', '山下火', '平地木', '平地木', '壁上土', '壁上土', '金箔金', '金箔金', '覆灯火', '覆灯火', '天河水', '天河水', '大驿土', '大驿土', '钗钏金', '钗钏金', '桑柘木', '桑柘木', '大溪水', '大溪水', '沙中土', '沙中土', '天上火', '天上火', '石榴木', '石榴木', '大海水', '大海水'];
+const mansionNames = ['角宿（角木蛟）', '亢宿（亢金龙）', '氐宿（氐土貉）', '房宿（房日兔）', '心宿（心月狐）', '尾宿（尾火虎）', '箕宿（箕水豹）', '斗宿（斗木獬）', '牛宿（牛金牛）', '女宿（女土蝠）', '虚宿（虚日鼠）', '危宿（危月燕）', '室宿（室火猪）', '壁宿（壁水獝）', '奎宿（奎木狼）', '娄宿（娄金狗）', '胃宿（胃土雉）', '昴宿（昴日鸡）', '毕宿（毕月乌）', '觜宿（觜火猴）', '参宿（参水猿）', '井宿（井木犴）', '鬼宿（鬼金羊）', '柳宿（柳土獐）', '星宿（星日马）', '张宿（张月鹿）', '翼宿（翼火蛇）', '轸宿（轸水蚓）'];
+const stemsByGroup = { 0: 2, 5: 2, 1: 4, 6: 4, 2: 6, 7: 6, 3: 8, 8: 8, 4: 0, 9: 0 };
+const monthStartTerms = ['立春', '惊蛰', '清明', '立夏', '芒种', '小暑', '立秋', '白露', '寒露', '立冬', '大雪', '小寒'];
+function sexagenaryIndex(value) {
+  const text = String(value || '').replace(/[年月日]/g, '');
+  for (let index = 0; index < 60; index += 1) if (chineseStems[index % 10] + chineseBranches[index % 12] === text) return index;
+  return -1;
+}
+function solarYearPillarFor(date) {
+  const value = new Date(date);
+  const year = value.getFullYear();
+  const liChun = Object.entries(solarTermsForYear(year)).find(([, name]) => name === '立春')?.[0];
+  const pillarYear = liChun && dateKey(value) < liChun ? year - 1 : year;
+  const index = ((pillarYear - 4) % 60 + 60) % 60;
+  return { year: pillarYear, index, text: chineseStems[index % 10] + chineseBranches[index % 12] };
+}
+function monthPillarFor(date) {
+  const value = new Date(date);
+  const key = dateKey(value);
+  const yearPillar = solarYearPillarFor(value);
+  const terms = [yearPillar.year - 1, yearPillar.year, yearPillar.year + 1].flatMap((year) => Object.entries(solarTermsForYear(year)).map(([termKey, name]) => ({ key: termKey, name })));
+  const latest = terms.filter((item) => monthStartTerms.includes(item.name) && item.key <= key).sort((a, b) => a.key.localeCompare(b.key)).pop();
+  const monthIndex = latest ? monthStartTerms.indexOf(latest.name) : 11;
+  const stemIndex = (stemsByGroup[yearPillar.index % 10] + monthIndex) % 10;
+  const branchIndex = (2 + monthIndex) % 12;
+  const text = chineseStems[stemIndex] + chineseBranches[branchIndex];
+  return { index: sexagenaryIndex(text), text };
+}
+function solarTermProgressFor(date) {
+  const value = new Date(date);
+  const key = dateKey(value);
+  const terms = [value.getFullYear() - 1, value.getFullYear(), value.getFullYear() + 1].flatMap((year) => Object.entries(solarTermsForYear(year)).map(([termKey, name]) => ({ key: termKey, name })));
+  const ordered = terms.sort((a, b) => a.key.localeCompare(b.key));
+  const current = ordered.filter((item) => item.key <= key).pop();
+  const next = ordered.find((item) => item.key > key);
+  if (!current || !next) return '—';
+  const elapsed = Math.floor((dateFromKey(key) - dateFromKey(current.key)) / 86400000) + 1;
+  const remaining = Math.max(0, Math.ceil((dateFromKey(next.key) - dateFromKey(key)) / 86400000));
+  return current.name + '第' + elapsed + '天（距下一个节气“' + next.name + '”，还有' + remaining + '天）';
+}
+function mansionFor(date) {
+  const anchor = dateFromKey('2026-09-21');
+  const current = dateFromKey(dateKey(date));
+  const offset = Math.round((current - anchor) / 86400000);
+  return mansionNames[((11 + offset) % mansionNames.length + mansionNames.length) % mansionNames.length] || '—';
+}
+function islamicDateFor(date) {
+  const value = new Date(date);
+  const jdn = Math.floor(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()) / 86400000) + 2440588;
+  const l = jdn - 1948440 + 10632;
+  const n = Math.floor((l - 1) / 10631);
+  const l2 = l - 10631 * n + 354;
+  const j = Math.floor((10985 - l2) / 5316) * Math.floor((50 * l2) / 17719) + Math.floor(l2 / 5670) * Math.floor((43 * l2) / 15238);
+  const l3 = l2 - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+  const month = Math.floor((24 * l3) / 709);
+  return { year: 30 * n + j - 30, month, day: l3 - Math.floor((709 * month) / 24) };
+}
+function julianDayFor(date) {
+  const value = new Date(date);
+  return Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()) / 86400000 + 2440587.5;
+}
+function seasonFor(date) {
+  return ['冬季', '冬季', '春季', '春季', '春季', '夏季', '夏季', '夏季', '秋季', '秋季', '秋季', '冬季'][new Date(date).getMonth()] || '—';
+}
+function pengZuFor(pillar) {
+  const stems = { 甲: '不开仓财物耗散', 乙: '不栽植千株不长', 丙: '不修灶必见灾殃', 丁: '不剃头头必生疮', 戊: '不受田田主不祥', 己: '不破券二比并亡', 庚: '不经络织机虚张', 辛: '不合酱主人不尝', 壬: '不汲水更难提防', 癸: '不词讼理弱敌强' };
+  const branches = { 子: '不问卜自惹祸殃', 丑: '不冠带主不还乡', 寅: '不祭祀神鬼不尝', 卯: '不穿井水泉不香', 辰: '不哭泣必主重丧', 巳: '不远行财物伏藏', 午: '不苫盖屋主更张', 未: '不服药毒气入肠', 申: '不安床鬼祟入房', 酉: '不会客醉坐颠狂', 戌: '不吃犬作怪上床', 亥: '不嫁娶不利新郎' };
+  const stem = pillar?.slice(0, 1) || '';
+  const branch = pillar?.slice(1, 2) || '';
+  return (stem ? stem + stems[stem] : '—') + (branch ? '，' + branch + branches[branch] : '') + '。';
+}
+function almanacFor(key) {
+  const date = dateFromKey(key);
+  const meta = calendarMeta(key);
+  const lunar = meta.lunar;
+  const yearPillar = solarYearPillarFor(date);
+  const monthPillar = monthPillarFor(date);
+  const dayPillar = sexagenaryForDate(date);
+  const dayIndex = sexagenaryIndex(dayPillar);
+  const lunarDay = lunar?.day || 1;
+  const lunarMonth = lunar?.month || 1;
+  const rokuyo = ['大安', '赤口', '先胜', '友引', '先负', '佛灭'][(lunarMonth + lunarDay) % 6];
+  const twelveGods = ['建', '除', '满', '平', '定', '执', '破', '危', '成', '收', '开', '闭'];
+  const fetalPalaces = ['占门鸡栖房内南', '碓磨厕外东南', '仓库厕外西南', '门鸡栖外西南', '厨灶炉外正南', '仓库厕外正西', '碓磨厕外西南', '仓库厕外西南', '门鸡栖外正南', '碓磨厕外正东', '房床栖房内南', '占门鸡栖房内东'];
+  const dayBranch = dayPillar.slice(1, 2);
+  const oppositeBranch = chineseBranches[(chineseBranches.indexOf(dayBranch) + 6) % 12] || '';
+  const clashIndex = dayIndex >= 0 ? (dayIndex + 54) % 60 : undefined;
+  const clashPillar = clashIndex === undefined ? oppositeBranch : chineseStems[clashIndex % 10] + oppositeBranch;
+  const sha = { 子: '南', 午: '南', 丑: '东', 未: '东', 寅: '北', 申: '北', 卯: '西', 酉: '西', 辰: '北', 戌: '北', 巳: '东', 亥: '东' }[dayBranch] || '—';
+  const festivalMap = { '9-20': ['全国爱牙日', '世界爱牙日'], '9-21': ['国家网络安全宣传周', '世界阿尔茨海默病日', '国际和平日'], '10-1': ['国庆节'] };
+  const festivals = [...new Set([...(festivalMap[(date.getMonth() + 1) + '-' + date.getDate()] || []), meta.holiday?.name, meta.festival, lunar?.festival].filter(Boolean))];
+  const suit = ['嫁娶', '纳采', '祭祀', '解除', '出行', '修造', '动土', '开市', '上梁', '安床', '整手足甲', '扫舍', '求医', '治病', '起基', '定磉', '造屋', '合脊'];
+  const avoid = ['造庙', '行丧', '安葬', '伐木', '作灶', '造船'];
+  const islamic = islamicDateFor(date);
+  return {
+    zodiac: zodiacFor(yearPillar.text) || '—', constellation: constellationFor(date), yearPillar: yearPillar.text, monthPillar: monthPillar.text, dayPillar,
+    yearElement: naYinNames[yearPillar.index] || '—', monthElement: naYinNames[monthPillar.index] || '—', dayElement: naYinNames[dayIndex] || '—',
+    season: seasonFor(date), mansion: mansionFor(date), solarTerm: solarTermProgressFor(date),
+    julian: julianDayFor(date).toFixed(1), buddhist: String(date.getFullYear() + 543) + '年', islamic: islamic.year + '年' + String(islamic.month).padStart(2, '0') + '月' + String(islamic.day).padStart(2, '0') + '日',
+    clash: oppositeBranch ? zodiacFor(oppositeBranch) + '（' + clashPillar + '）' : '—', sha, sixStar: rokuyo, twelveGod: twelveGods[(lunarDay + 2) % 12] + '执位', pengZu: pengZuFor(dayPillar), fetalPalace: fetalPalaces[(lunarDay - 1) % fetalPalaces.length] || '—', festivals, suit, avoid,
+  };
+}
+
+// Calculator -----------------------------------------------------------------
+function tokenizeExpression(input) {
+  const normalized = input.replace(/[xX]/g, '×').replace(/√/g, 'sqrt').replace(/\s+/g, '');
+  const tokens = [];
+  let index = 0;
+  while (index < normalized.length) {
+    const char = normalized[index];
+    if (/[0-9.]/.test(char)) {
+      const start = index; let dots = 0;
+      while (index < normalized.length && /[0-9.eE+-]/.test(normalized[index])) {
+        if (normalized[index] === '.') dots += 1;
+        if (/[+-]/.test(normalized[index]) && index > start && !/[eE]/.test(normalized[index - 1])) break;
+        index += 1;
+      }
+      const raw = normalized.slice(start, index);
+      if (dots > 1 || raw === '.' || !Number.isFinite(Number(raw))) throw Error(state.language === 'en' ? 'Invalid number' : '数字格式不正确');
+      tokens.push({ type: 'number', value: Number(raw) });
+      continue;
+    }
+    if (/[a-zA-Zπ]/.test(char)) {
+      const start = index;
+      while (index < normalized.length && /[a-zA-Zπ]/.test(normalized[index])) index += 1;
+      tokens.push({ type: 'identifier', value: normalized.slice(start, index).toLowerCase() });
+      continue;
+    }
+    if ('+-−×÷*/%^(),!'.includes(char)) {
+      tokens.push({ type: 'operator', value: char === '*' ? '×' : char === '/' ? '÷' : char }); index += 1; continue;
+    }
+    throw Error(state.language === 'en' ? 'Unsupported character' : '包含无法识别的字符');
+  }
+  return tokens;
+}
+function evaluateExpression(input) {
+  const tokens = tokenizeExpression(input); if (!tokens.length) return 0;
+  let position = 0;
+  const peek = () => tokens[position];
+  const take = () => tokens[position++];
+  const match = (value) => { if (peek()?.value === value) { position += 1; return true; } return false; };
+  const funcs = {
+    sin: (v) => Math.sin(state.calcAngle === 'deg' ? v * Math.PI / 180 : v),
+    cos: (v) => Math.cos(state.calcAngle === 'deg' ? v * Math.PI / 180 : v),
+    tan: (v) => Math.tan(state.calcAngle === 'deg' ? v * Math.PI / 180 : v),
+    asin: (v) => state.calcAngle === 'deg' ? Math.asin(v) * 180 / Math.PI : Math.asin(v),
+    acos: (v) => state.calcAngle === 'deg' ? Math.acos(v) * 180 / Math.PI : Math.acos(v),
+    atan: (v) => state.calcAngle === 'deg' ? Math.atan(v) * 180 / Math.PI : Math.atan(v),
+    log: (v) => Math.log10(v), ln: (v) => Math.log(v), sqrt: (v) => Math.sqrt(v), abs: (v) => Math.abs(v), exp: (v) => Math.exp(v),
+  };
+  function primary() {
+    if (match('(')) { const value = expression(); if (!match(')')) throw Error(state.language === 'en' ? 'Missing closing parenthesis' : '括号不匹配'); return value; }
+    const token = take();
+    if (!token) throw Error(state.language === 'en' ? 'Incomplete expression' : '表达式不完整');
+    if (token.type === 'number') return token.value;
+    if (token.type !== 'identifier') throw Error(state.language === 'en' ? 'Incomplete expression' : '表达式不完整');
+    if (token.value === 'π' || token.value === 'pi') return Math.PI;
+    if (token.value === 'e') return Math.E;
+    if (!funcs[token.value] || !match('(')) throw Error(state.language === 'en' ? 'Unknown function' : '未知函数');
+    const args = []; if (!match(')')) { args.push(expression()); while (match(',')) args.push(expression()); if (!match(')')) throw Error(state.language === 'en' ? 'Missing closing parenthesis' : '括号不匹配'); }
+    if (args.length !== 1) throw Error(state.language === 'en' ? 'Functions take one argument' : '函数需要一个参数');
+    return funcs[token.value](args[0]);
+  }
+  function postfix() {
+    let value = primary();
+    while (match('%') || match('!')) {
+      const operator = tokens[position - 1].value;
+      if (operator === '%') value /= 100;
+      if (operator === '!') {
+        if (value < 0 || value > 170 || !Number.isInteger(value)) throw Error(state.language === 'en' ? 'Factorial needs an integer from 0 to 170' : '阶乘只支持 0 到 170 的整数');
+        let result = 1; for (let i = 2; i <= value; i += 1) result *= i; value = result;
+      }
+    }
+    return value;
+  }
+  function power() { const left = postfix(); return match('^') ? left ** unary() : left; }
+  function unary() { if (match('+')) return unary(); if (match('−') || match('-')) return -unary(); return power(); }
+  function term() {
+    let value = unary();
+    while (peek() && ['×', '÷'].includes(peek().value)) { const operator = take().value; const right = unary(); if (operator === '÷' && right === 0) throw Error(state.language === 'en' ? 'Cannot divide by zero' : '不能除以零'); value = operator === '×' ? value * right : value / right; }
+    return value;
+  }
+  function expression() {
+    let value = term();
+    while (peek() && ['+', '−', '-'].includes(peek().value)) { const operator = take().value; const right = term(); value = operator === '+' ? value + right : value - right; }
+    return value;
+  }
+  const result = expression();
+  if (position !== tokens.length || !Number.isFinite(result)) throw Error(state.language === 'en' ? 'Expression cannot be evaluated' : '表达式无法计算');
+  return Number(result.toPrecision(12));
+}
+const calcPreview = () => { if (!state.calcExpr) return '0'; try { return formatNumber(evaluateExpression(state.calcExpr)); } catch { return '—'; } };
+function saveCalculator() { saveStored(STORAGE.calculator, { expr: state.calcExpr, history: state.calcHistory.slice(0, 30), historyOpen: state.calcHistoryOpen === true }); }
+function calculator() {
+  const calcHistoryLabel = state.language === 'en' ? 'Calculation history' : '历史计算';
+  const history = state.calcHistory.length ? state.calcHistory.slice(0, 8).map((item) => {
+    const id = item.id || String(item.at || item.expression);
+    return '<div class="calculator-history-row"><button type="button" class="history-item calculator-history-item" data-history-expression="' + escapeHtml(item.expression) + '"><span>' + escapeHtml(item.expression) + ' = ' + escapeHtml(item.result) + '</span></button><button type="button" class="calculator-history-delete" data-delete-calc-history="' + escapeHtml(id) + '" aria-label="' + (state.language === 'en' ? 'Delete calculation' : '删除记录') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>';
+  }).join('') : '<p class="empty compact calculator-history-empty">' + (state.language === 'en' ? 'No history yet' : '暂无历史记录') + '</p>';
+  const scienceButton = (label, key, extra = '') => '<button class="key calc-science-key" data-science-key="' + escapeHtml(key) + '" ' + extra + '>' + label + '</button>';
+  const normalButton = (label, extra = '') => '<button class="key ' + (/[÷×−+%]/.test(label) ? 'op ' : '') + (label === '=' ? 'equal ' : '') + (label === 'CE' ? 'danger ' : '') + '" data-key="' + escapeHtml(label) + '" ' + extra + '>' + label + '</button>';
+  const inverse = state.calcInverse;
+  const angle = '<button type="button" class="key angle-toggle" data-toggle-angle data-angle="' + state.calcAngle + '" aria-pressed="' + (state.calcAngle === 'deg') + '" aria-label="' + t('degree') + ' / ' + t('radian') + '"><span>Deg</span><i></i><span>Rad</span></button>';
+  const keys = [
+    angle, scienceButton('x!', '!'), normalButton('('), normalButton(')'), normalButton('%'), normalButton('CE'),
+    '<button class="key calc-science-key" data-toggle-inverse aria-pressed="' + (inverse ? 'true' : 'false') + '">Inv</button>', scienceButton(inverse ? 'sin⁻¹' : 'sin', inverse ? 'asin(' : 'sin('), scienceButton('ln', 'ln('), normalButton('7'), normalButton('8'), normalButton('9'), normalButton('÷'),
+    scienceButton('π', 'π'), scienceButton(inverse ? 'cos⁻¹' : 'cos', inverse ? 'acos(' : 'cos('), scienceButton('log', 'log('), normalButton('4'), normalButton('5'), normalButton('6'), normalButton('×'),
+    scienceButton('e', 'e'), scienceButton(inverse ? 'tan⁻¹' : 'tan', inverse ? 'atan(' : 'tan('), scienceButton('√', 'sqrt('), normalButton('1'), normalButton('2'), normalButton('3'), normalButton('−'),
+    '<button class="key calc-science-key" data-answer>Ans</button>', '<button class="key calc-science-key" data-key="EXP">EXP</button>', scienceButton('xʸ', '^'), normalButton('0'), normalButton('.'), normalButton('='), normalButton('+'),
+  ].join('');
+  const mobileKeys = [
+    angle, scienceButton('x!', '!'), normalButton('CE'),
+    '<button class="key calc-science-key" data-toggle-inverse aria-pressed="' + (inverse ? 'true' : 'false') + '">Inv</button>', scienceButton(inverse ? 'sin⁻¹' : 'sin', inverse ? 'asin(' : 'sin('), scienceButton('ln', 'ln('), normalButton('%'),
+    scienceButton('π', 'π'), scienceButton(inverse ? 'cos⁻¹' : 'cos', inverse ? 'acos(' : 'cos('), scienceButton('log', 'log('), normalButton('('),
+    scienceButton('e', 'e'), scienceButton(inverse ? 'tan⁻¹' : 'tan', inverse ? 'atan(' : 'tan('), scienceButton('√', 'sqrt('), normalButton(')'),
+    '<button class="key calc-science-key" data-answer>Ans</button>', '<button class="key calc-science-key" data-key="EXP">EXP</button>', scienceButton('xʸ', '^'), normalButton('⌫'),
+    normalButton('7'), normalButton('8'), normalButton('9'), normalButton('÷'),
+    normalButton('4'), normalButton('5'), normalButton('6'), normalButton('×'),
+    normalButton('1'), normalButton('2'), normalButton('3'), normalButton('−'),
+    normalButton('0'), normalButton('.'), normalButton('='), normalButton('+'),
+  ].join('');
+  const answer = state.calcHistory[0]?.result || '0';
+  return '<div class="calculator-layout"><div class="calculator-surface"><div class="display" aria-live="polite"><div class="display-meta"><button class="display-history-toggle" data-toggle-calc-history aria-expanded="' + (state.calcHistoryOpen ? 'true' : 'false') + '" aria-label="' + escapeHtml(calcHistoryLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6.4"/><path d="M3.5 4.5v5h5"/><path d="M12 7.5v4.8l3 1.8"/></svg></button><span>Ans = ' + escapeHtml(String(answer)) + '</span></div><div class="expression">' + (escapeHtml(state.calcExpr) || (state.language === 'en' ? 'Ready' : '准备计算')) + '</div><div class="result" aria-hidden="true">' + calcPreview() + '</div><div class="display-history" ' + (state.calcHistoryOpen ? '' : 'hidden') + '><div class="display-history-head"><span>' + escapeHtml(calcHistoryLabel) + '</span>' + (state.calcHistory.length ? '<button type="button" class="calculator-history-clear" data-clear-calc-history aria-label="' + (state.language === 'en' ? 'Clear calculation history' : '清空历史计算') + '" title="' + (state.language === 'en' ? 'Clear history' : '清空历史') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5M14 11v5"/></svg></button>' : '') + '</div><div class="display-history-list">' + history + '</div></div></div>' +
+    '<div class="calculator-keyboard"><div class="keys calculator-grid">' + keys + '</div><div class="keys calculator-mobile-grid">' + mobileKeys + '</div></div></div></div>';
+}
+function calculatorKey(key) {
+  if (key === 'AC' || key === 'CE') { state.calcExpr = ''; state.calcJustEvaluated = false; }
+  else if (key === '⌫') { state.calcExpr = state.calcExpr.slice(0, -1); state.calcJustEvaluated = false; }
+  else if (key === 'EXP') { state.calcExpr += '×10^'; state.calcJustEvaluated = false; }
+  else if (key === '=') {
+    try { const result = evaluateExpression(state.calcExpr); if (state.calcExpr) state.calcHistory.unshift({ id: uid(), expression: state.calcExpr, result: formatNumber(result), at: Date.now() }); state.calcExpr = String(result); state.calcJustEvaluated = true; }
+    catch (error) { toast(error.message, 'error'); }
+  } else if (key === '±') { state.calcExpr = state.calcExpr.startsWith('-') ? state.calcExpr.slice(1) : '-' + (state.calcExpr || '0'); state.calcJustEvaluated = false; }
+  else { if (state.calcJustEvaluated && (/[0-9.]/.test(key) || key === '(' || key === 'π')) state.calcExpr = ''; state.calcJustEvaluated = false; state.calcExpr += key; }
+  saveCalculator(); render();
+}
+
+// Calendar -------------------------------------------------------------------
+function setCalendarMonth(year, month) {
+  const selectedDay = Number(String(state.selectedDate || '').slice(-2)) || 1;
+  const day = Math.min(selectedDay, new Date(year, month + 1, 0).getDate());
+  state.month = new Date(year, month, 1);
+  state.selectedDate = dateKey(new Date(year, month, day));
+  render();
+}
+function calendarPickerYearPages() {
+  const pages = [];
+  for (let year = 1900; year <= 2080; year += 12) pages.push(year);
+  pages.push(2089);
+  return pages;
+}
+function calendarPickerYearPageFor(year) {
+  const boundedYear = Math.max(1900, Math.min(2100, year));
+  return boundedYear >= 2089 ? 2089 : 1900 + Math.floor((boundedYear - 1900) / 12) * 12;
+}
+let calendarPickerYearStart = calendarPickerYearPageFor(new Date().getFullYear());
+let calendarPickerMode = 'month';
+let calendarPickerDraftYear = null;
+let calendarPickerDraftMonth = null;
+function closeCalendarPickerDialog() {
+  const dialog = $('#calendarPickerDialog');
+  if (dialog) dialog.hidden = true;
+}
+function renderCalendarPickerDialog(mode = calendarPickerMode, initializeDraft = false) {
+  const dialog = $('#calendarPickerDialog');
+  if (!dialog) return;
+  const isEnglish = state.language === 'en';
+  if (initializeDraft || calendarPickerDraftYear == null || calendarPickerDraftMonth == null) {
+    calendarPickerDraftYear = state.month.getFullYear();
+    calendarPickerDraftMonth = state.month.getMonth();
+    calendarPickerYearStart = calendarPickerYearPageFor(calendarPickerDraftYear);
+  }
+  calendarPickerMode = mode || calendarPickerMode;
+  const monthNames = Array.from({ length: 12 }, (_, index) => isEnglish
+    ? new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date(calendarPickerDraftYear, index, 1))
+    : (index + 1) + '月');
+  const title = isEnglish ? 'Choose date' : '选择年月';
+  const closeLabel = isEnglish ? 'Close' : '关闭';
+  const switchMarkup = '<div class="calendar-picker-date-tabs" role="tablist" aria-label="' + (isEnglish ? 'Choose year or month' : '切换年份或月份') + '">' +
+    '<button type="button" class="calendar-picker-date-tab' + (calendarPickerMode === 'year' ? ' active' : '') + '" role="tab" aria-selected="' + (calendarPickerMode === 'year') + '" data-calendar-picker-mode="year">' + calendarPickerDraftYear + (isEnglish ? '' : '年') + '</button>' +
+    '<button type="button" class="calendar-picker-date-tab' + (calendarPickerMode === 'month' ? ' active' : '') + '" role="tab" aria-selected="' + (calendarPickerMode === 'month') + '" data-calendar-picker-mode="month">' + escapeHtml(monthNames[calendarPickerDraftMonth]) + (isEnglish ? '' : '') + '</button></div>';
+  let options = '';
+  if (calendarPickerMode === 'year') {
+    const end = Math.min(calendarPickerYearStart + 11, 2100);
+    const years = Array.from({ length: end - calendarPickerYearStart + 1 }, (_, index) => calendarPickerYearStart + index);
+    options = '<div class="calendar-picker-period"><button type="button" class="calendar-picker-period-btn" data-calendar-year-shift="-1" aria-label="' + (isEnglish ? 'Previous years' : '上一组年份') + '" ' + (calendarPickerYearStart === 1900 ? 'disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><strong>' + calendarPickerYearStart + '–' + end + '</strong><button type="button" class="calendar-picker-period-btn" data-calendar-year-shift="1" aria-label="' + (isEnglish ? 'Next years' : '下一组年份') + '" ' + (calendarPickerYearStart === 2089 ? 'disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div><div class="calendar-picker-options year-options">' + years.map((year) => '<button type="button" class="calendar-picker-option' + (year === calendarPickerDraftYear ? ' selected' : '') + '" data-calendar-year-option="' + year + '" aria-pressed="' + (year === calendarPickerDraftYear) + '">' + year + '</button>').join('') + '</div>';
+  } else {
+    options = '<div class="calendar-picker-options month-options">' + monthNames.map((month, index) => '<button type="button" class="calendar-picker-option' + (index === calendarPickerDraftMonth ? ' selected' : '') + '" data-calendar-month-option="' + index + '" aria-pressed="' + (index === calendarPickerDraftMonth) + '">' + escapeHtml(month) + '</button>').join('') + '</div>';
+  }
+  const applyLabel = isEnglish ? 'Done' : '完成';
+  dialog.innerHTML = '<div class="dialog-card calendar-picker-dialog-card" role="dialog" aria-modal="true" aria-labelledby="calendarPickerTitle"><div class="calendar-picker-dialog-head"><h2 id="calendarPickerTitle">' + title + '</h2><button type="button" class="icon-btn small" data-close-calendar-picker aria-label="' + closeLabel + '">' + LUCIDE_X_MARKUP + '</button></div>' + switchMarkup + options + '<div class="calendar-picker-footer"><button type="button" class="calendar-picker-apply" data-calendar-picker-apply>' + applyLabel + '</button></div></div>';
+  dialog.hidden = false;
+}
+function calendar() {
+  const year = state.month.getFullYear();
+  const month = state.month.getMonth();
+  const first = new Date(year, month, 1);
+  const start = (first.getDay() + 6) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  const cellCount = start + days > 35 ? 42 : 35;
+  const commonChineseFestivals = new Set(['春节', '元宵节', '清明节', '端午节', '七夕', '中秋节', '重阳节', '腊八节', '除夕']);
+  let selectedEvents = [];
+  try { selectedEvents = eventsForDate(state.selectedDate).sort((a, b) => {
+    const left = String(a.time || '00:00:00'); const right = String(b.time || '00:00:00');
+    return right.localeCompare(left) || Number(b.createdAt || 0) - Number(a.createdAt || 0);
+  }); } catch (error) { console.error('Selected calendar events failed:', error); }
+  const lunarDetail = calendarLunarDetailMarkup(state.selectedDate);
+  let readingDays = {};
+  try {
+    const readerStats = JSON.parse(localStorage.getItem('onebox.reader-stats') || '{}');
+    readingDays = window.OneBoxReaderEnhancementCore?.aggregateStats?.(readerStats)?.days || {};
+  } catch { /* keep calendar usable if local reading statistics are unavailable */ }
+  let cells = '';
+  for (let index = 0; index < cellCount; index += 1) {
+    const number = index - start + 1;
+    const date = new Date(year, month, number);
+    const key = dateKey(date);
+    const outside = date.getMonth() !== month;
+    let meta = { lunar: null, holiday: null, term: '', festival: '' };
+    try { meta = calendarMeta(key) || meta; } catch (error) { console.error('Calendar date metadata failed:', key, error); }
+    let eventCount = 0;
+    try { eventCount = eventsForDate(key).length; } catch (error) { console.error('Calendar date events failed:', key, error); }
+    const holidayClass = meta.holiday ? (meta.holiday.isOffDay ? 'holiday' : 'workday') : '';
+    const termClass = meta.term ? 'term-day' : '';
+    const festivalClass = meta.festival ? 'international-festival' : '';
+    const label = meta.holiday && !meta.holiday.isOffDay ? t('makeUpWorkday') : (meta.term || meta.holiday?.name || meta.festival || meta.lunar?.festival || '');
+    const hasPriorityLabel = Boolean(meta.term || meta.holiday || meta.festival);
+    const lunarCell = !hasPriorityLabel && meta.lunar ? (meta.lunar.day === 1 ? meta.lunar.monthText + meta.lunar.dayText : meta.lunar.dayText) : '';
+    const cellLabel = label || lunarCell;
+    const isHighlightedLabel = Boolean(meta.term || meta.holiday || (!meta.festival && commonChineseFestivals.has(meta.lunar?.festival)));
+    const hasReading = Number(readingDays[key]) > 0;
+    let dateLabel = key;
+    try { dateLabel = formatDate(key); } catch { /* retain the ISO date */ }
+    const readingLabel = hasReading ? (state.language === 'en' ? ', reading activity' : '，有阅读记录') : '';
+    cells += '<button class="day ' + (outside ? 'muted ' : '') + (key === dateKey(today) ? 'today ' : '') + (key === state.selectedDate ? 'selected ' : '') + (eventCount ? 'has-events ' : '') + (hasReading ? 'has-reading ' : '') + holidayClass + ' ' + termClass + ' ' + festivalClass + '" data-date="' + key + '" data-outside="' + outside + '" aria-label="' + escapeHtml(dateLabel + (cellLabel ? '，' + cellLabel : '') + (eventCount ? '，' + eventCount + ' 个日程' : '') + readingLabel) + '"><span>' + date.getDate() + '</span><small class="day-meta ' + (isHighlightedLabel ? 'priority' : '') + '">' + escapeHtml(cellLabel) + '</small></button>';
+  }
+  const eventList = selectedEvents.length
+    ? selectedEvents.map((item) => '<div class="swipe-row event-swipe-row calendar-event-swipe-row" data-swipe-row data-calendar-event-row data-event-id="' + escapeHtml(item.id) + '"><div class="event-item swipe-content"><div class="event-copy"><strong>' + escapeHtml(item.title) + '</strong><small class="event-time">' + (item.time ? escapeHtml(item.time) : (state.language === 'en' ? 'All day' : '全天')) + '</small></div></div><div class="event-swipe-actions"><button type="button" class="event-swipe-action event-action-edit" data-edit-event="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Edit event' : '编辑日程') + '" title="' + (state.language === 'en' ? 'Edit' : '编辑') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 16.5-.7 3.2 3.2-.7L18.8 7.7a2.2 2.2 0 0 0-3.1-3.1L5 16.5Z"/><path d="m14.5 6.5 3 3"/></svg></button><button type="button" class="event-swipe-action event-action-delete" data-delete-event="' + escapeHtml(item.id) + '" aria-label="' + (state.language === 'en' ? 'Delete event' : '删除日程') + '" title="' + (state.language === 'en' ? 'Delete' : '删除') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div></div>').join('')
+    : '<p class="empty compact">' + t('noAgenda') + '</p>';
+  const isEnglish = state.language === 'en';
+  const agendaCountText = isEnglish ? ' (' + selectedEvents.length + ')' : '（' + selectedEvents.length + '）';
+  const monthNames = Array.from({ length: 12 }, (_, index) => isEnglish ? new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(year, index, 1)) : String(index + 1));
+  const yearPicker = '<button type="button" class="calendar-picker calendar-year-picker" data-calendar-picker="year" aria-label="' + (isEnglish ? 'Choose year' : '选择年份') + '"><span class="calendar-picker-value">' + year + '</span>' + (isEnglish ? '' : '<span class="calendar-picker-unit">年</span>') + '</button>';
+  const monthPicker = '<button type="button" class="calendar-picker calendar-month-picker" data-calendar-picker="month" aria-label="' + (isEnglish ? 'Choose month' : '选择月份') + '"><span class="calendar-picker-value">' + escapeHtml(monthNames[month]) + '</span>' + (isEnglish ? '' : '<span class="calendar-picker-unit">月</span>') + '</button>';
+  const monthPickers = isEnglish ? monthPicker + yearPicker : yearPicker + monthPicker;
+  const weekdays = state.language === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  return heading(t('calendar'), t('calendarDesc')) +
+    '<div class="calendar-layout"><div class="calendar-card"><div class="calendar-top"><button type="button" class="calendar-nav-btn" data-month="-1" aria-label="' + (isEnglish ? 'Previous month' : '上个月') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="calendar-month"><div class="calendar-month-pickers">' + monthPickers + '</div><button type="button" class="calendar-today" data-today aria-label="' + escapeHtml(t('today')) + '" title="' + escapeHtml(t('today')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h.01M16 14h.01M8 18h.01M16 18h.01"/><circle class="calendar-today-marker" cx="12" cy="16" r="2.2"/></svg></button></div><button type="button" class="calendar-nav-btn" data-month="1" aria-label="' + (isEnglish ? 'Next month' : '下个月') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>' +
+    '<div class="calendar-grid">' + weekdays.map((day) => '<div class="dow">' + day + '</div>').join('') + cells + '</div></div>' +
+   '<aside class="agenda-panel"><div class="calendar-agenda-divider"><span></span><button type="button" class="calendar-agenda-toggle" data-toggle-calendar-agenda aria-expanded="' + (!state.calendarAgendaCollapsed) + '" aria-label="' + (state.calendarAgendaCollapsed ? (isEnglish ? 'Expand schedule' : '展开日程') : (isEnglish ? 'Collapse schedule' : '折叠日程')) + '" title="' + (state.calendarAgendaCollapsed ? (isEnglish ? 'Expand schedule' : '展开日程') : (isEnglish ? 'Collapse schedule' : '折叠日程')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (state.calendarAgendaCollapsed ? 'm7 14 5-5 5 5' : 'm7 10 5 5 5-5') + '"/></svg></button></div><div class="calendar-agenda-content"' + (state.calendarAgendaCollapsed ? ' hidden' : '') + '><div class="subhead"><h3>' + (isEnglish ? 'Schedule' : '日程安排') + '<span class="agenda-count-text">' + agendaCountText + '</span></h3><button type="button" class="calendar-add-event" data-open-event-dialog aria-label="' + escapeHtml(t('addEvent')) + '" title="' + escapeHtml(t('addEvent')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M12 14v4M10 16h4"/></svg></button></div><div class="calendar-agenda-scroll">' + lunarDetail + '<div class="event-list">' + eventList + '</div></div></div></aside></div>';
+}
+function saveEvents() { saveStored(STORAGE.events, state.events); }
+function deleteCalendarEventById(eventId) {
+  const id = String(eventId || '');
+  if (!id) return false;
+  const removed = calendarEventEntries().map(({ event: item }) => item).find((item) => String(item.id) === id);
+  if (!removed) {
+    toast(state.language === 'en' ? 'This event is no longer available' : '日程不存在或已删除', 'error');
+    return false;
+  }
+  Object.keys(ensureCalendarEventStore()).forEach((day) => {
+    state.events[day] = (Array.isArray(state.events[day]) ? state.events[day] : []).filter((item) => item && String(item.id) !== id);
+    if (!state.events[day].length) delete state.events[day];
+  });
+  if (removed.sourceTicketId) {
+    const ticket = state.ticketWallet.find((item) => String(item.id) === String(removed.sourceTicketId));
+    if (ticket) {
+      ticket.calendarEventDisabled = true;
+      ticket.calendarEventId = '';
+      ticket.calendarEventSourceDate = ticketWalletCalendarSchedule(ticket)?.sourceDate || removed.sourceDate || '';
+      saveTicketWallet();
+    }
+  }
+  saveEvents(); syncAgendaReminders(); scheduleNotificationCheck(); render();
+  toast(state.language === 'en' ? 'Event deleted' : '日程已删除');
+  return true;
+}
+const calendarActionHandledButtons = new WeakSet();
+let calendarActionSuppressUntil = 0;
+function handleCalendarEventAction(event) {
+  const actionSelector = '[data-calendar-event-row] [data-edit-event], [data-calendar-event-row] [data-delete-event]';
+  const button = event.composedPath?.().find((node) => node instanceof Element && node.matches(actionSelector))
+    || event.target?.closest?.(actionSelector);
+  if (!button) return false;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (Date.now() < calendarActionSuppressUntil) return true;
+  if (calendarActionHandledButtons.has(button)) {
+    return true;
+  }
+  calendarActionHandledButtons.add(button);
+  window.setTimeout(() => calendarActionHandledButtons.delete(button), 800);
+  if (event.type !== 'click') calendarActionSuppressUntil = Date.now() + 700;
+  const row = button.closest('[data-calendar-event-row]');
+  const eventId = button.dataset.editEvent || button.dataset.deleteEvent || row?.dataset.eventId || '';
+  if (!eventId) {
+    toast(state.language === 'en' ? 'Could not identify this event' : '无法识别这条日程', 'error');
+    return true;
+  }
+  if (button.hasAttribute('data-delete-event')) deleteCalendarEventById(eventId);
+  else renderEventDialog(eventId);
+  return true;
+}
+// Handle all input paths at document capture: iOS may deliver the touchend
+// target differently from the synthetic click after a swipe reveal.
+document.addEventListener('pointerup', handleCalendarEventAction, true);
+document.addEventListener('touchend', handleCalendarEventAction, { capture: true, passive: false });
+document.addEventListener('click', handleCalendarEventAction, true);
+
+function eventDateTimeParts(selectedKey, preferredTime = '') {
+  const validKey = /^\d{4}-\d{2}-\d{2}$/.test(String(selectedKey || ''));
+  const date = validKey ? dateFromKey(selectedKey) : new Date();
+  const now = new Date();
+  const year = date.getFullYear(); const month = date.getMonth() + 1; const day = date.getDate();
+  const timeMatch = /^(\d{2}):(\d{2})/.exec(String(preferredTime || ''));
+  const hour = timeMatch ? Number(timeMatch[1]) : now.getHours(); const minute = timeMatch ? Number(timeMatch[2]) : now.getMinutes();
+  const pad2 = (value) => String(value).padStart(2, '0');
+  const dateValue = year + '-' + pad2(month) + '-' + pad2(day);
+  const timeValue = pad2(hour) + ':' + pad2(minute);
+  return { year, month, day, hour, minute, dateValue, timeValue, dateTimeValue: dateValue + 'T' + timeValue };
+}
+function eventDateTimeMarkup(selectedKey, repeatOptions, preferredTime = '') {
+  const parts = eventDateTimeParts(selectedKey, preferredTime);
+  return {
+    parts,
+    control: '<span class="event-datetime-control"><svg class="event-calendar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 9h16"/></svg><span id="eventDateTimeDisplay" class="event-datetime-display" aria-hidden="true">' + escapeHtml(formatEventDateTimeDisplay(parts.dateTimeValue)) + '</span><input id="eventDateTime" class="event-datetime-input" type="datetime-local" value="' + parts.dateTimeValue + '" step="60" aria-label="' + escapeHtml(t('eventDateTime')) + '"><label class="event-repeat-control"><select id="eventRepeat" aria-label="' + escapeHtml(t('eventRepeat')) + '"><option value="" selected disabled hidden>' + escapeHtml(t('selectPlease')) + '</option>' + repeatOptions + '</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></label></span>',
+    hidden: '<input type="hidden" id="eventDate" value="' + parts.dateValue + '"><input type="hidden" id="eventTime" value="' + parts.timeValue + '">',
+  };
+}
+function formatEventDateTimeDisplay(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value || ''));
+  return match ? match.slice(1, 4).join('/') + ' ' + match[4] + ':' + match[5] : String(value || '');
+}
+function updateEventDateTimeDisplay(value = $('#eventDateTime')?.value || '') {
+  const display = $('#eventDateTimeDisplay');
+  if (display) display.textContent = formatEventDateTimeDisplay(value);
+}
+function syncEventDateTimeFields() {
+  const value = $('#eventDateTime')?.value || '';
+  updateEventDateTimeDisplay(value);
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return;
+  const date = $('#eventDate'); if (date) date.value = match[1];
+  const time = $('#eventTime'); if (time) time.value = match[2] + ':' + match[3];
+}
+let calendarEventEditingId = '';
+function renderEventDialog(eventId = '') {
+  const dialog = $('#eventDialog');
+  if (!dialog) return;
+  const entry = eventId ? calendarEventEntries().find(({ event }) => String(event.id) === String(eventId)) : null;
+  if (eventId && !entry) {
+    toast(state.language === 'en' ? 'This event is no longer available' : '日程不存在或已删除，请刷新后重试', 'error');
+    return;
+  }
+  const item = entry?.event || null;
+  calendarEventEditingId = item ? String(item.id) : '';
+  const repeatValue = item?.repeat || 'once';
+  const options = ['once', 'daily', 'workdays', 'restdays', 'weekly'].map((value) => '<option value="' + value + '" ' + (repeatValue === value ? 'selected' : '') + '>' + (value === 'once' ? (state.language === 'en' ? 'Once' : '单次') : t(value === 'daily' ? 'everyDay' : value)) + '</option>').join('');
+  const eventWeekdayLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const selectedWeekdays = Array.isArray(item?.weekdays) ? item.weekdays.map(Number) : [0, 1, 2, 3, 4];
+  const weekdays = eventWeekdayLabels.map((label, index) => '<label class="weekday-option"><input type="checkbox" name="eventWeekday" value="' + index + '" ' + (selectedWeekdays.includes(index) ? 'checked' : '') + '><span>' + (state.language === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index] : label) + '</span></label>').join('');
+  const dateTime = eventDateTimeMarkup(entry?.day || state.selectedDate, options, item?.time || '');
+  const title = item ? (state.language === 'en' ? 'Edit event' : '编辑日程') : t('newReminder');
+  dialog.setAttribute('aria-label', title);
+  dialog.innerHTML = '<div class="dialog-card event-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><h2>' + title + '</h2><button class="icon-btn small" data-close-event-dialog aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><form id="eventForm" class="event-form" novalidate><div class="field"><textarea id="eventTitle" aria-label="' + t('eventContent') + '" rows="3" maxlength="60" placeholder="' + t('eventPlaceholder') + '">' + escapeHtml(item?.title || '') + '</textarea></div><div class="field"><div class="event-date-time-grid"><div class="event-date-time-field event-datetime-field">' + dateTime.control + '</div></div>' + dateTime.hidden + '</div><button class="primary full-width" type="button" data-event-save>' + (state.language === 'en' ? 'Save' : '保存') + '</button><div class="field event-weekdays-field" ' + (repeatValue === 'weekly' ? '' : 'hidden') + '><label>' + t('weekdays') + '</label><div class="weekday-options">' + weekdays + '</div></div></form></div>';
+  dialog.hidden = false;
+}
+function closeEventDialog() { const dialog = $('#eventDialog'); if (dialog) dialog.hidden = true; calendarEventEditingId = ''; }
+function calendarLunarDetailMarkup(key) {
+  const date = dateFromKey(key);
+  const meta = calendarMeta(key);
+  const lunar = meta.lunar;
+  const isEnglish = state.language === 'en';
+  const almanac = almanacFor(key);
+  const constellation = constellationFor(date);
+  const weekday = new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'zh-CN', { weekday: 'long' }).format(date);
+  const title = formatDate(key, { year: 'numeric', month: 'long', day: 'numeric' });
+  const lunarText = lunar ? lunar.monthText + lunar.dayText : (isEnglish ? 'Unavailable' : '农历信息不可用');
+  const lunarAside = isEnglish ? 'Lunar ' + lunarText : '农历' + lunarText;
+  const facts = [
+    [isEnglish ? 'Day pillar' : '日柱', almanac.dayPillar ? almanac.dayPillar + (isEnglish ? '' : '日') : ''],
+    [isEnglish ? 'Zodiac' : '生肖', almanac.zodiac ? (isEnglish ? almanac.zodiac : '属' + almanac.zodiac) : ''],
+    [isEnglish ? 'Constellation' : '星座', isEnglish ? constellation.en : constellation.zh],
+  ].filter(([, value]) => Boolean(value));
+  const markers = [...new Set([
+    meta.holiday ? meta.holiday.name + ' · ' + (meta.holiday.isOffDay ? (isEnglish ? 'Rest' : '休息') : (isEnglish ? 'Work' : '补班')) : '',
+    meta.term || '',
+    meta.festival || '',
+    lunar?.festival || '',
+  ].filter(Boolean))];
+  const markerMarkup = markers.length
+    ? '<div class="lunar-dialog-markers">' + markers.map((name) => '<span>' + escapeHtml(name) + '</span>').join('') + '</div>'
+    : '';
+  const factsMarkup = facts.length
+    ? '<div class="lunar-dialog-facts">' + facts.map(([label, value]) => '<div><small>' + escapeHtml(label) + '</small><strong>' + escapeHtml(value) + '</strong></div>').join('') + '</div>'
+    : '';
+  const adviceMarkup = '<div class="lunar-dialog-advice"><div><span class="lunar-dialog-advice-label">' + (isEnglish ? 'Do' : '宜') + '</span><p>' + escapeHtml(almanac.suit.join('、')) + '</p></div><div><span class="lunar-dialog-advice-label lunar-dialog-advice-avoid">' + (isEnglish ? 'Avoid' : '忌') + '</span><p>' + escapeHtml(almanac.avoid.join('、')) + '</p></div></div>';
+  return '<section class="calendar-lunar-detail" aria-label="' + escapeHtml(title) + '"><div class="calendar-lunar-detail-head"><div class="lunar-dialog-date-line"><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(weekday) + '（' + escapeHtml(lunarAside) + '）</p></div></div><div class="lunar-dialog-body">' + markerMarkup + adviceMarkup + factsMarkup + '</div></section>';
+}
+
+// Weather --------------------------------------------------------------------
+const weatherCode = (code) => {
+  if (code === 0) return ['☀️', state.language === 'en' ? 'Clear' : '晴'];
+  if ([1, 2, 3].includes(code)) return ['⛅', state.language === 'en' ? 'Cloudy' : '多云'];
+  if ([45, 48].includes(code)) return ['🌫️', state.language === 'en' ? 'Fog' : '雾'];
+  if ([51, 53, 55, 56, 57].includes(code)) return ['🌦️', state.language === 'en' ? 'Drizzle' : '毛毛雨'];
+  if ([61, 63, 65, 66, 67].includes(code)) return ['🌧️', state.language === 'en' ? 'Rain' : '降雨'];
+  if ([71, 73, 75, 77].includes(code)) return ['🌨️', state.language === 'en' ? 'Snow' : '降雪'];
+  if ([80, 81, 82].includes(code)) return ['🌦️', state.language === 'en' ? 'Showers' : '阵雨'];
+  return ['⛈️', state.language === 'en' ? 'Thunderstorm' : '雷雨'];
+};
+function weatherIconMarkup(code, className = '') {
+  const value = Number.isFinite(Number(code)) ? Number(code) : 3;
+  const weatherKind = value === 0 ? 'clear' : [1, 2].includes(value) ? 'partly' : value === 3 ? 'cloudy' : [45, 48].includes(value) ? 'fog' : [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(value) ? 'rain' : [71, 73, 75, 77].includes(value) ? 'snow' : 'storm';
+  let shape = '';
+  const cloud = '<path class="weather-icon-cloud" d="M5 15a4 4 0 0 1 .4-8A6 6 0 0 1 17 8h1a3.5 3.5 0 0 1 0 7H5Z"/>';
+  if (value === 0) shape = '<circle class="weather-icon-sun-disc" cx="12" cy="12" r="4"/><path class="weather-icon-sun-rays" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>';
+  else if ([1, 2].includes(value)) shape = '<circle class="weather-icon-sun-disc" cx="9" cy="8" r="3.5"/><path class="weather-icon-sun-rays" d="M9 2v1m0 10v1M3 8h1m10 0h1M4.8 3.8l.8.8m6.8 6.8.8.8"/>' + cloud;
+  else if (value === 3) shape = '<path class="weather-icon-cloud" d="M4 16a4 4 0 0 1 .5-8 6.5 6.5 0 0 1 12.2 1A3.5 3.5 0 1 1 18 16Z"/>';
+  else if ([45, 48].includes(value)) shape = cloud + '<path d="M3 19h18M7 22h10"/>';
+  else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(value)) shape = cloud + '<path class="weather-icon-drops" d="m8 18-1 2m6-2-1 2m6-2-1 2"/>';
+  else if ([71, 73, 75, 77].includes(value)) shape = cloud + '<path class="weather-icon-snow" d="M8 18v4m-2-2h4m7-2v4m-2-2h4"/>';
+  else shape = cloud + '<path class="weather-icon-bolt" d="m14 16-4 4h3l-1 3.5 5-6.5h-3l1-1Z"/>';
+  return '<svg class="weather-line-icon weather-line-' + weatherKind + (className ? ' ' + className : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shape + '</svg>';
+}
+const weatherUrl = (lat, lon) => 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon) + '&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,uv_index,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,wind_speed_10m_max&wind_speed_unit=kmh&timezone=auto&past_days=3&forecast_days=16';
+const weatherElevationUrl = (lat, lon) => 'https://api.open-meteo.com/v1/elevation?latitude=' + encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon);
+function normalizeWeatherCards(value) {
+  const seen = new Set();
+  return (Array.isArray(value) ? value : []).filter((card) => card && typeof card === 'object').map((card) => {
+    let id = String(card.id || '').trim();
+    if (!id || seen.has(id)) id = uid();
+    seen.add(id);
+    return { ...card, id };
+  });
+}
+function saveWeatherCards() {
+  state.weatherCards = normalizeWeatherCards(state.weatherCards);
+  saveStored(STORAGE.weatherCards, state.weatherCards);
+}
+function removeWeatherCard(id, fallbackIndex = -1) {
+  let index = id ? state.weatherCards.findIndex((card) => String(card.id || '') === String(id)) : -1;
+  if (index < 0 && !id && Number.isInteger(fallbackIndex) && fallbackIndex >= 0 && fallbackIndex < state.weatherCards.length) index = fallbackIndex;
+  if (index < 0) return false;
+  const removedId = state.weatherCards[index].id;
+  state.weatherCards.splice(index, 1);
+  if (state.activeWeatherId === removedId || !state.weatherCards.some((card) => card.id === state.activeWeatherId)) state.activeWeatherId = state.weatherCards[0]?.id || null;
+  reorderTarget = null;
+  reorderDrag = null;
+  saveWeatherCards();
+  render();
+  return true;
+}
+function handleWeatherDeletePointer(event) {
+  const button = event.target?.closest?.('[data-delete-weather]');
+  if (!button) return false;
+  if (button.dataset.weatherDeleteHandled === 'true') {
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  }
+  button.dataset.weatherDeleteHandled = 'true';
+  event.preventDefault();
+  event.stopPropagation();
+  removeWeatherCard(button.dataset.deleteWeather, Number(button.dataset.deleteWeatherIndex));
+  return true;
+}
+function weatherCardFailureText() { return state.language === 'en' ? 'Weather failed to load' : '天气获取失败'; }
+function weatherLocationError(error) {
+  if (!window.isSecureContext) return state.language === 'en' ? 'Location requires a secure HTTPS page. Reopen OneBox over HTTPS.' : '定位需要 HTTPS 安全页面，请通过 HTTPS 重新打开 OneBox。';
+  if (error?.code === 1) return state.language === 'en' ? 'Location permission was denied. Allow location access for this site in your browser settings, then retry.' : '浏览器拒绝了定位权限。请在浏览器的网站设置中允许此网站获取位置，再重试。';
+  if (error?.code === 2) return state.language === 'en' ? 'Your device could not determine its location. Check system Location Services and network, then retry.' : '设备暂时无法确定位置。请检查系统定位服务和网络后重试。';
+  if (error?.code === 3) return state.language === 'en' ? 'Location timed out. Move to an area with a clearer signal or retry.' : '定位请求超时。请检查定位信号，或稍后重试。';
+  return state.language === 'en' ? 'Could not get your location. Check browser and system location settings, then retry.' : '无法获取当前位置。请检查浏览器和系统定位设置后重试。';
+}
+async function getWeatherData(lat, lon) {
+  const response = await fetchWithTimeout(weatherUrl(lat, lon), { headers: { Accept: 'application/json' } }, 9000);
+  if (!response.ok) throw Error(state.language === 'en' ? 'Weather service is unavailable' : '天气服务暂时不可用');
+  const data = await response.json();
+  if (!Number.isFinite(Number(data.elevation))) {
+    try {
+      const elevationResponse = await fetchWithTimeout(weatherElevationUrl(lat, lon), { headers: { Accept: 'application/json' } }, 5000);
+      if (elevationResponse.ok) {
+        const elevationData = await elevationResponse.json();
+        const elevation = Number(elevationData.elevation?.[0]);
+        if (Number.isFinite(elevation)) data.elevation = elevation;
+      }
+    } catch { /* Forecast data remains usable when the elevation endpoint is unavailable. */ }
+  }
+  return data;
+}
+async function addWeatherPlace(place) {
+  const request = ++state.weatherRequest;
+  state.weatherSearchRequest += 1; state.weatherSearchLoading = false; state.weatherSearchError = '';
+  const currentIndex = place.isCurrentLocation ? state.weatherCards.findIndex((item) => item.isCurrentLocation) : -1;
+  const coordinateIndex = state.weatherCards.findIndex((item) => Math.abs(Number(item.latitude) - Number(place.latitude)) < .01 && Math.abs(Number(item.longitude) - Number(place.longitude)) < .01);
+  const existingIndex = currentIndex >= 0 ? currentIndex : coordinateIndex;
+  const cardId = existingIndex >= 0 ? state.weatherCards[existingIndex].id : uid();
+  if (existingIndex < 0) state.weatherCards.push({ id: cardId, ...place, isCurrentLocation: Boolean(place.isCurrentLocation), loading: true, loadError: false });
+  else Object.assign(state.weatherCards[existingIndex], place, { isCurrentLocation: Boolean(place.isCurrentLocation || state.weatherCards[existingIndex].isCurrentLocation), loading: true, loadError: false });
+  state.activeWeatherId = cardId; state.weatherSearchResults = []; state.weatherLoading = true; state.weatherError = ''; render();
+  try {
+    const data = await getWeatherData(place.latitude, place.longitude);
+    if (request !== state.weatherRequest) {
+      const staleIndex = state.weatherCards.findIndex((item) => item.id === cardId);
+      if (staleIndex >= 0) {
+        state.weatherCards[staleIndex].loading = false;
+        state.weatherCards[staleIndex].loadError = true;
+        saveWeatherCards();
+      }
+      return;
+    }
+    const card = { ...data, id: cardId, name: place.name, admin1: place.admin1 || '', admin2: place.admin2 || '', country: place.country || '', latitude: place.latitude, longitude: place.longitude, isCurrentLocation: Boolean(place.isCurrentLocation), updatedAt: Date.now(), loading: false, loadError: false };
+    const targetIndex = state.weatherCards.findIndex((item) => item.id === cardId);
+    if (targetIndex >= 0) state.weatherCards[targetIndex] = card; else state.weatherCards.push(card);
+    state.activeWeatherId = card.id; saveWeatherCards();
+    toast(state.language === 'en' ? 'Weather card saved' : '天气卡片已保存');
+  } catch (error) {
+    const failedIndex = state.weatherCards.findIndex((item) => item.id === cardId);
+    if (failedIndex >= 0) {
+      // Keep a failed place as an explicit, removable card. Removing it here
+      // made a failed add look like a frozen card and gave users no recovery
+      // path when the request had already rendered on screen.
+      state.weatherCards[failedIndex].loading = false;
+      state.weatherCards[failedIndex].loadError = true;
+      saveWeatherCards();
+    }
+    state.weatherError = error.message || weatherCardFailureText();
+  }
+  finally { if (request === state.weatherRequest) { state.weatherLoading = false; render(); } }
+}
+async function refreshWeatherCard(card) {
+  if (!card || state.weatherLoading) return;
+  const request = ++state.weatherRequest; state.weatherLoading = true; state.weatherError = ''; card.loading = true; card.loadError = false;
+  try {
+    const data = await getWeatherData(card.latitude, card.longitude);
+    if (request !== state.weatherRequest) return;
+    Object.assign(card, data, { updatedAt: Date.now(), loading: false, loadError: false }); saveWeatherCards();
+  } catch (error) {
+    card.loading = false;
+    card.loadError = true;
+    saveWeatherCards();
+    state.weatherError = error.message || (state.language === 'en' ? 'Refresh failed' : '刷新失败');
+  } finally {
+    if (request === state.weatherRequest) { state.weatherLoading = false; render(); }
+  }
+}
+async function searchWeather(query) {
+  const value = query.trim();
+  if (!value) return toast(state.language === 'en' ? 'Enter a city or district' : '请输入城市或区县名称', 'error');
+  const request = ++state.weatherSearchRequest;
+  state.weatherSearchQuery = value; state.weatherSearchTerm = value; state.weatherSearchLoading = true;
+  state.weatherSearchError = ''; state.weatherSearchResults = []; updateWeatherSearchResults();
+  let failures = 0;
+  const addResults = (incoming) => {
+    if (request !== state.weatherSearchRequest || !incoming.length) return;
+    const merged = [...state.weatherSearchResults];
+    incoming.forEach((place) => {
+      const duplicate = merged.some((item) =>
+        (Math.abs(Number(item.latitude) - Number(place.latitude)) < .01 && Math.abs(Number(item.longitude) - Number(place.longitude)) < .01) ||
+        (String(item.name).toLocaleLowerCase() === String(place.name).toLocaleLowerCase() && String(item.admin1 || '').toLocaleLowerCase() === String(place.admin1 || '').toLocaleLowerCase() && String(item.country || '').toLocaleLowerCase() === String(place.country || '').toLocaleLowerCase())
+      );
+      if (!duplicate) merged.push(place);
+    });
+    // Keep the full useful POI range from Photon (40) alongside up to eight
+    // city-level matches from Open-Meteo. The result popover scrolls, so a
+    // larger result set does not shift the weather page.
+    state.weatherSearchResults = merged.slice(0, 48);
+    updateWeatherSearchResults();
+  };
+  const searchOpenMeteo = async () => {
+    const response = await fetchWithTimeout('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(value) + '&count=8&language=' + (state.language === 'en' ? 'en' : 'zh') + '&format=json', { headers: { Accept: 'application/json' } }, 5000);
+    if (!response.ok) throw Error('Geocoding request failed');
+    const data = await response.json();
+    return (data.results || []).map((place) => ({ ...place, latitude: Number(place.latitude), longitude: Number(place.longitude) }))
+      .filter((place) => Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
+  };
+  const searchPhoton = async () => {
+    // Photon accepts only de/en/fr as explicit languages. Leave the parameter
+    // out for Chinese so it can return its normal multilingual place matches.
+    const language = state.language === 'en' ? '&lang=en' : '';
+    const response = await fetchWithTimeout('https://photon.komoot.io/api/?q=' + encodeURIComponent(value) + '&limit=40' + language, { headers: { Accept: 'application/json' } }, 5000);
+    if (!response.ok) throw Error('Place search request failed');
+    const data = await response.json();
+    return (data.features || []).map((feature) => {
+      const properties = feature.properties || {}; const coordinates = feature.geometry?.coordinates || [];
+      return { name: properties.name || properties.city || value, admin2: properties.city || properties.district || '', admin1: properties.state || '', country: properties.country || '', latitude: Number(coordinates[1]), longitude: Number(coordinates[0]) };
+    }).filter((place) => Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
+  };
+  await Promise.all([searchOpenMeteo, searchPhoton].map(async (search) => {
+    try { addResults(await search()); }
+    catch { if (request === state.weatherSearchRequest) failures += 1; }
+  }));
+  if (request !== state.weatherSearchRequest) return;
+  state.weatherSearchLoading = false;
+  if (!state.weatherSearchResults.length) {
+    state.weatherSearchError = failures === 2
+      ? (state.language === 'en' ? 'Place search is temporarily unavailable. Please try again.' : '地点搜索服务暂时不可用，请稍后重试。')
+      : t('noResults');
+  }
+  updateWeatherSearchResults();
+}
+function placeLabel(place) { return [place.name, place.admin2, place.admin1, place.country].filter(Boolean).join(' · '); }
+function weatherSearchResultsMarkup() {
+  const status = state.weatherSearchLoading
+    ? '<div class="weather-search-status" role="status"><span class="loader" aria-hidden="true"></span><span>' + (state.language === 'en' ? 'Searching places…' : '正在搜索地点…') + '</span></div>'
+    : '';
+  const error = state.weatherSearchError
+    ? '<div class="weather-search-message" role="status">' + escapeHtml(state.weatherSearchError) + '</div>'
+    : '';
+  const results = state.weatherSearchResults.length
+    ? '<div class="weather-search-results">' + state.weatherSearchResults.map((place, index) => '<div class="weather-result"><span><strong>' + escapeHtml(place.name) + '</strong><small>' + escapeHtml(placeLabel(place)) + '</small></span><button type="button" class="weather-result-add" data-weather-result-index="' + index + '" aria-label="' + (state.language === 'en' ? 'Add ' : '添加') + escapeHtml(place.name) + '" title="' + (state.language === 'en' ? 'Add location' : '添加地点') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>').join('') + '</div>'
+    : '';
+  return status + error + results;
+}
+function updateWeatherSearchResults() {
+  const slot = $('#weatherSearchResults');
+  if (slot) slot.innerHTML = weatherSearchResultsMarkup();
+}
+function closeWeatherSearchPopover() {
+  if (!state.weatherSearchLoading && !state.weatherSearchError && !state.weatherSearchResults.length) return;
+  state.weatherSearchRequest += 1; state.weatherSearchLoading = false; state.weatherSearchError = ''; state.weatherSearchResults = [];
+  updateWeatherSearchResults();
+}
+async function reverseGeocode(latitude, longitude) {
+  try {
+    const response = await fetchWithTimeout('https://photon.komoot.io/reverse?lat=' + encodeURIComponent(latitude) + '&lon=' + encodeURIComponent(longitude), { headers: { Accept: 'application/json' } }, 5000);
+    const data = await response.json(); const properties = data.features?.[0]?.properties || {};
+    const district = properties.district || properties.county || '';
+    const city = properties.city || properties.town || properties.municipality || '';
+    return { latitude, longitude, name: district || city || properties.name || (state.language === 'en' ? 'Current location' : '当前位置'), admin2: city && city !== district ? city : '', admin1: properties.state || properties.region || '', country: properties.country || '', isCurrentLocation: true };
+  } catch { return { latitude, longitude, name: state.language === 'en' ? 'Current location' : '当前位置', isCurrentLocation: true }; }
+}
+function currentHourIndex(weather) {
+  const times = weather?.hourly?.time || []; if (!times.length) return -1;
+  const now = Date.now();
+  return times.reduce((best, time, index) => Math.abs(new Date(time).getTime() - now) < Math.abs(new Date(times[best]).getTime() - now) ? index : best, 0);
+}
+function weatherWindLevel(speed) {
+  const kmh = Math.max(0, Number(speed) || 0);
+  const levels = [
+    { max: 1, force: 0, zh: '无风', en: 'Calm', zhAdvice: '几乎无风，户外活动基本不受影响。', enAdvice: 'Calm; outdoor activities are generally unaffected.' },
+    { max: 5, force: 1, zh: '软风', en: 'Light air', zhAdvice: '风很轻，适合通勤和轻量户外活动。', enAdvice: 'Very light wind; suitable for commuting and gentle outdoor activity.' },
+    { max: 11, force: 2, zh: '轻风', en: 'Light breeze', zhAdvice: '体感舒适，骑行或散步注意帽子等轻物。', enAdvice: 'Comfortable for most activities; secure hats and light items when cycling or walking.' },
+    { max: 19, force: 3, zh: '和风', en: 'Gentle breeze', zhAdvice: '适合户外活动，骑行和晾晒通常没有问题。', enAdvice: 'Good for outdoor activity; cycling and drying laundry are usually fine.' },
+    { max: 28, force: 4, zh: '清劲风', en: 'Moderate breeze', zhAdvice: '迎风行走会有阻力，骑行和高处作业请留意。', enAdvice: 'Walking against the wind takes effort; take care when cycling or working at height.' },
+    { max: 38, force: 5, zh: '强风', en: 'Fresh breeze', zhAdvice: '不建议在树下、广告牌旁久留，户外运动适当减量。', enAdvice: 'Avoid lingering under trees or signs; reduce the intensity of outdoor exercise.' },
+    { max: 49, force: 6, zh: '大风', en: 'Strong breeze', zhAdvice: '建议减少户外活动，固定阳台物品并注意高空坠物。', enAdvice: 'Limit outdoor activity, secure balcony items and watch for falling objects.' },
+    { max: 61, force: 7, zh: '疾风', en: 'Near gale', zhAdvice: '尽量留在室内，避免靠近临时设施、树木和海边。', enAdvice: 'Stay indoors where possible; avoid temporary structures, trees and exposed waterfronts.' },
+    { max: 74, force: 8, zh: '大风', en: 'Gale', zhAdvice: '不建议出行，关注当地大风预警和交通安排。', enAdvice: 'Avoid unnecessary travel and follow local wind warnings and transport updates.' },
+    { max: Infinity, force: 9, zh: '烈风', en: 'Severe gale', zhAdvice: '强风风险很高，留在安全室内并关注官方预警。', enAdvice: 'Very hazardous winds; remain in a secure place and follow official warnings.' },
+  ];
+  const level = levels.find((item) => kmh <= item.max) || levels[levels.length - 1];
+  return { ...level, speed: Math.round(kmh) };
+}
+function weatherElevationLabel(value) {
+  const elevation = Number(value);
+  if (!Number.isFinite(elevation)) return '—';
+  return Math.round(elevation) + ' m';
+}
+function weatherWindLabel(value) {
+  const level = weatherWindLevel(value);
+  return state.language === 'en' ? 'Bft ' + level.force + ' · ' + level.en : level.force + '级';
+}
+function weatherWindDirectionLabel(value) {
+  if (value == null || value === '') return '';
+  const degrees = Number(value);
+  if (!Number.isFinite(degrees)) return '';
+  const directions = state.language === 'en'
+    ? ['North wind', 'Northeast wind', 'East wind', 'Southeast wind', 'South wind', 'Southwest wind', 'West wind', 'Northwest wind']
+    : ['北风', '东北风', '东风', '东南风', '南风', '西南风', '西风', '西北风'];
+  const index = Math.round((((degrees % 360) + 360) % 360) / 45) % directions.length;
+  return directions[index];
+}
+function weatherCurrentMetaLabel(current) {
+  const direction = weatherWindDirectionLabel(current.wind_direction_10m);
+  const base = (state.language === 'en' ? 'Feels ' : '体感 ')
+    + Math.round(Number(current.apparent_temperature ?? current.temperature_2m) || 0) + '° · '
+    + (state.language === 'en' ? 'Humidity ' : '湿度 ')
+    + (current.relative_humidity_2m ?? '—') + '% · ' + weatherWindLabel(current.wind_speed_10m);
+  return base + (direction ? (state.language === 'en' ? ' (' + direction + ')' : '（' + direction + '）') : '');
+}
+function weatherCurrentDayKey(weather) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: weather.timezone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return values.year + '-' + values.month + '-' + values.day;
+  } catch { return dateKey(new Date()); }
+}
+function weatherLineChart(points, mode, currentIndex = 0, timeZone = '', startHour = 0, startDate = '', anchorKey = '') {
+  if (!points.length) return '<p class="weather-chart-empty">' + (state.language === 'en' ? 'Forecast data unavailable' : '暂无预报数据') + '</p>';
+  const columnWidth = 60;
+  const width = points.length * columnWidth;
+  const compact = window.matchMedia?.('(max-width: 600px)').matches === true;
+  const single = mode === 'single';
+  const height = single ? (compact ? 84 : 106) : (compact ? 112 : 158);
+  const top = single ? (compact ? 14 : 17) : (compact ? 17 : 24);
+  const bottom = single ? (compact ? 64 : 84) : (compact ? 91 : 136);
+  const values = points.flatMap((point) => mode === 'range' ? [Number(point.high), Number(point.low)] : [Number(point.value)]).filter(Number.isFinite);
+  const min = Math.floor(Math.min(...values) - 2);
+  const max = Math.ceil(Math.max(...values) + 2);
+  const span = Math.max(1, max - min);
+  const y = (value) => bottom - ((Number(value) - min) / span) * (bottom - top);
+  const x = (index) => index * columnWidth + columnWidth / 2;
+  const line = (field) => ['0,' + y(points[0][field]), ...points.map((point, index) => x(index) + ',' + y(point[field])), width + ',' + y(points[points.length - 1][field])].join(' ');
+  const grid = [0, 1, 2].map((index) => {
+    const gy = top + ((bottom - top) / 2) * index;
+    return '<line class="weather-chart-gridline" x1="0" y1="' + gy + '" x2="' + width + '" y2="' + gy + '"/>';
+  }).join('');
+  const series = mode === 'range'
+    ? '<polyline class="weather-chart-line weather-chart-high" points="' + line('high') + '"/><polyline class="weather-chart-line weather-chart-low" points="' + line('low') + '"/>' + points.map((point, index) => '<circle class="weather-chart-dot weather-chart-high" cx="' + x(index) + '" cy="' + y(point.high) + '" r="3"/><circle class="weather-chart-dot weather-chart-low" cx="' + x(index) + '" cy="' + y(point.low) + '" r="3"/><text class="weather-chart-value weather-chart-high-label" x="' + x(index) + '" y="' + Math.max(12, y(point.high) - 8) + '" text-anchor="middle">' + Math.round(point.high) + '°</text><text class="weather-chart-value weather-chart-low-label" x="' + x(index) + '" y="' + Math.min(143, y(point.low) + 15) + '" text-anchor="middle">' + Math.round(point.low) + '°</text>').join('')
+    : '<polyline class="weather-chart-line weather-chart-temperature" points="' + line('value') + '"/>' + points.map((point, index) => '<circle class="weather-chart-dot weather-chart-temperature" cx="' + x(index) + '" cy="' + y(point.value) + '" r="3"/><text class="weather-chart-value" x="' + x(index) + '" y="' + Math.max(12, y(point.value) - 9) + '" text-anchor="middle">' + Math.round(point.value) + '°</text>').join('');
+  const precipitationPoints = mode === 'single' ? points.filter((point) => point.probability != null && Number.isFinite(Number(point.probability))) : [];
+  const precipitationHeight = single ? (compact ? 46 : 56) : (compact ? 65 : 93);
+  const precipitationTop = single ? (compact ? 7 : 9) : (compact ? 10 : 13);
+  const precipitationBottom = single ? (compact ? 32 : 41) : (compact ? 47 : 66);
+  const precipitationY = (value) => precipitationBottom - Math.max(0, Math.min(100, Number(value) || 0)) / 100 * (precipitationBottom - precipitationTop);
+  const precipitationLine = precipitationPoints.length ? '<svg class="weather-chart-svg weather-chart-precipitation-svg" viewBox="0 0 ' + width + ' ' + precipitationHeight + '" width="' + width + '" height="' + precipitationHeight + '" aria-hidden="true">' + [0, 50, 100].map((value) => '<line class="weather-chart-gridline" x1="0" y1="' + precipitationY(value) + '" x2="' + width + '" y2="' + precipitationY(value) + '"/>').join('') + '<polyline class="weather-chart-line weather-chart-precipitation" points="' + ['0,' + precipitationY(precipitationPoints[0].probability), ...points.map((point, index) => point.probability != null && Number.isFinite(Number(point.probability)) ? x(index) + ',' + precipitationY(point.probability) : null).filter(Boolean), width + ',' + precipitationY(precipitationPoints[precipitationPoints.length - 1].probability)].join(' ') + '"/>' + points.map((point, index) => point.probability != null && Number.isFinite(Number(point.probability)) ? '<circle class="weather-chart-dot weather-chart-precipitation" cx="' + x(index) + '" cy="' + precipitationY(point.probability) + '" r="2.5"/><text class="weather-chart-value weather-chart-precipitation-value" x="' + x(index) + '" y="' + Math.max(10, precipitationY(point.probability) - 7) + '" text-anchor="middle">' + Math.round(Number(point.probability)) + '%</text>' : '').join('') + '</svg>' : '';
+  const selectedIndex = Math.max(0, Math.min(points.length - 1, Number(currentIndex) || 0));
+  const labels = points.map((point, index) => { const weatherName = weatherCode(point.code)[1]; const isCurrent = single && index === selectedIndex; const isToday = mode === 'range' && point.isToday; const clockLabel = point.clockLabel || point.label; const dateLabel = mode === 'range' ? '<small>' + escapeHtml(point.dateLabel || point.label) + '</small><small>' + escapeHtml(point.weekdayLabel || '') + '</small>' : '<small>' + escapeHtml(point.label) + '</small>'; return '<div class="weather-chart-label' + (isCurrent ? ' is-current' : '') + '" data-weather-hour-index="' + index + '"' + (single ? ' data-clock-label="' + escapeHtml(clockLabel) + '"' : '') + (isCurrent ? ' aria-current="time"' : isToday ? ' aria-current="date"' : '') + '><span class="weather-chart-icon-target" role="button" tabindex="0" data-weather-icon-name="' + escapeHtml(weatherName) + '" aria-label="' + escapeHtml((state.language === 'en' ? 'Weather: ' : '天气：') + weatherName) + '" title="' + escapeHtml(weatherName) + '">' + weatherIconMarkup(point.code) + '</span>' + dateLabel + '</div>'; }).join('');
+  const clockAttrs = single ? ' data-timezone="' + escapeHtml(timeZone) + '" data-start-hour="' + Math.max(0, Math.min(23, Number(startHour) || 0)) + '" data-start-date="' + escapeHtml(startDate) + '" data-window-anchor="' + escapeHtml(anchorKey) + '"' : '';
+  const nowMarker = single ? '<span class="weather-chart-now-marker" aria-hidden="true"></span>' : '';
+  const todayIndex = mode === 'range' ? points.findIndex((point) => point.isToday) : -1;
+  const todayMarkerTop = todayIndex >= 0 ? Math.max(4, y(points[todayIndex].high) - 33) : 0;
+  const todayMarker = todayIndex >= 0 ? '<span class="weather-chart-today-marker" style="left:' + (todayIndex * columnWidth + 3) + 'px;width:' + (columnWidth - 6) + 'px;top:' + todayMarkerTop + 'px" aria-hidden="true"></span>' : '';
+  return '<div class="weather-chart-scroll' + (single ? ' weather-chart-scroll-single' : '') + '" data-current-index="' + selectedIndex + '" data-column-width="' + columnWidth + '"' + clockAttrs + ' role="region" aria-label="' + (mode === 'range' ? (state.language === 'en' ? 'Daily temperature forecast' : '每日温度预报') : (state.language === 'en' ? 'Hourly weather forecast' : '逐小时天气预报')) + '"><div class="weather-chart-inner" style="width:' + width + 'px">' + nowMarker + todayMarker + '<svg class="weather-chart-svg" viewBox="0 0 ' + width + ' ' + height + '" width="' + width + '" height="' + height + '" aria-hidden="true">' + grid + series + '</svg>' + precipitationLine + '<div class="weather-chart-labels" style="grid-template-columns:repeat(' + points.length + ',' + columnWidth + 'px)">' + labels + '</div></div></div>';
+}
+let weatherChartClockTimer = null;
+function weatherChartClockParts(timeZone) {
+  try {
+    return Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((part) => [part.type, part.value]));
+  } catch { return null; }
+}
+function updateWeatherChartClock() {
+  const chart = workspace.querySelector('.weather-chart-scroll-single[data-timezone]');
+  if (!chart || chart.clientWidth <= 0) return;
+  const clock = weatherChartClockParts(chart.dataset.timezone);
+  if (!clock) return;
+  const labels = [...chart.querySelectorAll('.weather-chart-label[data-weather-hour-index]')];
+  if (!labels.length) return;
+  const startHour = Number(chart.dataset.startHour) || 0;
+  const currentDate = clock.year + '-' + clock.month + '-' + clock.day;
+  const currentHour = String(Number(clock.hour) % 24).padStart(2, '0');
+  const anchorKey = currentDate + 'T' + currentHour;
+  if (chart.dataset.windowAnchor && chart.dataset.windowAnchor !== anchorKey) { render(); return; }
+  const startDate = new Date((chart.dataset.startDate || currentDate) + 'T00:00:00Z');
+  const todayDate = new Date(currentDate + 'T00:00:00Z');
+  const dayOffset = Math.round((todayDate - startDate) / 86400000);
+  const position = Math.max(0, Math.min(labels.length - 1, dayOffset * 24 + Number(currentHour) - startHour + Number(clock.minute) / 60));
+  const columnWidth = Number(chart.dataset.columnWidth) || 56;
+  const marker = chart.querySelector('.weather-chart-now-marker');
+  if (marker) marker.style.left = ((position + .5) * columnWidth) + 'px';
+  const currentIndex = Math.min(labels.length - 1, Math.floor(position + .5));
+  labels.forEach((label) => {
+    const active = Number(label.dataset.weatherHourIndex) === currentIndex;
+    label.classList.toggle('is-current', active);
+    if (active) label.setAttribute('aria-current', 'time');
+    else label.removeAttribute('aria-current');
+    const time = label.querySelector('small');
+    if (time) time.textContent = active ? (state.language === 'en' ? 'Now' : '现在') : label.dataset.clockLabel;
+  });
+  chart.dataset.currentIndex = String(currentIndex);
+  if (!chart.dataset.followEventsBound) {
+    const pauseFollow = () => { chart.dataset.manualScrollUntil = String(Date.now() + 8000); };
+    chart.addEventListener('touchstart', pauseFollow, { passive: true });
+    chart.addEventListener('pointerdown', pauseFollow, { passive: true });
+    chart.addEventListener('wheel', pauseFollow, { passive: true });
+    chart.dataset.followEventsBound = 'true';
+  }
+  if (Date.now() > Number(chart.dataset.manualScrollUntil || 0)) {
+    const targetLeft = Math.max(0, Math.min(chart.scrollWidth - chart.clientWidth, (position + .5) * columnWidth - chart.clientWidth / 2));
+    chart.dataset.autoScrollAt = String(Date.now());
+    chart.scrollLeft = targetLeft;
+  }
+}
+function syncWeatherChartScrollPosition() {
+  const chart = workspace.querySelector('.weather-chart-scroll[data-current-index]');
+  if (!chart || chart.clientWidth <= 0) return;
+  const columnWidth = Number(chart.dataset.columnWidth) || 56;
+  const index = Number(chart.dataset.currentIndex) || 0;
+  const targetLeft = Math.max(0, Math.min(chart.scrollWidth - chart.clientWidth, index * columnWidth - (chart.clientWidth - columnWidth) / 2));
+  chart.scrollLeft = targetLeft;
+  updateWeatherChartClock();
+  if (!weatherChartClockTimer) weatherChartClockTimer = window.setInterval(updateWeatherChartClock, 15000);
+}
+function weatherLocationDialogMarkup() {
+  if (!state.weatherLocationDialogOpen) return '';
+  const saved = state.weatherCards.map((card) => {
+    const region = [card.admin2, card.admin1, card.country].filter(Boolean).join(' · ');
+    return '<div class="weather-place-row"><button type="button" class="weather-place-select ' + (card.id === state.activeWeatherId ? 'active' : '') + '" data-weather-place-id="' + escapeHtml(card.id) + '"><span class="weather-place-copy"><strong>' + escapeHtml(card.name) + '</strong><small>' + escapeHtml(region || (card.isCurrentLocation ? t('currentLocation') : '')) + '</small></span></button><button type="button" class="weather-place-remove" data-delete-weather="' + escapeHtml(card.id) + '" aria-label="' + (state.language === 'en' ? 'Remove place' : '移除地点') + '">' + LUCIDE_X_MARKUP + '</button></div>';
+  }).join('');
+  const locationButton = '<button type="button" class="weather-use-location" data-locate aria-label="' + (state.language === 'en' ? 'Use current location' : '使用当前位置') + '" title="' + (state.language === 'en' ? 'Use current location' : '使用当前位置') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>';
+  const search = '<form id="weatherSearch" class="weather-search"><label class="sr-only" for="cityInput">' + t('searchPlace') + '</label><div class="weather-search-field">' + locationButton + '<input id="cityInput" value="' + escapeHtml(state.weatherSearchQuery) + '" placeholder="' + t('searchPlace') + '" autocomplete="off"><button class="weather-search-clear" type="button" data-weather-clear aria-label="' + (state.language === 'en' ? 'Clear search' : '清空搜索') + '"' + (state.weatherSearchQuery.trim() ? '' : ' hidden') + '>' + LUCIDE_X_MARKUP + '</button><button class="weather-location-search-submit" type="submit" aria-label="' + t('weatherSearch') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></div></form>';
+  return '<div class="weather-location-overlay" data-weather-location-overlay><section class="weather-location-dialog" role="dialog" aria-modal="true" aria-labelledby="weatherLocationTitle"><header><h2 id="weatherLocationTitle">' + (state.language === 'en' ? 'Choose a location' : '选择地点') + '</h2><button type="button" class="weather-location-close" data-weather-location-close aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></header><div class="weather-location-dialog-body"><div class="weather-search-area">' + search + '<div id="weatherSearchResults" class="weather-search-result-slot" aria-live="polite">' + weatherSearchResultsMarkup() + '</div></div><div class="weather-saved-places">' + (saved || '<p class="weather-places-empty">' + (state.language === 'en' ? 'No saved locations' : '还没有添加地点') + '</p>') + '</div></div></section></div>';
+}
+function weather() {
+  const active = state.weatherCards.find((item) => item.id === state.activeWeatherId) || state.weatherCards[0];
+  const currentAddress = active ? [active.name, active.admin2, active.admin1].filter(Boolean).join(' · ') : (state.language === 'en' ? 'Choose location' : '选择地点');
+  const header = '<div class="weather-view-head"><button type="button" class="weather-current-place" data-weather-locations-open aria-label="' + (state.language === 'en' ? 'Change location' : '切换地点') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong>' + escapeHtml(currentAddress) + '</strong></span><svg class="weather-place-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>';
+  if (!active) return '<section class="weather-page">' + header + '<div class="weather-empty"><span class="weather-empty-icon">' + weatherIconMarkup(0) + '</span><p>' + (state.weatherLoading ? t('weatherLoading') : (state.language === 'en' ? 'Choose a location to see the weather' : '选择地点查看天气')) + '</p>' + (state.weatherError ? '<small>' + escapeHtml(state.weatherError) + '</small>' : '') + '</div>' + weatherLocationDialogMarkup() + '</section>';
+  const current = active.current || {};
+  if ((active.loading || active.loadError) && !active.current) {
+    return '<section class="weather-page">' + header + '<div class="weather-empty"><span class="weather-empty-icon">' + (active.loadError ? '⚠️' : '⏳') + '</span><p>' + (active.loadError ? escapeHtml(t('weatherLoadFailed')) : escapeHtml(t('weatherLoading'))) + '</p>' + (state.weatherError ? '<small>' + escapeHtml(state.weatherError) + '</small>' : '') + '</div>' + weatherLocationDialogMarkup() + '</section>';
+  }
+  const hourlyTimes = Array.isArray(active.hourly?.time) ? active.hourly.time : [];
+  const hourlyTemperatures = Array.isArray(active.hourly?.temperature_2m) ? active.hourly.temperature_2m : [];
+  const selectedHour = currentHourIndex(active);
+  const hasTemperature = (value) => value != null && value !== '' && Number.isFinite(Number(value));
+  const currentDay = weatherCurrentDayKey(active);
+  const clockNow = weatherChartClockParts(active.timezone);
+  const anchorKey = clockNow ? clockNow.year + '-' + clockNow.month + '-' + clockNow.day + 'T' + String(Number(clockNow.hour) % 24).padStart(2, '0') : '';
+  const exactAnchorIndex = anchorKey ? hourlyTimes.findIndex((time) => String(time).slice(0, 13) === anchorKey) : -1;
+  const anchorIndex = exactAnchorIndex >= 0 ? exactAnchorIndex : Math.max(0, selectedHour);
+  const windowStartIndex = Math.max(0, anchorIndex - 12);
+  const hourlyWindow = hourlyTimes.map((time, index) => ({ time, index })).slice(windowStartIndex, windowStartIndex + 49);
+  const hourlyPoints = hourlyWindow.map(({ time, index }) => {
+    const value = hourlyTemperatures[index] ?? (index === selectedHour ? current.temperature_2m : null);
+    const code = Number(active.hourly?.weather_code?.[index] ?? current.weather_code);
+    const probability = active.hourly?.precipitation_probability?.[index];
+    const timeText = String(time).slice(11, 16);
+    const clockLabel = String(Number(timeText.slice(0, 2))) + timeText.slice(2);
+    const isCurrent = index === anchorIndex;
+    const label = isCurrent ? (state.language === 'en' ? 'Now' : '现在') : clockLabel;
+    return hasTemperature(value) ? { label, clockLabel, time: String(time), isCurrent, value: Number(value), code, probability: probability == null ? null : Number(probability) } : null;
+  }).filter(Boolean);
+  const dailyStartDate = new Date(currentDay + 'T00:00:00Z');
+  dailyStartDate.setUTCDate(dailyStartDate.getUTCDate() - 3);
+  const dailyEndDate = new Date(currentDay + 'T00:00:00Z');
+  dailyEndDate.setUTCDate(dailyEndDate.getUTCDate() + 14);
+  const firstDailyKey = dailyStartDate.toISOString().slice(0, 10);
+  const lastDailyKey = dailyEndDate.toISOString().slice(0, 10);
+  const dailyTimes = (active.daily?.time || []).filter((day) => day >= firstDailyKey && day <= lastDailyKey);
+  const dailyPoints = dailyTimes.map((day, offset) => {
+    const index = (active.daily.time || []).indexOf(day);
+    const date = dateFromKey(day);
+    const locale = state.language === 'en' ? 'en-US' : 'zh-CN';
+    const dateLabel = new Intl.DateTimeFormat(locale, state.language === 'en' ? { month: 'short', day: 'numeric' } : { month: 'numeric', day: 'numeric' }).format(date);
+    const weekdayLabel = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date);
+    return { label: dateLabel, dateLabel, weekdayLabel, high: Number(active.daily.temperature_2m_max?.[index]), low: Number(active.daily.temperature_2m_min?.[index]), code: Number(active.daily.weather_code?.[index]), wind: Number(active.daily.wind_speed_10m_max?.[index]), isToday: day === currentDay };
+  }).filter((point) => Number.isFinite(point.high) && Number.isFinite(point.low));
+  const hourlyMissing = hourlyPoints.length === 0;
+  if (hourlyMissing && Date.now() - Number(active.hourlyRepairAttemptAt || 0) > 5 * 60 * 1000) {
+    active.hourlyRepairAttemptAt = Date.now();
+    setTimeout(() => { if (state.activeWeatherId === active.id && !state.weatherLoading) void refreshWeatherCard(active); }, 0);
+  }
+  const missingWindDirection = current.wind_direction_10m == null || current.wind_direction_10m === '' || !Number.isFinite(Number(current.wind_direction_10m));
+  if (missingWindDirection && Number(current.wind_speed_10m) >= 1 && Date.now() - Number(active.windDirectionRepairAttemptAt || 0) > 5 * 60 * 1000) {
+    active.windDirectionRepairAttemptAt = Date.now();
+    setTimeout(() => { if (state.activeWeatherId === active.id && !state.weatherLoading) void refreshWeatherCard(active); }, 0);
+  }
+  const updatedTime = active.updatedAt ? new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { hour: '2-digit', minute: '2-digit' }).format(active.updatedAt) : '—';
+  const condition = weatherCode(Number(current.weather_code));
+  const nearbyHours = Array.from({ length: 6 }, (_, offset) => anchorIndex + offset).filter((index) => index >= 0 && index < hourlyTimes.length);
+  const rainCodes = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 85, 86, 95, 96, 99];
+  const rainLikely = Number(current.precipitation || 0) > .1 || nearbyHours.some((index) => Number(active.hourly?.precipitation_probability?.[index] || 0) >= 40 || rainCodes.includes(Number(active.hourly?.weather_code?.[index])));
+  const windForce = weatherWindLevel(current.wind_speed_10m).force;
+  const nearbyWindForce = Math.max(windForce, ...nearbyHours.map((index) => weatherWindLevel(active.hourly?.wind_speed_10m?.[index]).force));
+  const nearbyUvValues = nearbyHours.map((index) => Number(active.hourly?.uv_index?.[index])).filter(Number.isFinite);
+  const nearbyUvIndex = nearbyUvValues.length ? Math.max(...nearbyUvValues) : null;
+  const temperatureNow = Number(current.temperature_2m ?? 20);
+  const nearbyTemperatures = hourlyTemperatures.slice(anchorIndex, anchorIndex + 13).map(Number).filter(Number.isFinite);
+  const nearbyTemperatureRange = nearbyTemperatures.length ? Math.max(...nearbyTemperatures) - Math.min(...nearbyTemperatures) : 0;
+  const adviceIcons = [
+    '<svg viewBox="0 0 24 24"><path d="m20.38 3.46-4.4-1.42a4 4 0 0 1-7.96 0l-4.4 1.42A2 2 0 0 0 2 5.36V8a1 1 0 0 0 1 1h2v12h14V9h2a1 1 0 0 0 1-1V5.36a2 2 0 0 0-1.62-1.9Z"/></svg>',
+    '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><path d="m9 21 3-6 3 6M6 9l6 2 6-2M12 11v4"/></svg>',
+    '<svg viewBox="0 0 24 24"><path d="M6.5 12c1.5-3 4.5-5 8-5 3 0 5 2 7 5-2 3-4 5-7 5-3.5 0-6.5-2-8-5Z"/><path d="m6.5 12-4-3v6l4-3Z"/><circle cx="14" cy="10" r=".7"/></svg>',
+    '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M12 8v4m0 4h.01"/></svg>',
+    '<svg viewBox="0 0 24 24"><path d="m5 17-1-6 2-5h12l2 5-1 6H5Z"/><path d="M4 11h16M7 6l1-2m8 2-1-2M7 17v2m10-2v2"/><circle cx="7.5" cy="14" r=".7"/><circle cx="16.5" cy="14" r=".7"/></svg>',
+    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>',
+  ];
+  const advice = state.language === 'en' ? [
+    temperatureNow < 5 ? 'Wear a warm coat' : temperatureNow < 12 ? 'Add a jacket' : temperatureNow < 18 ? 'Bring a light layer' : temperatureNow > 28 ? 'Choose light clothes' : 'Long sleeves should be comfortable',
+    rainLikely || nearbyWindForce >= 6 || temperatureNow < 0 || temperatureNow >= 35 ? 'Indoor exercise is safer' : temperatureNow >= 28 ? 'Outdoors; drink water' : 'Good for outdoor activity',
+    rainLikely || nearbyWindForce >= 5 ? 'Wind or rain; avoid fishing' : nearbyWindForce >= 3 ? 'Moderate wind; take care' : 'Calm weather; plan ahead',
+    nearbyTemperatureRange >= 8 ? 'Large temperature swing; add or remove layers' : temperatureNow < 10 ? 'Cool weather; keep warm' : temperatureNow > 30 ? 'Hot weather; avoid midday sun' : 'Temperature steady; stay hydrated',
+    rainLikely ? 'Rain likely soon; wash another day' : 'Little rain soon; washing looks fine',
+    nearbyUvIndex == null ? 'Check UV before a long time outdoors' : nearbyUvIndex >= 6 ? 'Strong UV; use shade and sunscreen' : nearbyUvIndex >= 3 ? 'UV is up; protect exposed skin' : 'Low UV; protect skin during long outings',
+  ] : [
+    temperatureNow < 5 ? '穿厚外套' : temperatureNow < 12 ? '建议加外套' : temperatureNow < 18 ? '备件薄外套' : temperatureNow > 28 ? '穿着轻薄透气' : '长袖较舒适',
+    rainLikely || nearbyWindForce >= 6 || temperatureNow < 0 || temperatureNow >= 35 ? '室内活动更稳妥' : temperatureNow >= 28 ? '户外活动，注意补水' : '适合户外活动',
+    rainLikely || nearbyWindForce >= 5 ? '风雨偏大，暂缓出钓' : nearbyWindForce >= 3 ? '风力适中，注意安全' : '天气平稳，可安排',
+    nearbyTemperatureRange >= 8 ? '温差较大，及时增减衣物' : temperatureNow < 10 ? '气温偏低，注意保暖' : temperatureNow > 30 ? '高温时段注意防暑' : '气温平稳，注意补水',
+    rainLikely ? '近几小时有雨，建议改日' : '短时少雨，可以洗车',
+    nearbyUvIndex == null ? '长时间户外先查看紫外线' : nearbyUvIndex >= 6 ? '紫外线强，遮阳并涂防晒' : nearbyUvIndex >= 3 ? '紫外线偏强，注意防晒' : '紫外线较弱，久晒仍需防护',
+  ];
+  const adviceItems = advice.map((note, index) => '<span class="weather-advice-item weather-advice-item-' + index + '"><i aria-hidden="true">' + adviceIcons[index] + '</i><span>' + escapeHtml(note) + '</span></span>').join('');
+  const summary = '<div class="weather-current-overview"><div class="weather-current-main"><div class="weather-current-summary"><span class="weather-current-icon weather-icon-target" role="button" tabindex="0" data-weather-icon-name="' + escapeHtml(condition[1]) + '" aria-label="' + escapeHtml((state.language === 'en' ? 'Weather: ' : '天气：') + condition[1]) + '" title="' + escapeHtml(condition[1]) + '">' + weatherIconMarkup(current.weather_code) + '</span><strong class="weather-current-temperature">' + Math.round(Number(current.temperature_2m) || 0) + '°</strong><span class="weather-current-copy"><strong>' + escapeHtml(condition[1]) + '</strong></span></div><p class="weather-current-meta">' + escapeHtml(weatherCurrentMetaLabel(current)) + (state.weatherError ? ' · ' + escapeHtml(state.weatherError) : '') + '</p><p class="weather-current-updated">' + escapeHtml((state.language === 'en' ? 'Updated ' : '更新于 ') + updatedTime) + '</p></div><aside class="weather-advice-inline"><div>' + adviceItems + '</div></aside></div>';
+  const currentHourPosition = Math.max(0, hourlyPoints.findIndex((point) => point.isCurrent));
+  const todayLegend = '<div class="weather-chart-legend"><span><i class="weather-legend-temperature"></i>' + (state.language === 'en' ? 'Temperature' : '气温') + '</span><span><i class="weather-legend-precipitation"></i>' + (state.language === 'en' ? 'Precipitation' : '降水概率') + '</span></div>';
+  const forecastLegend = '<div class="weather-chart-legend"><span><i class="weather-legend-high"></i>' + (state.language === 'en' ? 'High' : '最高温') + '</span><span><i class="weather-legend-low"></i>' + (state.language === 'en' ? 'Low' : '最低温') + '</span></div>';
+  const todayChart = weatherLineChart(hourlyPoints, 'single', currentHourPosition, active.timezone, Number(String(hourlyPoints[0]?.time || '').slice(11, 13)), String(hourlyPoints[0]?.time || '').slice(0, 10), anchorKey);
+  const forecastChart = weatherLineChart(dailyPoints, 'range', 0);
+  return '<section class="weather-page">' + header + (active.loading ? '<p class="weather-updated-note">' + escapeHtml(t('weatherLoading')) + '</p>' : '') + summary + '<section class="weather-chart-section"><div class="weather-chart-heading"><h2>' + (state.language === 'en' ? '48 hours' : '48小时') + '</h2>' + todayLegend + '</div>' + todayChart + '</section><section class="weather-chart-section weather-forecast-section"><div class="weather-chart-heading"><h2>' + (state.language === 'en' ? 'Recent weather' : '最近天气') + '</h2>' + forecastLegend + '</div>' + forecastChart + '</section>' + weatherLocationDialogMarkup() + '</section>';
+}
+
+// Developer tools ------------------------------------------------------------
+function saveDevTools() { saveStored(STORAGE.devTools, state.devTools); }
+function devRecordText(value, limit = 50000) { return String(value || '').slice(0, limit); }
+function addDevRecord(kind, record) {
+  if (kind === 'timestamp') return;
+  const list = Array.isArray(state.devTools.records[kind]) ? state.devTools.records[kind] : [];
+  state.devTools.records[kind] = [{ id: uid(), at: Date.now(), ...record }, ...list].slice(0, 24);
+  saveDevTools();
+}
+function devModeLabel(mode) {
+  return mode === 'json-format' ? t('devJsonFormat') : mode === 'json-compare' ? t('devJsonCompare') : mode === 'text-stats' ? t('devTextStats') : mode === 'timestamp' ? t('devTimestamp') : t('unitConvert');
+}
+function devModeIcon(mode) {
+  const paths = {
+    'json-format': '<path d="M9 4H6a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h3M15 4h3a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-3"/>',
+    'json-compare': '<rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/><path d="M5.5 8h3m-3 4h3m-3 4h2m6-6h3m-3 4h3"/>',
+    'text-stats': '<path d="M4 6h16M4 10h10M4 14h16M4 18h8"/>',
+    timestamp: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'unit-convert': '<path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3-3m-3 3 3 3"/>'
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (paths[mode] || '') + '</svg>';
+}
+function devRecordLabel(kind, item) {
+  const date = new Intl.DateTimeFormat(state.language === 'en' ? 'en-US' : 'zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(Number(item.at) || Date.now());
+  if (kind === 'json-format') return (item.compact ? t('devMinify') : t('devFormat')) + ' · ' + date;
+  if (kind === 'json-compare') return t('devJsonCompare') + ' · ' + date;
+  if (kind === 'text-stats') return t('devTextStats') + ' · ' + date;
+  return (item.mode === 'date' ? t('devDateToTimestamp') : t('devTimestampToDate')) + ' · ' + date;
+}
+function parseDeveloperJson(value) {
+  let source = String(value || '').trim();
+  source = source.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  const callback = source.match(/^[\w$]+\s*\(([\s\S]*)\)\s*;?$/);
+  if (callback) source = callback[1].trim();
+  const parseCandidate = (candidate) => {
+    const parsed = JSON.parse(candidate);
+    if (typeof parsed === 'string' && /^[\[{]/.test(parsed.trim())) return { value: JSON.parse(parsed), unescaped: true };
+    return { value: parsed, unescaped: false };
+  };
+  try { return parseCandidate(source); } catch (directError) {
+    if (state.devTools.formatUnescape === false) throw directError;
+    let decoded = source;
+    if ((decoded.startsWith('"') && decoded.endsWith('"')) || (decoded.startsWith("'") && decoded.endsWith("'"))) {
+      try {
+        const wrapped = decoded.startsWith("'") ? '"' + decoded.slice(1, -1).replace(/"/g, '\\"') + '"' : decoded;
+        const nested = JSON.parse(wrapped);
+        if (typeof nested === 'string') decoded = nested;
+      } catch { /* Continue with the lighter escape decoder below. */ }
+    }
+    decoded = decoded.replace(/\\(["\\/])/g, '$1').replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t').replace(/\\b/g, '\b').replace(/\\f/g, '\f').replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    const parsed = JSON.parse(decoded);
+    if (typeof parsed === 'string' && /^[\[{]/.test(parsed.trim())) return { value: JSON.parse(parsed), unescaped: true };
+    return { value: parsed, unescaped: true };
+  }
+}
+function jsonValueLabel(value) {
+  if (value === undefined) return '∅';
+  const output = JSON.stringify(value);
+  return output === undefined ? String(value) : output;
+}
+function compareDeveloperJson(left, right, path = '$', changes = []) {
+  if (Object.is(left, right)) return changes;
+  const leftObject = left && typeof left === 'object'; const rightObject = right && typeof right === 'object';
+  if (leftObject && rightObject && Array.isArray(left) === Array.isArray(right)) {
+    const keys = Array.isArray(left) ? Array.from({ length: Math.max(left.length, right.length) }, (_, index) => index) : [...new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+    keys.forEach((key) => compareDeveloperJson(left[key], right[key], Array.isArray(left) ? path + '[' + key + ']' : path + '.' + key, changes));
+    return changes;
+  }
+  changes.push({ path, before: jsonValueLabel(left), after: jsonValueLabel(right) });
+  return changes;
+}
+function formatDeveloperJson(value, compact = false) {
+  try {
+    const result = parseDeveloperJson(value);
+    return { ok: true, output: JSON.stringify(result.value, null, compact ? 0 : 2), message: t('devValid') + (result.unescaped ? ' · ' + t('devUnescape') : '') };
+  } catch (error) {
+    return { ok: false, output: '', message: t('devInvalid') + (error?.message ? '：' + error.message : '') };
+  }
+}
+function devJsonPathSegment(key, array) { return array ? '[' + key + ']' : '.' + String(key).replace(/([.\\])/g, '\\$1'); }
+function devJsonType(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value;
+}
+function devJsonPrimitive(value) {
+  return '<span class="dev-json-value dev-json-' + devJsonType(value) + '">' + escapeHtml(jsonValueLabel(value)) + '</span>';
+}
+function devJsonSummary(value) {
+  const count = value && typeof value === 'object' ? Object.keys(value).length : 0;
+  return Array.isArray(value) ? '[… ' + count + ']' : '{… ' + count + '}';
+}
+function devJsonTreeNode(value, path = '$', label = '', depth = 0, trailingComma = false, lineCounter = { value: 0 }) {
+  const container = value && typeof value === 'object';
+  const entries = container ? Object.entries(value) : [];
+  const empty = container && entries.length === 0;
+  const collapsed = container && !empty && state.devTools.formatCollapsed.includes(path);
+  const keyMarkup = label === '' ? '' : '<span class="dev-json-key">' + escapeHtml(JSON.stringify(label)) + '</span><span class="dev-json-colon">:</span> ';
+  const comma = trailingComma ? ',' : '';
+  const indentStyle = ' style="--dev-indent:' + (depth * 32) + 'px"';
+  if (!container) {
+    const lineNumber = ++lineCounter.value;
+    return '<div class="dev-json-line dev-json-leaf"' + indentStyle + '><span class="dev-json-line-number" aria-hidden="true">' + lineNumber + '</span><span class="dev-json-line-content">' + keyMarkup + devJsonPrimitive(value) + comma + '</span></div>';
+  }
+  const open = Array.isArray(value) ? '[' : '{';
+  const close = Array.isArray(value) ? ']' : '}';
+  const lineNumber = ++lineCounter.value;
+  const toggle = empty ? '<span class="dev-json-toggle-placeholder"></span>' : '<button class="dev-json-toggle" type="button" data-dev-json-toggle data-dev-json-path="' + encodeURIComponent(path) + '" aria-expanded="' + String(!collapsed) + '" aria-label="' + escapeHtml((collapsed ? t('devExpandAll') : t('devCollapseAll')) + ' ' + (label || '$')) + '">' + (collapsed ? '▸' : '▾') + '</button>';
+  const openLine = '<div class="dev-json-line ' + (collapsed ? 'is-collapsed' : '') + '"' + indentStyle + '><span class="dev-json-line-number" aria-hidden="true">' + lineNumber + '</span><span class="dev-json-line-content">' + toggle + keyMarkup + '<span class="dev-json-bracket">' + (collapsed ? devJsonSummary(value) : open) + '</span>' + (collapsed ? comma : '') + '</span></div>';
+  if (empty || collapsed) return '<div class="dev-json-node ' + (collapsed ? 'is-collapsed' : '') + '">' + openLine + (empty ? '<span class="dev-json-close-inline">' + close + (comma ? ',' : '') + '</span>' : '') + '</div>';
+  const children = entries.map(([key, child], index) => devJsonTreeNode(child, path + devJsonPathSegment(key, Array.isArray(value)), Array.isArray(value) ? '' : key, depth + 1, index < entries.length - 1, lineCounter)).join('');
+  const closeLineNumber = ++lineCounter.value;
+  return '<div class="dev-json-node">' + openLine + '<div class="dev-json-children">' + children + '</div><div class="dev-json-line dev-json-close"' + indentStyle + '><span class="dev-json-line-number" aria-hidden="true">' + closeLineNumber + '</span><span class="dev-json-line-content"><span class="dev-json-toggle-placeholder"></span><span class="dev-json-bracket">' + close + comma + '</span></span></div></div>';
+}
+function renderDeveloperJsonTree() {
+  if (!state.devTools.formatOutput) return '<div class="dev-json-empty">' + (state.language === 'en' ? 'Formatted JSON' : '格式化结果') + '</div>';
+  try {
+    const lineCounter = { value: 0 };
+    const content = devJsonTreeNode(JSON.parse(state.devTools.formatOutput), '$', '', 0, false, lineCounter);
+    return '<div class="dev-json-tree" role="tree" style="--dev-json-line-number-width:' + developerJsonLineGutterWidth(lineCounter.value) + '">' + content + '</div>';
+  } catch { return '<pre class="dev-result-pre">' + escapeHtml(state.devTools.formatOutput) + '</pre>'; }
+}
+function collectDeveloperJsonPaths(value, path = '$', output = []) {
+  if (!value || typeof value !== 'object' || Object.keys(value).length === 0) return output;
+  output.push(path);
+  Object.entries(value).forEach(([key, child]) => collectDeveloperJsonPaths(child, path + devJsonPathSegment(key, Array.isArray(value)), output));
+  return output;
+}
+function developerTextStats(value) {
+  const text = String(value || '');
+  const characters = [...text].length;
+  const nonSpace = [...text].filter((item) => !/\s/u.test(item)).length;
+  const chinese = [...text].filter((item) => /[\u3400-\u9fff]/u.test(item)).length;
+  const words = text.trim() ? text.trim().split(/\s+/u).length : 0;
+  const lines = text ? text.split(/\r\n?|\n/u).length : 0;
+  const paragraphs = text.trim() ? text.trim().split(/\r?\n\s*\r?\n/u).length : 0;
+  return { characters, nonSpace, chinese, words, lines, paragraphs };
+}
+function developerTimestampRows(date, mode) {
+  const dev = state.devTools;
+  const locale = state.language === 'en' ? 'en-US' : 'zh-CN';
+  const english = state.language === 'en';
+  const timeOptions = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' };
+  const milliseconds = date.getTime();
+  const seconds = Number((milliseconds / 1000).toFixed(3)).toString();
+  const values = {
+    local: new Intl.DateTimeFormat(locale, timeOptions).format(date),
+    utc: new Intl.DateTimeFormat(locale, { ...timeOptions, timeZone: 'UTC' }).format(date) + ' UTC',
+    iso: date.toISOString(),
+    seconds,
+    milliseconds: String(milliseconds),
+  };
+  const labels = english
+    ? { local: 'Local time', utc: 'UTC time', iso: 'ISO 8601', seconds: 'Unix timestamp · seconds', milliseconds: 'Unix timestamp · milliseconds' }
+    : { local: '本地时间', utc: 'UTC 时间', iso: 'ISO 8601', seconds: 'Unix 时间戳 · 秒', milliseconds: 'Unix 时间戳 · 毫秒' };
+  const order = mode === 'date' ? ['seconds', 'milliseconds', 'iso', 'local', 'utc'] : ['local', 'utc', 'iso', 'seconds', 'milliseconds'];
+  const standardRows = order.map((key) => ({ key, label: labels[key], value: values[key], primary: mode === 'date' ? key === 'seconds' || key === 'milliseconds' : key === 'local', copyable: ['seconds', 'milliseconds', 'iso'].includes(key) }));
+  const cities = [
+    { country: ['中国', 'China'], city: ['北京', 'Beijing'], timeZone: 'Asia/Shanghai' },
+    { country: ['中国', 'China'], city: ['乌鲁木齐', 'Urumqi'], timeZone: 'Asia/Urumqi' },
+    { country: ['美国', 'United States'], city: ['纽约', 'New York'], timeZone: 'America/New_York' },
+    { country: ['美国', 'United States'], city: ['洛杉矶', 'Los Angeles'], timeZone: 'America/Los_Angeles' },
+    { country: ['英国', 'United Kingdom'], city: ['伦敦', 'London'], timeZone: 'Europe/London' },
+    { country: ['英国', 'United Kingdom'], city: ['曼彻斯特', 'Manchester'], timeZone: 'Europe/London' },
+    { country: ['德国', 'Germany'], city: ['柏林', 'Berlin'], timeZone: 'Europe/Berlin' },
+    { country: ['德国', 'Germany'], city: ['慕尼黑', 'Munich'], timeZone: 'Europe/Berlin' },
+    { country: ['加拿大', 'Canada'], city: ['温哥华', 'Vancouver'], timeZone: 'America/Vancouver' },
+    { country: ['加拿大', 'Canada'], city: ['多伦多', 'Toronto'], timeZone: 'America/Toronto' },
+    { country: ['日本', 'Japan'], city: ['东京', 'Tokyo'], timeZone: 'Asia/Tokyo' },
+    { country: ['日本', 'Japan'], city: ['大阪', 'Osaka'], timeZone: 'Asia/Tokyo' },
+    { country: ['越南', 'Vietnam'], city: ['河内', 'Hanoi'], timeZone: 'Asia/Ho_Chi_Minh' },
+    { country: ['越南', 'Vietnam'], city: ['胡志明市', 'Ho Chi Minh City'], timeZone: 'Asia/Ho_Chi_Minh' },
+  ];
+  const countryByKey = new Map(DEV_TIMESTAMP_COUNTRIES.map((country) => [country.key, country]));
+  const customCities = (dev.timestampCustomCities || []).map((item) => {
+    const country = countryByKey.get(item.countryKey);
+    return country ? { country: [country.zh, country.en], city: [item.name, item.name], timeZone: item.timeZone, id: item.id, custom: true } : null;
+  }).filter(Boolean);
+  const allCities = cities.concat(customCities);
+  const citiesHeading = english ? 'Major city times' : '主要城市时间';
+  const cityRows = allCities.map((city) => {
+    const formattedTime = new Intl.DateTimeFormat(locale, { ...timeOptions, timeZone: city.timeZone }).format(date);
+    let utcOffset = 'UTC';
+    try {
+      const offsetName = new Intl.DateTimeFormat(locale, { timeZone: city.timeZone, timeZoneName: 'longOffset' })
+        .formatToParts(date).find((part) => part.type === 'timeZoneName')?.value || 'GMT';
+      utcOffset = offsetName === 'GMT' ? 'UTC+00:00' : offsetName.replace(/^GMT/, 'UTC');
+    } catch {}
+    const country = city.country[english ? 1 : 0];
+    const cityName = city.city[english ? 1 : 0];
+    const countryKey = city.country[1];
+    return {
+      key: city.custom ? 'city-custom-' + city.id : 'city-' + city.timeZone.replace(/[^a-z0-9]+/gi, '-') + '-' + city.city[1].toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      countryKey,
+      label: country + ' · ' + cityName,
+      displayLabel: cityName,
+      group: country,
+      sectionLabel: citiesHeading,
+      value: formattedTime + ' · ' + utcOffset + ' · ' + city.timeZone,
+      localTime: formattedTime,
+      utcOffset,
+      timeZone: city.timeZone,
+      copyable: true,
+      city: true,
+    };
+  });
+  const countryOrder = new Map(DEV_TIMESTAMP_COUNTRIES.map((country, index) => [country.key, index]));
+  const originalOrder = new Map(cityRows.map((row, index) => [row.key, index]));
+  cityRows.sort((left, right) => {
+    const countryDifference = (countryOrder.get(left.countryKey) ?? 999) - (countryOrder.get(right.countryKey) ?? 999);
+    if (countryDifference) return countryDifference;
+    const saved = dev.timestampCityOrder?.[left.countryKey] || [];
+    const leftIndex = saved.indexOf(left.key), rightIndex = saved.indexOf(right.key);
+    if (leftIndex >= 0 || rightIndex >= 0) {
+      if (leftIndex < 0) return 1;
+      if (rightIndex < 0) return -1;
+      if (leftIndex !== rightIndex) return leftIndex - rightIndex;
+    }
+    return (originalOrder.get(left.key) || 0) - (originalOrder.get(right.key) || 0);
+  });
+  return [...standardRows, ...cityRows];
+}
+function developerTimestampResult(mode = state.devTools.timestampMode) {
+  const dev = state.devTools;
+  const resolvedMode = mode === 'date' ? 'date' : 'timestamp';
+  const invalid = (message) => ({ ok: false, message, output: '', rows: [] });
+  const english = state.language === 'en';
+  let date, resolvedUnit = dev.timestampUnit === 'ms' ? 'ms' : 's';
+  if (resolvedMode === 'date') {
+    const rawDate = String(dev.timestampDate || '').trim();
+    if (!rawDate) return invalid(english ? 'Choose a date and time.' : '请选择日期和时间。');
+    date = new Date(rawDate);
+  } else {
+    const raw = String(dev.timestampValue || '').trim();
+    if (!raw) return invalid(english ? 'Enter a timestamp.' : '请输入时间戳。');
+    const value = Number(raw);
+    if (!Number.isFinite(value)) return invalid(english ? 'Enter a valid numeric timestamp.' : '请输入有效的数字时间戳。');
+    date = new Date(resolvedUnit === 'ms' ? value : value * 1000);
+  }
+  if (!Number.isFinite(date?.getTime()) || Math.abs(date.getTime()) > 8640000000000000) {
+    return invalid(english ? 'This date is outside the supported range.' : '日期超出可转换范围。');
+  }
+  const rows = developerTimestampRows(date, resolvedMode);
+  const output = rows.map((row) => row.label + ': ' + row.value).join(String.fromCharCode(10));
+  const message = resolvedMode === 'date'
+    ? t('devDateToTimestamp')
+    : (english ? 'Interpreted as ' : '已按') + (resolvedUnit === 'ms' ? (english ? 'milliseconds' : '毫秒') : (english ? 'seconds' : '秒')) + (english ? '' : '识别');
+  return { ok: true, message, output, rows, resolvedUnit };
+}
+function devActionButton(action, label, extra = '') {
+  const primary = ['json-format', 'json-compare', 'text-analyze', 'timestamp-convert'].includes(action);
+  return '<button class="' + (primary ? 'primary' : 'secondary') + ' dev-action" type="button" data-dev-action="' + action + '" aria-label="' + escapeHtml(label) + '" ' + extra + '>' + escapeHtml(label) + '</button>';
+}
+function devInlineToggle(field, label, checked) {
+  return '<label class="dev-inline-toggle"><input type="checkbox" data-dev-field="' + field + '" ' + (checked ? 'checked' : '') + '><span class="dev-toggle-track" aria-hidden="true"></span><span class="dev-toggle-label">' + escapeHtml(label) + '</span></label>';
+}
+function devPaneHead(title, actions = '') { return '<div class="dev-pane-head"><h3>' + escapeHtml(title) + '</h3><div class="dev-pane-actions">' + actions + '</div></div>'; }
+function devStatus(message, error = false) { return message ? '<p class="dev-status ' + (error ? 'is-error' : 'is-success') + '">' + escapeHtml(message) + '</p>' : ''; }
+function devHistoryIcon() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6.4"/><path d="M3.5 4.5v5h5"/><path d="M12 7.5v4.8l3 1.8"/></svg>'; }
+function devRecordPreview(kind, item) {
+  if (kind === 'text-stats') return String(item.text || '').replace(/\s+/g, ' ').slice(0, 44);
+  if (kind === 'json-compare') return String(item.left || '').replace(/\s+/g, ' ').slice(0, 44);
+  return String(item.input || '').replace(/\s+/g, ' ').slice(0, 44);
+}
+function devRecordDetail(kind, item) {
+  if (kind === 'text-stats') return String(item.text || '');
+  if (kind === 'json-compare') return 'A:\n' + String(item.left || '') + '\n\nB:\n' + String(item.right || '');
+  return '输入:\n' + String(item.input || '') + '\n\n输出:\n' + String(item.output || '');
+}
+function devHistoryToggle(kind) {
+  if (kind === 'timestamp') return '';
+  const records = state.devTools.records[kind] || [];
+  if (!records.length) return '';
+  const open = state.devTools.historyOpen === true;
+  return '<div class="dev-history-toggle-wrap"><button class="display-history-toggle dev-history-toggle" type="button" data-toggle-dev-history data-dev-history-kind="' + escapeHtml(kind) + '" aria-expanded="' + String(open) + '" aria-label="' + escapeHtml(t('devRecords')) + '" title="' + escapeHtml(t('devRecords')) + '">' + devHistoryIcon() + '</button><span class="dev-history-count">' + records.length + '</span></div>';
+}
+function devHistoryContent(kind) {
+  if (kind === 'timestamp') return '';
+  const records = state.devTools.records[kind] || [];
+  if (!records.length) return '';
+  const deleteLabel = state.language === 'en' ? 'Delete record' : '删除记录';
+  const list = records.length ? records.map((item) => '<div class="swipe-row dev-history-swipe-row" data-swipe-row><button class="dev-record history-item swipe-content" type="button" data-dev-record-kind="' + kind + '" data-dev-record="' + escapeHtml(item.id) + '" title="' + escapeHtml(devRecordDetail(kind, item)) + '"><strong>' + escapeHtml(devRecordLabel(kind, item)) + '</strong><small>' + escapeHtml(devRecordPreview(kind, item)) + '</small></button><button class="swipe-delete dev-history-delete" type="button" data-delete-dev-record-kind="' + kind + '" data-delete-dev-record="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(deleteLabel) + '" title="' + escapeHtml(deleteLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>').join('') : '<p class="dev-history-empty">' + t('devNoRecords') + '</p>';
+  const open = state.devTools.historyOpen === true;
+  const historyBody = '<div class="dev-history-content"><div class="dev-record-list">' + list + '</div></div>';
+  if (!open) return '';
+  return '<div class="dialog dev-history-modal" data-dev-history-modal><section class="dialog-card dev-history-modal-card" role="dialog" aria-modal="true" aria-label="' + escapeHtml(t('devRecords')) + '"><div class="dev-history-modal-head"><h2>' + escapeHtml(t('devRecords')) + '</h2><button class="dev-history-clear" type="button" data-clear-dev-records data-dev-record-kind="' + kind + '" ' + (records.length ? '' : 'disabled') + '>' + t('clear') + '</button><button class="dev-history-close" type="button" data-close-dev-history aria-label="' + escapeHtml(t('close')) + '">' + LUCIDE_X_MARKUP + '</button></div>' + historyBody + '</section></div>';
+}
+function developerJsonFormattedLineCount() {
+  const output = String(state.devTools.formatOutput || '');
+  return output ? output.split(/\r\n|\r|\n/u).length : 0;
+}
+function developerJsonFormattedLineCountLabel(count) {
+  return count.toLocaleString(state.language === 'en' ? 'en-US' : 'zh-CN') + (state.language === 'en' ? ' lines' : ' 行');
+}
+function developerJsonFormattedLineCountMarkup() {
+  const count = developerJsonFormattedLineCount();
+  const label = count ? developerJsonFormattedLineCountLabel(count) : '';
+  return '<span class="dev-json-line-count" data-dev-json-line-count title="' + (state.language === 'en' ? 'Formatted JSON line count' : '格式化后的 JSON 行数') + '"' + (count ? '' : ' hidden') + '>' + escapeHtml(label) + '</span>';
+}
+function devOutputPaneHead(kind, title, actions = '', meta = '') {
+  return '<div class="dev-pane-head dev-output-pane-head"><div class="dev-output-title"><h3>' + escapeHtml(title) + '</h3><div class="dev-history-anchor">' + devHistoryToggle(kind) + '</div>' + meta + '</div><div class="dev-pane-actions">' + actions + '</div></div>';
+}
+function developerJsonLineNumbers(value) {
+  const count = Math.max(1, String(value ?? '').split(/\r\n|\r|\n/).length);
+  return Array.from({ length: count }, (_, index) => index + 1).join('\n');
+}
+function developerJsonLineGutterWidth(lineCount) {
+  const digits = String(Math.max(1, Number(lineCount) || 1)).length;
+  return 'calc(' + digits + 'ch + 5px)';
+}
+function developerJsonLineNumberMarkup(value, highlightedLines = new Set()) {
+  const count = Math.max(1, String(value ?? '').split(/\r\n|\r|\n/).length);
+  return Array.from({ length: count }, (_, index) => '<span class="dev-line-number ' + (highlightedLines.has(index + 1) ? 'is-diff' : '') + '">' + (index + 1) + '</span>').join('\n');
+}
+function developerJsonHighlightMarkup(value, ranges = [], highlightedLines = new Set()) {
+  const source = String(value ?? '');
+  const merged = ranges.filter((item) => item && item.end > item.start).map((item) => [item.start, item.end]).sort((a, b) => a[0] - b[0]).reduce((output, range) => {
+    const previous = output[output.length - 1];
+    if (previous && range[0] <= previous[1]) previous[1] = Math.max(previous[1], range[1]);
+    else output.push(range);
+    return output;
+  }, []);
+  let rangeIndex = 0;
+  const renderText = (start, end) => {
+    let cursor = start;
+    let output = '';
+    while (rangeIndex < merged.length && merged[rangeIndex][0] < end) {
+      const [rangeStart, rangeEnd] = merged[rangeIndex];
+      if (rangeEnd <= cursor) { rangeIndex += 1; continue; }
+      const overlapStart = Math.max(cursor, rangeStart);
+      const overlapEnd = Math.min(end, rangeEnd);
+      if (overlapStart >= overlapEnd) break;
+      output += escapeHtml(source.slice(cursor, overlapStart)) + '<span class="dev-json-diff-mark">' + escapeHtml(source.slice(overlapStart, overlapEnd)) + '</span>';
+      cursor = overlapEnd;
+      if (rangeEnd <= end) rangeIndex += 1;
+      else break;
+    }
+    return output + escapeHtml(source.slice(cursor, end));
+  };
+  const renderLine = (start, end, lineNumber) => {
+    const text = source.slice(start, end);
+    const tokenPattern = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\],:]/g;
+    let cursor = start;
+    let output = '';
+    let match;
+    while ((match = tokenPattern.exec(text))) {
+      const tokenStart = start + match.index;
+      const tokenEnd = tokenStart + match[0].length;
+      output += renderText(cursor, tokenStart);
+      const token = match[0];
+      let tokenClass = 'dev-json-token-punctuation';
+      if (token[0] === '"') tokenClass = /^\s*:/.test(source.slice(tokenEnd, end)) ? 'dev-json-token-key' : 'dev-json-token-string';
+      else if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(token)) tokenClass = 'dev-json-token-number';
+      else if (/^(?:true|false|null)$/.test(token)) tokenClass = token === 'null' ? 'dev-json-token-null' : 'dev-json-token-boolean';
+      output += '<span class="' + tokenClass + '">' + renderText(tokenStart, tokenEnd) + '</span>';
+      cursor = tokenEnd;
+    }
+    output += renderText(cursor, end);
+    const changed = highlightedLines?.has?.(lineNumber);
+    return '<span class="dev-compare-highlight-line' + (changed ? ' is-diff' : '') + '">' + output + '</span>';
+  };
+  let markup = '';
+  let lineStart = 0;
+  let lineNumber = 1;
+  const breaks = /\r\n|\r|\n/g;
+  let lineBreak;
+  while ((lineBreak = breaks.exec(source))) {
+    markup += renderLine(lineStart, lineBreak.index, lineNumber);
+    lineStart = lineBreak.index + lineBreak[0].length;
+    lineNumber += 1;
+  }
+  markup += renderLine(lineStart, source.length, lineNumber);
+  return markup;
+}
+function developerJsonEditor(field, value, placeholder, compareResult = null) {
+  const isCompare = field === 'compareLeft' || field === 'compareRight';
+  if (!isCompare) {
+    const isFormat = field === 'formatInput';
+    const editorStyle = ' style="--dev-line-number-width:' + developerJsonLineGutterWidth(String(value ?? '').split(/\r\n|\r|\n/).length) + (isFormat ? ';--dev-json-input-font-size:' + state.devTools.jsonInputFontSize + 'px;--dev-json-input-height:' + state.devTools.jsonInputHeight + 'px' : '') + '"';
+    const editorClass = isFormat ? 'dev-code-editor dev-editor-with-lines dev-format-editor' : 'dev-code-editor dev-editor-with-lines';
+    const editorContent = isFormat
+      ? '<textarea class="dev-code-input" data-dev-line-numbered data-dev-field="' + field + '" wrap="soft" spellcheck="false" placeholder="' + escapeHtml(placeholder) + '">' + escapeHtml(value) + '</textarea>'
+      : '<textarea class="dev-code-input" data-dev-line-numbered data-dev-field="' + field + '" wrap="off" spellcheck="false" placeholder="' + escapeHtml(placeholder) + '">' + escapeHtml(value) + '</textarea>';
+    if (isFormat) return '<div class="' + editorClass + '"' + editorStyle + '><pre class="dev-line-numbers" data-dev-line-numbers aria-hidden="true">' + developerJsonLineNumbers(value) + '</pre>' + editorContent + '</div>';
+    return '<div class="' + editorClass + '"' + editorStyle + '><pre class="dev-line-numbers" data-dev-line-numbers aria-hidden="true">' + developerJsonLineNumbers(value) + '</pre>' + editorContent + '</div>';
+  }
+  const side = field === 'compareLeft' ? 'left' : 'right';
+  const result = compareResult || developerCompareResult();
+  const fontSize = state.devTools[side === 'left' ? 'jsonCompareLeftFontSize' : 'jsonCompareRightFontSize'];
+  return '<div class="dev-code-editor dev-editor-with-lines dev-compare-editor dev-compare-editor-' + side + '" style="--dev-line-number-width:' + developerJsonLineGutterWidth(String(value ?? '').split(/\r\n|\r|\n/).length) + ';--dev-json-compare-font-size:' + fontSize + 'px"><pre class="dev-line-numbers" data-dev-line-numbers aria-hidden="true">' + developerJsonLineNumberMarkup(value, result.lines[side]) + '</pre><div class="dev-code-input-wrap"><pre class="dev-code-highlight" data-dev-code-highlight aria-hidden="true">' + developerJsonHighlightMarkup(value, result.ranges[side], result.lines[side]) + '</pre><textarea class="dev-code-input" data-dev-line-numbered data-dev-field="' + field + '" wrap="off" spellcheck="false" placeholder="' + escapeHtml(placeholder) + '">' + escapeHtml(value) + '</textarea></div></div>';
+}
+function developerJsonEditorWithActions(field, value, placeholder, actions, compareResult = null) {
+  const editor = developerJsonEditor(field, value, placeholder, compareResult);
+  const closeIndex = editor.lastIndexOf('</div>');
+  if (closeIndex < 0) return editor;
+  return editor.slice(0, closeIndex) + '<div class="dev-editor-action-dock">' + actions + '</div>' + editor.slice(closeIndex);
+}
+function syncDeveloperCompareEditor(editor, result = lastDeveloperCompareResult || developerCompareResult(), refreshMarkup = true) {
+  if (!editor?.matches?.('[data-dev-field="compareLeft"], [data-dev-field="compareRight"]')) return;
+  const side = editor.dataset.devField === 'compareLeft' ? 'left' : 'right';
+  const host = editor.closest('.dev-code-editor');
+  const gutter = host?.querySelector('[data-dev-line-numbers]');
+  const highlight = host?.querySelector('[data-dev-code-highlight]');
+  if (host) host.style.setProperty('--dev-line-number-width', developerJsonLineGutterWidth(String(editor.value ?? '').split(/\r\n|\r|\n/).length));
+  if (refreshMarkup && gutter) gutter.innerHTML = developerJsonLineNumberMarkup(editor.value, result.lines[side]);
+  if (refreshMarkup && highlight) highlight.innerHTML = developerJsonHighlightMarkup(editor.value, result.ranges[side], result.lines[side]);
+  if (highlight) highlight.style.transform = 'translate(' + (-editor.scrollLeft) + 'px, ' + (-editor.scrollTop) + 'px)';
+  if (gutter) gutter.scrollTop = editor.scrollTop;
+}
+function syncDeveloperCompareEditors(result = lastDeveloperCompareResult || developerCompareResult()) {
+  workspace.querySelectorAll('[data-dev-field="compareLeft"], [data-dev-field="compareRight"]').forEach((editor) => syncDeveloperCompareEditor(editor, result));
+  updateDeveloperCompareLineMappings(result);
+}
+let syncingDeveloperCompareScroll = false;
+function developerCompareLineY(editor, line, gridTop) {
+  const editorRect = editor.getBoundingClientRect();
+  const style = getComputedStyle(editor);
+  const lineHeight = Number.parseFloat(style.lineHeight) || 21;
+  const paddingTop = Number.parseFloat(style.paddingTop) || 8;
+  return editorRect.top - gridTop + paddingTop + (line - 0.5) * lineHeight - editor.scrollTop;
+}
+function updateDeveloperCompareLineMappings(result = lastDeveloperCompareResult) {
+  const grid = workspace.querySelector('.dev-json-compare [data-dev-pane-grid]');
+  const svg = grid?.querySelector('[data-dev-compare-line-map]');
+  const left = grid?.querySelector('[data-dev-field="compareLeft"]');
+  const right = grid?.querySelector('[data-dev-field="compareRight"]');
+  if (!grid || !svg || !left || !right) return;
+  const gridRect = grid.getBoundingClientRect();
+  const leftRect = left.getBoundingClientRect();
+  const rightRect = right.getBoundingClientRect();
+  const width = Math.max(0, gridRect.width);
+  const height = Math.max(0, gridRect.height);
+  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(height));
+  if (!width || !height || !result?.lineMappings?.length) { svg.innerHTML = ''; return; }
+  const leftStyle = getComputedStyle(left);
+  const rightStyle = getComputedStyle(right);
+  const leftPadTop = Number.parseFloat(leftStyle.paddingTop) || 8;
+  const leftPadBottom = Number.parseFloat(leftStyle.paddingBottom) || 8;
+  const rightPadTop = Number.parseFloat(rightStyle.paddingTop) || 8;
+  const rightPadBottom = Number.parseFloat(rightStyle.paddingBottom) || 8;
+  const x1 = leftRect.right - gridRect.left + 1;
+  const x2 = rightRect.left - gridRect.left - 1;
+  const middle = (x1 + x2) / 2;
+  const paths = [];
+  const dots = [];
+  result.lineMappings.forEach((mapping) => {
+    const y1 = developerCompareLineY(left, mapping.leftLine, gridRect.top);
+    const y2 = developerCompareLineY(right, mapping.rightLine, gridRect.top);
+    const leftTop = leftRect.top - gridRect.top + leftPadTop;
+    const leftBottom = leftRect.bottom - gridRect.top - leftPadBottom;
+    const rightTop = rightRect.top - gridRect.top + rightPadTop;
+    const rightBottom = rightRect.bottom - gridRect.top - rightPadBottom;
+    if (y1 < leftTop || y1 > leftBottom || y2 < rightTop || y2 > rightBottom) return;
+    const d = 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C ' + middle.toFixed(1) + ' ' + y1.toFixed(1) + ', ' + middle.toFixed(1) + ' ' + y2.toFixed(1) + ', ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+    paths.push('<path class="dev-compare-map-line" d="' + d + '"></path>');
+    dots.push('<circle class="dev-compare-map-dot" cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="2.2"></circle><circle class="dev-compare-map-dot" cx="' + x2.toFixed(1) + '" cy="' + y2.toFixed(1) + '" r="2.2"></circle>');
+  });
+  svg.innerHTML = paths.join('') + dots.join('');
+}
+function syncDeveloperCompareScroll(editor) {
+  const side = editor?.dataset.devField === 'compareRight' ? 'right' : 'left';
+  const grid = editor?.closest('[data-dev-pane-grid]');
+  const other = grid?.querySelector('[data-dev-field="' + (side === 'left' ? 'compareRight' : 'compareLeft') + '"]');
+  const result = lastDeveloperCompareResult || developerCompareResult();
+  if (!syncingDeveloperCompareScroll && other && result.rowMappings?.length) {
+    const sourceLineHeight = Number.parseFloat(getComputedStyle(editor).lineHeight) || 21;
+    const targetLineHeight = Number.parseFloat(getComputedStyle(other).lineHeight) || 21;
+    const currentLine = editor.scrollTop / sourceLineHeight + 1;
+    const targetLine = DeveloperJsonEditor.mapLine(result.rowMappings, currentLine, side);
+    const targetScrollTop = Math.max(0, (targetLine - 1) * targetLineHeight);
+    if (Math.abs(other.scrollTop - targetScrollTop) > 1) {
+      syncingDeveloperCompareScroll = true;
+      other.scrollTop = targetScrollTop;
+      requestAnimationFrame(() => { syncingDeveloperCompareScroll = false; updateDeveloperCompareLineMappings(result); });
+      return;
+    }
+  }
+  updateDeveloperCompareLineMappings(result);
+}
+
+function devJsonAdjustControls(target, fontSize, height) {
+  const english = state.language === 'en';
+  const name = target === 'input' ? (english ? 'input' : '输入') : (english ? 'output' : '输出');
+  const fontField = target === 'input' ? 'jsonInputFontSize' : 'jsonOutputFontSize';
+  const actions = [
+    [fontField, -1, 'A−', english ? 'Decrease ' + name + ' text size' : '缩小' + name + '文字'],
+    [fontField, 1, 'A+', english ? 'Increase ' + name + ' text size' : '放大' + name + '文字'],
+  ];
+  return '<div class="dev-json-adjustments" role="group" aria-label="' + (english ? 'Font size controls' : '字体大小调整') + '">' + actions.map(([field, delta, label, title]) => '<button type="button" class="dev-json-adjust" data-dev-json-adjust="' + field + '" data-dev-json-delta="' + delta + '" aria-label="' + title + '" title="' + title + '">' + label + '</button>').join('') + '</div>';
+}
+function devJsonCompareFontControls(field, fontSize, paneName) {
+  const english = state.language === 'en';
+  const label = english ? paneName + ' text size' : paneName + '字号';
+  const decrease = english ? 'Decrease ' + label : '缩小' + label;
+  const increase = english ? 'Increase ' + label : '放大' + label;
+  return '<div class="dev-json-adjustments dev-json-compare-font-controls" role="group" aria-label="' + escapeHtml(label) + '">' +
+    '<button type="button" class="dev-json-adjust" data-dev-json-adjust="' + field + '" data-dev-json-delta="-1" aria-label="' + escapeHtml(decrease) + '" title="' + escapeHtml(decrease) + '">A−</button>' +
+    '<button type="button" class="dev-json-adjust" data-dev-json-adjust="' + field + '" data-dev-json-delta="1" aria-label="' + escapeHtml(increase) + '" title="' + escapeHtml(increase) + '">A+</button>' +
+    '<span class="dev-json-adjust-readout">' + fontSize + 'px</span></div>';
+}
+function devJsonCompareFullscreenButton(open) {
+  const english = state.language === 'en';
+  const label = english ? (open ? 'Close comparison overlay' : 'Open comparison overlay') : (open ? '关闭对比浮窗' : '对比全屏浮窗');
+  const text = english ? (open ? 'Close' : 'Full screen') : (open ? '关闭' : '全屏');
+  const icon = open ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"></path>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path>';
+  return '<button type="button" class="dev-action dev-json-fullscreen-button" data-dev-action="json-compare-fullscreen" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '" aria-pressed="' + String(open) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span>' + escapeHtml(text) + '</span></button>';
+}
+function devJsonOutputFullscreenButton(open) {
+  const english = state.language === 'en';
+  const label = english ? (open ? 'Close output overlay' : 'Open output overlay') : (open ? '退出输出浮窗' : '输出全屏浮窗');
+  const text = english ? (open ? 'Close' : 'Full screen') : (open ? '关闭' : '全屏');
+  const icon = open ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"></path>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path>';
+  return '<button type="button" class="dev-action dev-json-fullscreen-button" data-dev-action="json-output-fullscreen" aria-label="' + label + '" title="' + label + '" aria-pressed="' + String(open) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span>' + text + '</span></button>';
+}
+function renderDeveloperJsonFormat() {
+  const dev = state.devTools;
+  const inputActions = devJsonAdjustControls('input', dev.jsonInputFontSize, dev.jsonInputHeight) + devInlineToggle('formatUnescape', t('devUnescape'), dev.formatUnescape) + devActionButton('json-clear', t('devClear'));
+  if (dev.formatOutputFullscreen) return '';
+  return '<div class="dev-workbench dev-json-format"><div class="dev-editor-grid" data-dev-pane-grid ' + devPaneSplitStyle('format') + '>' +
+    '<section class="dev-pane dev-editor-pane" aria-label="' + escapeHtml(t('devInput')) + '">' + developerJsonEditorWithActions('formatInput', dev.formatInput, '{\n  "name": "OneBox"\n}', inputActions) + '</section>' + devPaneSplitter('format') +
+    developerJsonOutputPaneMarkup(false) +
+    '</div></div>';
+}
+function developerJsonOutputPaneMarkup(floating = false) {
+  const dev = state.devTools;
+  const formatActions = dev.formatOutput ? (floating ? devActionButton('dev-copy-output', t('devCopy')) : devActionButton('json-minify', t('devMinify')) + devActionButton('json-expand-all', t('devExpandAll')) + devActionButton('json-collapse-all', t('devCollapseAll')) + devActionButton('dev-copy-output', t('devCopy'))) : '';
+  const historyActions = floating ? '' : devHistoryToggle('json-format');
+  const historyContent = floating ? '' : devHistoryContent('json-format');
+  const outputActions = devJsonAdjustControls('output', dev.jsonOutputFontSize, dev.jsonOutputHeight) + formatActions + devJsonOutputFullscreenButton(floating) + historyActions;
+  return '<section class="dev-pane dev-output-pane dev-json-output-pane' + (floating ? ' is-floating' : '') + '" aria-label="' + escapeHtml(t('devOutput')) + '"><div class="dev-live-output dev-json-live-output" data-dev-live-output style="--dev-json-output-font-size:' + dev.jsonOutputFontSize + 'px;--dev-json-output-height:' + dev.jsonOutputHeight + 'px">' + developerLiveOutputMarkup() + '<div class="dev-editor-action-dock">' + outputActions + '</div></div>' + historyContent + '</section>';
+}
+function developerCompareInlineStatusMarkup(comparison) {
+  const status = comparison.status || '';
+  const isError = status.startsWith(t('devInvalid'));
+  const classes = isError ? ' is-error' : comparison.changes.length ? ' is-different' : status ? ' is-same' : '';
+  return '<div class="dev-compare-inline-status' + classes + '" data-dev-compare-status role="status" aria-live="polite"' + (status ? '' : ' hidden') + '>' + escapeHtml(status) + '</div>';
+}
+function renderDeveloperCompare() {
+  const dev = state.devTools;
+  const comparison = developerCompareResult();
+  lastDeveloperCompareResult = comparison;
+  dev.compareOutput = comparison.output;
+  dev.compareStatus = comparison.status;
+  if (dev.compareFullscreen) {
+    return '<div class="dev-workbench dev-json-compare is-floating is-output-only"><section class="dev-compare-output-pane" aria-label="' + escapeHtml(t('devOutput')) + '"><div class="dev-compare-output-content dev-live-output" data-dev-live-output>' + renderDeveloperCompareResult(comparison) + '</div><div class="dev-compare-output-actions">' + devJsonCompareFullscreenButton(true) + '</div></section></div>';
+  }
+  const leftActions = devHistoryToggle('json-compare') + devJsonCompareFontControls('jsonCompareLeftFontSize', dev.jsonCompareLeftFontSize, t('devJsonA')) + devActionButton('json-a-clear', t('devClear'));
+  const rightActions = developerCompareInlineStatusMarkup(comparison) + devJsonCompareFontControls('jsonCompareRightFontSize', dev.jsonCompareRightFontSize, t('devJsonB')) + devActionButton('json-b-clear', t('devClear')) + devJsonCompareFullscreenButton(false);
+  return '<div class="dev-workbench dev-json-compare"><div class="dev-compare-grid" data-dev-pane-grid ' + devPaneSplitStyle('compare') + '>' +
+    '<svg class="dev-compare-line-map" data-dev-compare-line-map aria-hidden="true"></svg>' +
+    '<section class="dev-pane dev-editor-pane" aria-label="' + escapeHtml(t('devJsonA')) + '">' + developerJsonEditorWithActions('compareLeft', dev.compareLeft, '{ "version": 1 }', leftActions, comparison) + '</section>' + devPaneSplitter('compare') +
+    '<section class="dev-pane dev-editor-pane" aria-label="' + escapeHtml(t('devJsonB')) + '">' + developerJsonEditorWithActions('compareRight', dev.compareRight, '{ "version": 2 }', rightActions, comparison) + '</section>' +
+    '</div>' + devHistoryContent('json-compare') + '</div>';
+}
+
+function renderDeveloperStatsCards(stats) {
+  return [['characters', t('devCharacters')], ['nonSpace', t('devNonSpace')], ['lines', t('devLines')], ['chinese', t('devChinese')], ['words', t('devWords')], ['paragraphs', t('devParagraphs')]].map(([key, label]) => '<div class="dev-stat-card"><strong>' + Number(stats[key] || 0).toLocaleString() + '</strong><span>' + label + '</span></div>').join('');
+}
+function renderDeveloperStats() {
+  const dev = state.devTools;
+  const inputActions = devActionButton('text-clear', t('devClear')) + devHistoryToggle('text-stats');
+  return '<div class="dev-workbench dev-text-stats"><div class="dev-editor-grid" data-dev-pane-grid ' + devPaneSplitStyle('stats') + '><section class="dev-pane dev-editor-pane" aria-label="' + escapeHtml(t('devInput')) + '"><textarea class="dev-text-editor" data-dev-field="textInput" spellcheck="true" placeholder="' + escapeHtml(state.language === 'en' ? 'Paste or type text here…' : '粘贴或输入文本…') + '">' + escapeHtml(dev.textInput) + '</textarea><div class="dev-editor-action-dock">' + inputActions + '</div></section>' + devPaneSplitter('stats') + '<section class="dev-pane dev-stats-pane" aria-label="' + escapeHtml(t('devOutput')) + '"><div class="dev-live-output" data-dev-live-output>' + developerLiveOutputMarkup() + '</div>' + devHistoryContent('text-stats') + '</section></div></div>';
+}
+function renderDeveloperTimestamp() {
+  const dev = state.devTools;
+  const english = state.language === 'en';
+  const inputActions = devActionButton('timestamp-now', t('devNow'), 'aria-pressed="' + String(dev.timestampLive === true) + '"') + devActionButton('timestamp-clear', t('devClear'));
+  const timestampInput = '<label class="dev-timestamp-field dev-timestamp-input-card"><span>' + t('devTimestampToDate') + '</span><div class="dev-timestamp-input-row"><input class="dev-plain-input" data-dev-field="timestampValue" inputmode="decimal" autocomplete="off" value="' + escapeHtml(dev.timestampValue) + '" placeholder="' + (english ? 'e.g. 1726905600' : '例如 1726905600') + '"><select class="dev-plain-input" data-dev-field="timestampUnit" aria-label="' + (english ? 'Timestamp unit' : '时间戳单位') + '"><option value="s" ' + (dev.timestampUnit === 's' ? 'selected' : '') + '>' + t('devSeconds') + '</option><option value="ms" ' + (dev.timestampUnit === 'ms' ? 'selected' : '') + '>' + t('devMilliseconds') + '</option></select></div></label>';
+  const dateInput = '<label class="dev-timestamp-field dev-timestamp-input-card"><span>' + t('devDateToTimestamp') + '</span><div class="dev-timestamp-input-row dev-timestamp-date-row"><input class="dev-plain-input dev-date-input" data-dev-field="timestampDate" type="datetime-local" step="1" value="' + escapeHtml(dev.timestampDate) + '"></div></label>';
+  const outputActions = '';
+  return '<div class="dev-workbench dev-timestamp"><div class="dev-timestamp-content">' +
+    '<section class="dev-pane dev-timestamp-card"><div class="dev-pane-head dev-timestamp-input-head"><h3>' + escapeHtml(t('devInput')) + '</h3><div class="dev-pane-actions">' + inputActions + '</div></div><div class="dev-timestamp-input-grid">' + timestampInput + dateInput + '</div></section>' +
+    '<section class="dev-pane dev-output-pane dev-timestamp-output-card">' + devOutputPaneHead('timestamp', t('devOutput'), outputActions) + '<div class="dev-live-output" data-dev-live-output>' + renderDeveloperTimestampOverview() + '</div>' + '</section>' +
+  '</div></div>';
+}
+let lastDeveloperCompareResult = null;
+function developerCompareResult() {
+  const dev = state.devTools;
+  const leftSource = String(dev.compareLeft || '');
+  const rightSource = String(dev.compareRight || '');
+  const empty = { output: '', status: '', changes: [], lines: { left: new Set(), right: new Set() }, ranges: { left: [], right: [] }, rowMappings: [], lineMappings: [] };
+  if (!leftSource.trim() || !rightSource.trim()) return empty;
+  try {
+    const left = parseDeveloperJson(leftSource).value;
+    const right = parseDeveloperJson(rightSource).value;
+    const changes = compareDeveloperJson(left, right);
+    const leftRanges = developerJsonPathRanges(leftSource);
+    const rightRanges = developerJsonPathRanges(rightSource);
+    const lines = { left: new Set(), right: new Set() };
+    const ranges = { left: [], right: [] };
+    const rowMappings = [];
+    const lineMappings = [];
+    const seenRows = new Set();
+    const addRowMapping = (leftLine, rightLine, path) => {
+      if (!Number.isFinite(leftLine) || !Number.isFinite(rightLine) || leftLine < 1 || rightLine < 1) return;
+      const key = leftLine + ':' + rightLine;
+      if (seenRows.has(key)) return;
+      seenRows.add(key);
+      rowMappings.push({ leftLine, rightLine, path: path || '' });
+    };
+    const rowOf = (range) => range?.keyLine || range?.line || 1;
+    leftRanges.forEach((leftRange, path) => {
+      const rightRange = rightRanges.get(path);
+      if (rightRange) addRowMapping(rowOf(leftRange), rowOf(rightRange), path);
+    });
+    const markExactRange = (range, side) => {
+      if (!range) return;
+      ranges[side].push(range);
+      if (range.keyLine) lines[side].add(range.keyLine);
+      for (let line = range.line; line <= range.endLine; line += 1) lines[side].add(line);
+    };
+    changes.forEach((item) => {
+      const leftExactRange = leftRanges.get(item.path) || null;
+      const rightExactRange = rightRanges.get(item.path) || null;
+      let leftRange = leftExactRange || developerJsonFindPathRange(leftRanges, item.path);
+      let rightRange = rightExactRange || developerJsonFindPathRange(rightRanges, item.path);
+      if (leftExactRange && !rightExactRange) rightRange = developerJsonFindMappedPathRange(leftRanges, rightRanges, item.path) || rightRange;
+      if (rightExactRange && !leftExactRange) leftRange = developerJsonFindMappedPathRange(rightRanges, leftRanges, item.path) || leftRange;
+      item.leftLine = rowOf(leftRange);
+      item.rightLine = rowOf(rightRange);
+      if (leftExactRange) markExactRange(leftExactRange, 'left');
+      else if (leftRange) lines.left.add(rowOf(leftRange));
+      if (rightExactRange) markExactRange(rightExactRange, 'right');
+      else if (rightRange) lines.right.add(rowOf(rightRange));
+      addRowMapping(item.leftLine, item.rightLine, item.path);
+      lineMappings.push({ leftLine: item.leftLine, rightLine: item.rightLine, path: item.path });
+    });
+    rowMappings.sort((a, b) => a.leftLine - b.leftLine || a.rightLine - b.rightLine);
+    const monotonicRows = [];
+    let lastMappedRightLine = 0;
+    rowMappings.forEach((mapping) => {
+      if (mapping.rightLine < lastMappedRightLine) return;
+      monotonicRows.push(mapping);
+      lastMappedRightLine = mapping.rightLine;
+    });
+    const output = changes.length
+      ? changes.map((item) => item.path + '  A:L' + item.leftLine + ' ' + item.before + '  →  B:L' + item.rightLine + ' ' + item.after).join('\n')
+      : '✓ ' + t('devSame');
+    return { output, status: changes.length ? t('devDifferent').replace('{count}', changes.length) : t('devSame'), changes, lines, ranges, rowMappings: monotonicRows, lineMappings };
+  } catch (error) {
+    return { output: '', status: t('devInvalid') + (error?.message ? '：' + error.message : ''), changes: [], lines: { left: new Set(), right: new Set() }, ranges: { left: [], right: [] }, rowMappings: [], lineMappings: [] };
+  }
+}
+function developerJsonPathRanges(rawSource) {
+  const original = String(rawSource ?? '');
+  let source = original;
+  let offsetBase = 0;
+  const fence = source.match(/^\s*```(?:json)?[ \t]*(?:\r?\n)?/i);
+  if (fence) { offsetBase = fence[0].length; source = source.slice(offsetBase); }
+  const trailingFence = source.match(/\s*```\s*$/);
+  if (trailingFence) source = source.slice(0, source.length - trailingFence[0].length);
+  const callback = source.match(/^[\w$]+\s*\(([\s\S]*)\)\s*;?$/);
+  if (callback) {
+    const bodyOffset = source.indexOf(callback[1]);
+    offsetBase += bodyOffset;
+    source = callback[1];
+  }
+  const ranges = new Map();
+  let index = 0;
+  const skipSpace = () => { while (index < source.length && /\s/.test(source[index])) index += 1; };
+  const lineAt = (position) => original.slice(0, Math.max(0, position)).split(/\r\n|\r|\n/).length;
+  const readString = () => {
+    const start = index;
+    if (source[index] !== '"') throw new Error('Expected a JSON key');
+    index += 1;
+    while (index < source.length) {
+      if (source[index] === '\\') { index += 2; continue; }
+      if (source[index++] === '"') break;
+    }
+    return JSON.parse(source.slice(start, index));
+  };
+  const parseValue = (path, keyRange = null, parentPath = null, pathKey = null) => {
+    skipSpace();
+    const start = index;
+    const char = source[index];
+    let closeStart = start;
+    if (char === '{') {
+      index += 1; skipSpace();
+      while (index < source.length && source[index] !== '}') {
+        const keyStart = index;
+        const key = readString();
+        const keyEnd = index;
+        skipSpace();
+        if (source[index] !== ':') throw new Error('Expected colon');
+        index += 1;
+        parseValue(path + '.' + key, { start: keyStart, end: keyEnd }, path, key);
+        skipSpace();
+        if (source[index] === ',') { index += 1; skipSpace(); }
+        else if (source[index] !== '}') throw new Error('Expected object separator');
+      }
+      if (source[index] !== '}') throw new Error('Unclosed object');
+      closeStart = index;
+      index += 1;
+    } else if (char === '[') {
+      index += 1; skipSpace();
+      let itemIndex = 0;
+      while (index < source.length && source[index] !== ']') {
+        parseValue(path + '[' + itemIndex + ']', null, path, itemIndex);
+        itemIndex += 1;
+        skipSpace();
+        if (source[index] === ',') { index += 1; skipSpace(); }
+        else if (source[index] !== ']') throw new Error('Expected array separator');
+      }
+      if (source[index] !== ']') throw new Error('Unclosed array');
+      closeStart = index;
+      index += 1;
+    } else if (char === '"') {
+      readString();
+    } else {
+      while (index < source.length && !/\s/.test(source[index]) && source[index] !== ',' && source[index] !== ']' && source[index] !== '}') index += 1;
+      if (index === start) throw new Error('Expected JSON value');
+    }
+    const end = index;
+    const absoluteStart = offsetBase + start;
+    const absoluteEnd = offsetBase + end;
+    const absoluteClose = offsetBase + closeStart;
+    const keyStart = offsetBase + (keyRange?.start ?? start);
+    ranges.set(path, { start: absoluteStart, end: absoluteEnd, line: lineAt(absoluteStart), endLine: lineAt(Math.max(absoluteStart, absoluteEnd - 1)), closeStart: absoluteClose, closeLine: lineAt(absoluteClose), keyStart, keyEnd: offsetBase + (keyRange?.end ?? end), keyLine: lineAt(keyStart), parentPath, pathKey });
+  };
+  try { skipSpace(); parseValue('$'); } catch { return ranges; }
+  return ranges;
+}
+
+function developerJsonFindMappedPathRange(sourceRanges, targetRanges, path, visited = new Set()) {
+  if (targetRanges.has(path)) return targetRanges.get(path);
+  if (visited.has(path)) return null;
+  visited.add(path);
+  const sourceRange = sourceRanges.get(path);
+  if (!sourceRange || sourceRange.parentPath == null) return developerJsonFindPathRange(targetRanges, path);
+  const siblings = Array.from(sourceRanges.entries())
+    .filter(([, range]) => range.parentPath === sourceRange.parentPath)
+    .sort((a, b) => a[1].keyStart - b[1].keyStart);
+  const ownIndex = siblings.findIndex(([siblingPath]) => siblingPath === path);
+  const mappedSibling = (entry) => {
+    if (!entry) return null;
+    const targetRange = targetRanges.get(entry[0]);
+    if (!targetRange) return null;
+    const line = targetRange.keyLine || targetRange.line;
+    return { ...targetRange, start: targetRange.keyStart, end: targetRange.keyEnd, line, endLine: line, keyLine: line, fallback: true, mapped: true };
+  };
+  for (let index = ownIndex + 1; index < siblings.length; index += 1) {
+    const match = mappedSibling(siblings[index]);
+    if (match) return match;
+  }
+  for (let index = ownIndex - 1; index >= 0; index -= 1) {
+    const match = mappedSibling(siblings[index]);
+    if (match) return match;
+  }
+  const targetParent = targetRanges.get(sourceRange.parentPath);
+  if (targetParent) {
+    const line = targetParent.closeLine || targetParent.endLine;
+    return { ...targetParent, start: targetParent.closeStart, end: targetParent.closeStart + 1, line, endLine: line, keyLine: line, fallback: true, mapped: true };
+  }
+  return developerJsonFindMappedPathRange(sourceRanges, targetRanges, sourceRange.parentPath, visited);
+}
+function developerJsonFindPathRange(pathRanges, path) {
+  let candidate = path;
+  while (candidate && candidate !== '$') {
+    const found = pathRanges.get(candidate);
+    if (found) {
+      if (candidate === path) return found;
+      const point = found.closeStart ?? Math.max(found.start, found.end - 1);
+      return { ...found, start: point, end: point + 1, line: found.closeLine || found.endLine, endLine: found.closeLine || found.endLine, fallback: true };
+    }
+    const arrayStart = candidate.lastIndexOf('[');
+    if (candidate.endsWith(']') && arrayStart >= 0 && /^\d+$/.test(candidate.slice(arrayStart + 1, -1))) candidate = candidate.slice(0, arrayStart);
+    else {
+      const separator = candidate.lastIndexOf('.');
+      candidate = separator > 0 ? candidate.slice(0, separator) : '$';
+    }
+  }
+  const root = pathRanges.get('$');
+  if (!root) return null;
+  const point = root.closeStart ?? Math.max(root.start, root.end - 1);
+  return { ...root, start: point, end: point + 1, line: root.closeLine || root.endLine, endLine: root.closeLine || root.endLine, fallback: true };
+}
+
+function syncDeveloperTimestampOutput() {
+  const dev = state.devTools;
+  const timestamp = developerTimestampResult('timestamp');
+  const date = developerTimestampResult('date');
+  const outputs = [];
+  if (String(dev.timestampValue || '').trim() && timestamp.ok) outputs.push(timestamp.output);
+  if (String(dev.timestampDate || '').trim() && date.ok) outputs.push(date.output);
+  dev.timestampOutput = outputs.join(String.fromCharCode(10, 10));
+  dev.timestampStatus = outputs.length ? (String(dev.timestampDate || '').trim() && String(dev.timestampValue || '').trim() ? t('devDateToTimestamp') : timestamp.ok ? timestamp.message : date.message) : '';
+}
+function developerLiveOutputMarkup(comparison = null) {
+  const dev = state.devTools;
+  if (dev.active === 'json-format') return String(dev.formatInput || '').trim() && dev.formatStatus.startsWith(t('devInvalid')) ? devStatus(dev.formatStatus, true) : renderDeveloperJsonTree();
+  if (dev.active === 'json-compare') return renderDeveloperCompareResult(comparison);
+  if (dev.active === 'text-stats') return '<div class="dev-stat-grid">' + renderDeveloperStatsCards(dev.textOutput || developerTextStats(dev.textInput)) + '</div>';
+  return renderDeveloperTimestampOverview();
+}
+function renderDeveloperCompareResult(comparison = null) {
+  const result = comparison || developerCompareResult();
+  const english = state.language === 'en';
+  if (!result.changes.length) {
+    if (result.status.startsWith(t('devInvalid'))) return '<div class="dev-compare-message is-error" role="alert">' + escapeHtml(result.status) + '</div>';
+    return '<div class="dev-compare-message">' + escapeHtml(result.status || t('devCompare')) + '</div>';
+  }
+  const rows = result.changes.map((item) => {
+    const before = item.before === '∅' ? (english ? 'missing' : '缺失') : item.before;
+    const after = item.after === '∅' ? (english ? 'missing' : '缺失') : item.after;
+    const leftLabel = english ? 'A · line ' + item.leftLine : 'A · 第 ' + item.leftLine + ' 行';
+    const rightLabel = english ? 'B · line ' + item.rightLine : 'B · 第 ' + item.rightLine + ' 行';
+    return '<div class="dev-compare-diff-row"><code class="dev-compare-diff-path" title="' + escapeHtml(item.path) + '">' + escapeHtml(item.path) + '</code><span class="dev-compare-diff-side is-left" title="' + escapeHtml(leftLabel + ': ' + before) + '"><small>' + escapeHtml(leftLabel) + '</small><code>' + escapeHtml(before) + '</code></span><span class="dev-compare-diff-arrow" aria-hidden="true">→</span><span class="dev-compare-diff-side is-right" title="' + escapeHtml(rightLabel + ': ' + after) + '"><small>' + escapeHtml(rightLabel) + '</small><code>' + escapeHtml(after) + '</code></span></div>';
+  }).join('');
+  return '<div class="dev-compare-summary">' + escapeHtml(result.status) + '</div><div class="dev-compare-diff-list">' + rows + '</div>';
+}
+function renderDeveloperCompareResult(comparison = null) {
+  const result = comparison || developerCompareResult();
+  const english = state.language === 'en';
+  if (!result.changes.length) {
+    if (result.status.startsWith(t('devInvalid'))) return '<div class="dev-compare-message is-error" role="alert">' + escapeHtml(result.status) + '</div>';
+    return '<div class="dev-compare-message">' + escapeHtml(result.status || t('devCompare')) + '</div>';
+  }
+  const rows = result.changes.map((item) => {
+    const before = item.before === '∅' ? (english ? 'missing' : '缺失') : item.before;
+    const after = item.after === '∅' ? (english ? 'missing' : '缺失') : item.after;
+    const leftLabel = english ? 'A · line ' + item.leftLine : 'A · 第 ' + item.leftLine + ' 行';
+    const rightLabel = english ? 'B · line ' + item.rightLine : 'B · 第 ' + item.rightLine + ' 行';
+    return '<div class="dev-compare-diff-row"><code class="dev-compare-diff-path" title="' + escapeHtml(item.path) + '">' + escapeHtml(item.path) + '</code><span class="dev-compare-diff-side is-left" title="' + escapeHtml(leftLabel + ': ' + before) + '"><small>' + escapeHtml(leftLabel) + '</small><code>' + escapeHtml(before) + '</code></span><span class="dev-compare-diff-arrow" aria-hidden="true">→</span><span class="dev-compare-diff-side is-right" title="' + escapeHtml(rightLabel + ': ' + after) + '"><small>' + escapeHtml(rightLabel) + '</small><code>' + escapeHtml(after) + '</code></span></div>';
+  }).join('');
+  return '<div class="dev-compare-summary">' + escapeHtml(result.status) + '</div><div class="dev-compare-diff-list">' + rows + '</div>';
+}
+function developerTimestampCityDate() {
+  const dev = state.devTools;
+  const timestampValid = developerTimestampResult('timestamp').ok;
+  const dateValid = developerTimestampResult('date').ok;
+  if (dev.timestampMode === 'date' && dateValid) return new Date(dev.timestampDate);
+  if (timestampValid) {
+    const value = Number(dev.timestampValue);
+    const unit = dev.timestampUnit === 'ms' ? 'ms' : 's';
+    return new Date(unit === 'ms' ? value : value * 1000);
+  }
+  if (dateValid) return new Date(dev.timestampDate);
+  return new Date();
+}
+function renderDeveloperTimestampOverview() {
+  const dev = state.devTools;
+  const english = state.language === 'en';
+  const standardMode = dev.timestampMode === 'date' ? 'date' : 'timestamp';
+  const standardResult = renderDeveloperTimestampResult(standardMode, { showCities: false });
+  const cityMode = dev.timestampMode === 'timestamp' ? 'timestamp' : 'date';
+  const cityResult = renderDeveloperTimestampResult(cityMode, { showStandard: false, showCities: true, dateOverride: developerTimestampCityDate() });
+  return '<div class="dev-timestamp-overview-results">' +
+    '<section class="dev-timestamp-result-block">' + standardResult + '</section>' +
+  '</div>' + (cityResult ? '<div class="dev-timestamp-world-result">' + cityResult + '</div>' : '');
+}
+function renderDeveloperTimestampResult(mode = state.devTools.timestampMode, options = {}) {
+  const dev = state.devTools;
+  const english = state.language === 'en';
+  const showStandard = options.showStandard !== false;
+  const showCities = options.showCities !== false;
+  const hasInput = mode === 'date' ? Boolean(dev.timestampDate) : Boolean(String(dev.timestampValue || '').trim());
+  const dateOverride = options.dateOverride instanceof Date ? options.dateOverride : null;
+  if (!hasInput && !dateOverride) return '<div class="dev-timestamp-empty"><span>' + (english ? 'Waiting for input' : '等待输入') + '</span></div>';
+  const result = dateOverride
+    ? { ok: Number.isFinite(dateOverride.getTime()), rows: developerTimestampRows(dateOverride, mode) }
+    : developerTimestampResult(mode);
+  if (!result.ok) return '<div class="dev-timestamp-error" role="alert">' + escapeHtml(result.message) + '</div>';
+  const copyTitle = t('devCopy');
+  const copyButton = (row, className = 'dev-timestamp-row-copy') => '<button type="button" class="' + className + '" data-dev-action="timestamp-copy-value" data-dev-value="' + escapeHtml(row.key) + '" data-dev-mode="' + mode + '" aria-label="' + escapeHtml(copyTitle + ' ' + row.label) + '" title="' + escapeHtml(copyTitle) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"></path></svg></button>';
+  const standardRows = result.rows.filter((row) => !row.city);
+  const cityRows = showCities ? result.rows.filter((row) => row.city) : [];
+  const standardMarkup = standardRows.map((row) => '<article class="dev-timestamp-summary-card ' + (row.primary ? 'is-primary' : '') + '" data-dev-timestamp-row="' + escapeHtml(row.key) + '"><span>' + escapeHtml(row.label) + '</span><code>' + escapeHtml(row.value) + '</code>' + (row.copyable ? copyButton(row) : '') + '</article>').join('');
+  const countries = new Map();
+  cityRows.forEach((row) => {
+    const country = row.group || (english ? 'Other' : '其他');
+    if (!countries.has(country)) countries.set(country, []);
+    countries.get(country).push(row);
+  });
+  const flagUs = '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><path d="M0 0h36v2H0zm0 4h36v2H0zm0 8h36v2H0zm0 16h36v2H0z" fill="#c62828"/><rect width="16" height="13" fill="#23406f"/><g fill="#fff"><circle cx="3" cy="3" r=".7"/><circle cx="8" cy="3" r=".7"/><circle cx="13" cy="3" r=".7"/><circle cx="5" cy="7" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7" r=".7"/><circle cx="3" cy="11" r=".7"/><circle cx="8" cy="11" r=".7"/><circle cx="13" cy="11" r=".7"/></g></svg>';
+  const flagJp = '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><circle cx="18" cy="12" r="6.5" fill="#bc002d"/></svg>';
+  const flagGb = '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#244276"/><path d="M0 0l36 24M36 0L0 24" stroke="#fff" stroke-width="7"/><path d="M0 0l36 24M36 0L0 24" stroke="#c8102e" stroke-width="3"/><path d="M18 0v24M0 12h36" stroke="#fff" stroke-width="8"/><path d="M18 0v24M0 12h36" stroke="#c8102e" stroke-width="4"/></svg>';
+  const flagDe = '<svg viewBox="0 0 36 24"><rect width="36" height="8" fill="#111"/><rect y="8" width="36" height="8" fill="#d00"/><rect y="16" width="36" height="8" fill="#ffce00"/></svg>';
+  const flagCa = '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><rect width="9" height="24" fill="#d80621"/><rect x="27" width="9" height="24" fill="#d80621"/><path d="M18 4l2 4 3-1-1 4 3 2-4 1 .5 4-3.5-2-3.5 2 .5-4-4-1 3-2-1-4 3 1z" fill="#d80621"/></svg>';
+  const flagCn = '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#de2910"/><path d="M8 4l1.2 2.5 2.8.4-2 1.9.5 2.8L8 10.3l-2.5 1.3.5-2.8-2-1.9 2.8-.4z" fill="#ffde00"/><circle cx="15" cy="4" r="1.2" fill="#ffde00"/><circle cx="18" cy="7" r="1.2" fill="#ffde00"/><circle cx="18" cy="11" r="1.2" fill="#ffde00"/><circle cx="15" cy="14" r="1.2" fill="#ffde00"/></svg>';
+  const flagVn = '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#da251d"/><path d="M18 4l2.3 4.8 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.7 5.2-.8z" fill="#ff0"/></svg>';
+  const flagOther = '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#e5e7eb"/><circle cx="18" cy="12" r="7" fill="#94a3b8"/></svg>';
+  const countryFlags = {
+    '美国': flagUs, 'United States': flagUs, '日本': flagJp, 'Japan': flagJp,
+    '英国': flagGb, 'United Kingdom': flagGb, '德国': flagDe, 'Germany': flagDe,
+    '加拿大': flagCa, 'Canada': flagCa, '中国': flagCn, 'China': flagCn,
+    '越南': flagVn, 'Vietnam': flagVn,
+  };
+
+  const countryGroups = new Map();
+  cityRows.forEach((row) => {
+    const countryKey = row.countryKey || row.group || (english ? 'Other' : '其他');
+    if (!countryGroups.has(countryKey)) countryGroups.set(countryKey, []);
+    countryGroups.get(countryKey).push(row);
+  });
+  const savedCountryOrder = dev.timestampCountryOrder || [];
+  const countryGroupEntries = [...countryGroups.entries()];
+  countryGroupEntries.sort(([leftKey], [rightKey]) => {
+    const leftIndex = savedCountryOrder.indexOf(leftKey);
+    const rightIndex = savedCountryOrder.indexOf(rightKey);
+    if (leftIndex >= 0 && rightIndex >= 0) return leftIndex - rightIndex;
+    if (leftIndex >= 0) return -1;
+    if (rightIndex >= 0) return 1;
+    return 0;
+  });
+  const addCityIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><path d="M12 7v6m-3-3h6"/></svg>';
+  const groups = countryGroupEntries.map(([countryKey, rows]) => {
+    const country = rows[0]?.group || (english ? 'Other' : '其他');
+    const collapsed = dev.timestampCollapsedCountries.includes(countryKey);
+    const flagLabel = country + (english ? (collapsed ? ', expand cities; long press to reorder' : ', collapse cities; long press to reorder') : (collapsed ? '，点击展开城市，长按拖动排序' : '，点击折叠城市，长按拖动排序'));
+    const flagButton = '<button type="button" class="dev-timestamp-country-flag-button dev-timestamp-country-drag-handle" data-dev-country-drag-handle="true" data-dev-action="timestamp-city-expand" data-dev-country-key="' + escapeHtml(countryKey) + '" aria-label="' + escapeHtml(flagLabel) + '" aria-expanded="' + String(!collapsed) + '" title="' + escapeHtml(english ? 'Click to fold or unfold; long press to reorder' : '点击折叠或展开，长按拖动排序') + '"><span class="dev-timestamp-country-flag" aria-hidden="true">' + (countryFlags[country] || flagOther) + '</span></button>';
+    const header = '<div class="dev-timestamp-country-header-cell' + (collapsed ? ' is-cities-collapsed' : '') + '" data-dev-country-key="' + escapeHtml(countryKey) + '" data-dev-country-id="' + escapeHtml(countryKey) + '" data-dev-cities-collapsed="' + String(collapsed) + '" role="heading" aria-level="5" aria-label="' + escapeHtml(country) + '">' + flagButton + '<strong class="dev-timestamp-country-name">' + escapeHtml(country) + '</strong></div>';
+    return { countryKey, country, rows, header };
+  });
+  const matrixStyle = ' style="--dev-timestamp-country-count:' + Math.max(1, groups.length) + '"';
+  const countryRows = groups.map((group) => {
+    const cells = group.rows.map((row) => {
+      const cityName = row.displayLabel || row.label;
+      const card = '<article class="dev-timestamp-city-card" tabindex="0" data-dev-city-id="' + escapeHtml(row.key) + '" data-dev-timestamp-row="' + escapeHtml(row.key) + '" aria-label="' + escapeHtml(cityName + (english ? ', long press to reorder' : '，长按拖动以调整顺序')) + '"><div class="dev-timestamp-city-heading"><strong class="dev-timestamp-city-name">' + escapeHtml(cityName) + '</strong><span class="dev-timestamp-city-zone is-inline"><code>' + escapeHtml(row.utcOffset) + '</code> · <code>' + escapeHtml(row.timeZone) + '</code></span></div><code class="dev-timestamp-city-time">' + escapeHtml(row.localTime) + '</code><div class="dev-timestamp-city-actions">' + copyButton(row, 'dev-timestamp-row-copy dev-timestamp-city-copy') + '</div></article>';
+      return '<div class="dev-timestamp-city-cell" data-dev-country-key="' + escapeHtml(group.countryKey) + '" data-dev-timestamp-country="' + escapeHtml(group.countryKey) + '" role="cell">' + card + '</div>';
+    }).join('');
+    return '<section class="dev-timestamp-country-card" data-dev-country-card="' + escapeHtml(group.countryKey) + '">' + group.header + '<div class="dev-timestamp-country-cities">' + cells + '</div></section>';
+  }).join('');
+  const activeCountry = groups.find((group) => group.countryKey === dev.timestampAddCityCountry);
+  const addForm = activeCountry
+    ? '<div class="dev-timestamp-city-form-row"><strong>' + escapeHtml((english ? 'Add a city to ' : '添加城市到 ') + activeCountry.country) + '</strong><div class="dev-timestamp-city-form" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '"><input class="dev-plain-input dev-timestamp-city-name-input" type="text" maxlength="60" autocomplete="off" placeholder="' + escapeHtml(english ? 'City name' : '城市名称') + '"><input class="dev-plain-input dev-timestamp-city-zone-input" type="text" maxlength="100" list="dev-timestamp-timezones" autocomplete="off" placeholder="America/New_York" aria-label="' + escapeHtml(english ? 'IANA time zone' : 'IANA 时区') + '"><button type="button" class="secondary dev-action" data-dev-action="timestamp-city-add" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '">' + escapeHtml(english ? 'Add' : '添加') + '</button><button type="button" class="secondary dev-action" data-dev-action="timestamp-city-add-cancel" data-dev-country-key="' + escapeHtml(activeCountry.countryKey) + '">' + escapeHtml(english ? 'Cancel' : '取消') + '</button></div></div>'
+    : '';
+  const cityHeading = english ? 'World Cities' : '世界城市';
+  const addCityCountryKey = countryGroupEntries[0]?.[0] || 'China';
+  const addCityButton = '<button type="button" class="dev-timestamp-add-city-button" data-dev-action="timestamp-city-add-open" data-dev-country-key="' + escapeHtml(addCityCountryKey) + '" aria-label="' + escapeHtml(english ? 'Add a city' : '添加城市') + '" title="' + escapeHtml(english ? 'Add a city' : '添加城市') + '">' + addCityIcon + '</button>';
+  const timezoneOptions = ['America/New_York', 'America/Los_Angeles', 'America/Chicago', 'America/Denver', 'America/Vancouver', 'America/Toronto', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Ho_Chi_Minh', 'UTC'].map((zone) => '<option value="' + zone + '"></option>').join('');
+  return '<div class="dev-timestamp-results">' + (showStandard ? '<div class="dev-timestamp-standard-grid">' + standardMarkup + '</div>' : '') + (showCities ? '<section class="dev-timestamp-city-section"><h4><span>' + escapeHtml(cityHeading) + '</span>' + addCityButton + '</h4><div class="dev-timestamp-country-list"><div class="dev-timestamp-country-matrix"' + matrixStyle + '>' + countryRows + '</div>' + addForm + '</div><datalist id="dev-timestamp-timezones">' + timezoneOptions + '</datalist></section>' : '') + '</div>';
+}
+function refreshDeveloperLiveOutput(comparison = null) {
+  if (state.section !== 'tools' || state.tool !== 'dev') return;
+  const countBadge = workspace.querySelector('[data-dev-json-line-count]');
+  if (countBadge) {
+    const count = developerJsonFormattedLineCount();
+    countBadge.hidden = !count;
+    countBadge.textContent = count ? developerJsonFormattedLineCountLabel(count) : '';
+  }
+  const compareStatus = workspace.querySelector('[data-dev-compare-status]');
+  if (compareStatus) {
+    const result = comparison || developerCompareResult();
+    const isError = result.status.startsWith(t('devInvalid'));
+    compareStatus.textContent = result.status;
+    compareStatus.hidden = !result.status;
+    compareStatus.classList.toggle('is-error', isError);
+    compareStatus.classList.toggle('is-different', !isError && result.changes.length > 0);
+    compareStatus.classList.toggle('is-same', Boolean(result.status) && !isError && result.changes.length === 0);
+  }
+  const host = workspace.querySelector('[data-dev-live-output]');
+  if (host) {
+    const scrollTop = host.scrollTop, scrollLeft = host.scrollLeft;
+    const page = workspace.querySelector('.dev-tools-page');
+    const pageScrollTop = page?.scrollTop || 0;
+    const windowScrollX = window.scrollX, windowScrollY = window.scrollY;
+    host.innerHTML = developerLiveOutputMarkup(comparison);
+    if (state.devTools.active === 'timestamp') {
+      host.scrollTop = scrollTop; host.scrollLeft = scrollLeft;
+      if (page) page.scrollTop = pageScrollTop;
+      if (window.scrollX !== windowScrollX || window.scrollY !== windowScrollY) window.scrollTo(windowScrollX, windowScrollY);
+    }
+  }
+}
+function updateDeveloperLiveState(field) {
+  const dev = state.devTools;
+  let comparison = null;
+  if (dev.active === 'json-format' && (field === 'formatInput' || field === 'formatUnescape')) {
+    if (!String(dev.formatInput || '').trim()) { dev.formatOutput = ''; dev.formatStatus = ''; dev.formatCollapsed = []; }
+    else { const result = formatDeveloperJson(dev.formatInput, dev.formatCompact); dev.formatOutput = result.output; dev.formatStatus = result.message; dev.formatCollapsed = []; }
+  } else if (dev.active === 'json-compare' && (field === 'compareLeft' || field === 'compareRight')) {
+    const result = developerCompareResult(); comparison = result; lastDeveloperCompareResult = result; dev.compareOutput = result.output; dev.compareStatus = result.status; syncDeveloperCompareEditors(result);
+  } else if (dev.active === 'text-stats' && field === 'textInput') {
+    dev.textOutput = developerTextStats(dev.textInput);
+  } else if (dev.active === 'timestamp' && ['timestampValue', 'timestampUnit', 'timestampDate'].includes(field)) {
+    if (field === 'timestampValue') dev.timestampMode = 'timestamp';
+    else if (field === 'timestampDate') dev.timestampMode = 'date';
+    if (dev.timestampLive && (field === 'timestampValue' || field === 'timestampDate')) {
+      stopDeveloperTimestampLive();
+      const liveButton = workspace.querySelector('[data-dev-action="timestamp-now"]');
+      if (liveButton) liveButton.setAttribute('aria-pressed', 'false');
+    }
+    syncDeveloperTimestampOutput();
+  }
+  saveDevTools(); refreshDeveloperLiveOutput(comparison);
+}
+function syncDeveloperJsonLineNumbers(editor) {
+  if (!editor?.matches?.('[data-dev-line-numbered]')) return;
+  if (editor.dataset.devField === 'compareLeft' || editor.dataset.devField === 'compareRight') {
+    syncDeveloperCompareEditor(editor, null, false);
+    return;
+  }
+  const host = editor.closest('.dev-code-editor');
+  const gutter = host?.querySelector('[data-dev-line-numbers]');
+  if (!gutter) return;
+  const numbers = developerJsonLineNumbers(editor.value);
+  host.style.setProperty('--dev-line-number-width', developerJsonLineGutterWidth(numbers.split('\n').length));
+  if (gutter.textContent !== numbers) gutter.textContent = numbers;
+  gutter.scrollTop = editor.scrollTop;
+}
+
+
+function devPaneSplitConfig(kind) {
+  const english = state.language === 'en';
+  const configs = {
+    format: { field: 'jsonFormatSplit', label: english ? 'Resize input and output widths' : '调整输入和输出宽度' },
+    compare: { field: 'jsonCompareSplit', label: english ? 'Resize JSON A and B widths' : '调整 JSON A、B 宽度' },
+    stats: { field: 'textStatsSplit', label: english ? 'Resize input and output widths' : '调整输入和输出宽度' },
+    timestamp: { field: 'timestampSplit', label: english ? 'Resize input and output widths' : '调整输入和输出宽度' },
+  };
+  return configs[kind] || configs.format;
+}
+function devPaneSplitStyle(kind) {
+  const value = DeveloperJsonEditor.clampSetting(state.devTools[devPaneSplitConfig(kind).field], 25, 75, 50);
+  return 'style="--dev-left-share:' + value + 'fr;--dev-right-share:' + (100 - value) + 'fr;"';
+}
+function devPaneSplitter(kind) {
+  const value = DeveloperJsonEditor.clampSetting(state.devTools[devPaneSplitConfig(kind).field], 25, 75, 50);
+  return '<div class="dev-pane-splitter" role="separator" aria-orientation="vertical" aria-label="' + escapeHtml(devPaneSplitConfig(kind).label) + '" aria-valuemin="25" aria-valuemax="75" aria-valuenow="' + value + '" tabindex="0" data-dev-pane-splitter="' + kind + '"></div>';
+}
+function applyDeveloperPaneSplit(grid, kind, value) {
+  const config = devPaneSplitConfig(kind);
+  const split = DeveloperJsonEditor.clampSetting(value, 25, 75, 50);
+  state.devTools[config.field] = split;
+  const relatedLayout = kind === 'compare' ? grid?.closest('.dev-workbench.dev-json-compare') : null;
+  [grid, relatedLayout].filter(Boolean).forEach((target) => {
+    target.style.setProperty('--dev-left-share', String(split) + 'fr');
+    target.style.setProperty('--dev-right-share', String(100 - split) + 'fr');
+  });
+  const separator = grid?.querySelector('[data-dev-pane-splitter="' + kind + '"]');
+  if (separator) separator.setAttribute('aria-valuenow', String(split));
+  if (kind === 'compare') updateDeveloperCompareLineMappings();
+  return split;
+}
+let activeDeveloperPaneResize = null;
+function finishDeveloperPaneResize(event = null) {
+  const resize = activeDeveloperPaneResize;
+  if (!resize || (event?.pointerId != null && resize.pointerId !== event.pointerId)) return;
+  activeDeveloperPaneResize = null;
+  document.body.classList.remove('dev-pane-resizing');
+  try { resize.separator.releasePointerCapture?.(resize.pointerId); } catch {}
+  saveDevTools();
+}
+workspace.addEventListener('pointerdown', (event) => {
+  const separator = event.target.closest?.('[data-dev-pane-splitter]');
+  if (!separator || event.button !== 0) return;
+  const kind = separator.dataset.devPaneSplitter;
+  const grid = separator.closest('[data-dev-pane-grid]');
+  if (!grid || window.matchMedia('(max-width: 760px)').matches) return;
+  const rect = grid.getBoundingClientRect();
+  if (rect.width <= 0) return;
+  event.preventDefault();
+  activeDeveloperPaneResize = { separator, grid, kind, pointerId: event.pointerId };
+  separator.setPointerCapture?.(event.pointerId);
+  document.body.classList.add('dev-pane-resizing');
+});
+window.addEventListener('pointermove', (event) => {
+  const resize = activeDeveloperPaneResize;
+  if (!resize || resize.pointerId !== event.pointerId) return;
+  const rect = resize.grid.getBoundingClientRect();
+  const style = getComputedStyle(resize.grid);
+  const gap = Number.parseFloat(style.columnGap) || 0;
+  const handleWidth = resize.separator.getBoundingClientRect().width || 12;
+  const available = Math.max(1, rect.width - gap * 2 - handleWidth);
+  const leftWidth = event.clientX - rect.left - gap - handleWidth / 2;
+  applyDeveloperPaneSplit(resize.grid, resize.kind, leftWidth / available * 100);
+});
+window.addEventListener('pointerup', finishDeveloperPaneResize);
+window.addEventListener('pointercancel', finishDeveloperPaneResize);
+window.addEventListener('blur', () => finishDeveloperPaneResize());
+workspace.addEventListener('keydown', (event) => {
+  const separator = event.target.closest?.('[data-dev-pane-splitter]');
+  if (!separator) return;
+  const kind = separator.dataset.devPaneSplitter;
+  const config = devPaneSplitConfig(kind);
+  const current = DeveloperJsonEditor.clampSetting(state.devTools[config.field], 25, 75, 50);
+  let next = current;
+  if (event.key === 'ArrowLeft') next -= 2;
+  else if (event.key === 'ArrowRight') next += 2;
+  else if (event.key === 'Home') next = 25;
+  else if (event.key === 'End') next = 75;
+  else return;
+  event.preventDefault();
+  applyDeveloperPaneSplit(separator.closest('[data-dev-pane-grid]'), kind, next);
+  saveDevTools();
+});
+
+
+let activeTimestampCountryDrag = null;
+function finishTimestampCountryDrag(event = null) {
+  const drag = activeTimestampCountryDrag;
+  if (!drag || (event?.pointerId != null && drag.pointerId !== event.pointerId)) return;
+  clearTimeout(drag.timer);
+  if (drag.activated) drag.card.dataset.suppressCountryToggleUntil = String(Date.now() + 600);
+  drag.card.classList.remove('is-long-press', 'is-dragging');
+  try { if (drag.pointerId != null && drag.card.hasPointerCapture?.(drag.pointerId)) drag.card.releasePointerCapture(drag.pointerId); } catch {}
+  activeTimestampCountryDrag = null;
+  document.body.classList.remove('dev-timestamp-country-dragging');
+  if (!drag.activated || !drag.moved) return;
+  state.devTools.timestampCountryOrder = [...drag.list.querySelectorAll('.dev-timestamp-country-header-cell[data-dev-country-id]')].map((cell) => cell.dataset.devCountryId);
+  saveDevTools();
+  refreshDeveloperLiveOutput();
+  toast(state.language === 'en' ? 'Country order saved.' : '国家顺序已保存。', 'info');
+}
+function beginTimestampCountryDrag(card, list, point) {
+  if (activeTimestampCountryDrag) finishTimestampCountryDrag();
+  if (activeTimestampCityDrag) finishTimestampCityDrag();
+  const drag = { card, list, pointerId: point.pointerId, touchId: point.touchId, startX: point.clientX, startY: point.clientY, activated: false, moved: false, timer: null };
+  activeTimestampCountryDrag = drag;
+  drag.timer = setTimeout(() => {
+    if (activeTimestampCountryDrag !== drag) return;
+    drag.activated = true;
+    drag.card.classList.add('is-long-press', 'is-dragging');
+    document.body.classList.add('dev-timestamp-country-dragging');
+    try { if (drag.pointerId != null) drag.card.setPointerCapture?.(drag.pointerId); } catch {}
+  }, 420);
+}
+function updateTimestampCountryDragPosition(clientX, clientY) {
+  const drag = activeTimestampCountryDrag;
+  if (!drag?.activated) return;
+  const matrix = drag.list.querySelector('.dev-timestamp-country-matrix');
+  if (!matrix) return;
+  const matrixRect = matrix.getBoundingClientRect();
+  const edge = Math.min(42, matrixRect.width * 0.18);
+  if (clientX < matrixRect.left + edge) matrix.scrollLeft -= 12;
+  else if (clientX > matrixRect.right - edge) matrix.scrollLeft += 12;
+  const target = document.elementFromPoint(clientX, clientY)?.closest?.('.dev-timestamp-country-header-cell[data-dev-country-id]');
+  const sourceGroup = drag.card.closest('.dev-timestamp-country-card');
+  const targetGroup = target?.closest('.dev-timestamp-country-card');
+  if (!target || !matrix || !sourceGroup || !targetGroup || target === drag.card) return;
+  const rect = target.getBoundingClientRect();
+  const after = clientX > rect.left + rect.width / 2;
+  const order = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')].map((card) => card.dataset.devCountryCard);
+  const fromIndex = order.indexOf(drag.card.dataset.devCountryId);
+  const targetIndex = order.indexOf(target.dataset.devCountryId);
+  if (fromIndex < 0 || targetIndex < 0) return;
+  const nextIndex = targetIndex + (after ? 1 : 0);
+  if (fromIndex === nextIndex || fromIndex + 1 === nextIndex) return;
+  order.splice(fromIndex, 1);
+  const insertionIndex = Math.max(0, Math.min(order.length, nextIndex > fromIndex ? nextIndex - 1 : nextIndex));
+  order.splice(insertionIndex, 0, drag.card.dataset.devCountryId);
+  if (order.every((key, index) => key === [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')][index]?.dataset.devCountryCard)) return;
+  const groups = [...matrix.querySelectorAll(':scope > .dev-timestamp-country-card')];
+  const beforeRects = new Map(groups.map((card) => [card, card.getBoundingClientRect()]));
+  const reference = targetGroup.nextElementSibling;
+  if (after) matrix.insertBefore(sourceGroup, reference);
+  else matrix.insertBefore(sourceGroup, targetGroup);
+  drag.moved = true;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  for (const card of groups) {
+    if (!card.isConnected) continue;
+    const first = beforeRects.get(card);
+    const last = card.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    try {
+      card.animate?.([
+        { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' },
+        { transform: 'translate3d(0, 0, 0)' },
+      ], { duration: 190, easing: 'cubic-bezier(.2, .75, .25, 1)' });
+    } catch {}
+  }
+}
+workspace.addEventListener('pointerdown', (event) => {
+  if (state.section !== 'tools' || state.tool !== 'dev' || state.devTools.active !== 'timestamp') return;
+  const handle = event.target.closest?.('[data-dev-country-drag-handle]');
+  const card = handle?.closest('.dev-timestamp-country-header-cell[data-dev-country-id]');
+  if (!handle || !card || event.pointerType === 'touch' || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  const list = card.closest('.dev-timestamp-country-list');
+  if (!list) return;
+  beginTimestampCountryDrag(card, list, { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY });
+});
+workspace.addEventListener('touchstart', (event) => {
+  if (state.section !== 'tools' || state.tool !== 'dev' || state.devTools.active !== 'timestamp') return;
+  const touch = event.changedTouches?.[0];
+  const handle = event.target.closest?.('[data-dev-country-drag-handle]');
+  const card = handle?.closest('.dev-timestamp-country-header-cell[data-dev-country-id]');
+  if (!touch || !handle || !card) return;
+  const list = card.closest('.dev-timestamp-country-list');
+  if (!list) return;
+  beginTimestampCountryDrag(card, list, { touchId: touch.identifier, clientX: touch.clientX, clientY: touch.clientY });
+}, { passive: true });
+document.addEventListener('pointermove', (event) => {
+  const drag = activeTimestampCountryDrag;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (!drag.activated) {
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 10) {
+      clearTimeout(drag.timer);
+      activeTimestampCountryDrag = null;
+    }
+    return;
+  }
+  event.preventDefault();
+  updateTimestampCountryDragPosition(event.clientX, event.clientY);
+});
+document.addEventListener('touchmove', (event) => {
+  const drag = activeTimestampCountryDrag;
+  if (!drag || drag.touchId == null) return;
+  const touch = [...(event.changedTouches || [])].find((item) => item.identifier === drag.touchId);
+  if (!touch) return;
+  if (!drag.activated) {
+    if (Math.hypot(touch.clientX - drag.startX, touch.clientY - drag.startY) > 10) {
+      clearTimeout(drag.timer);
+      activeTimestampCountryDrag = null;
+    }
+    return;
+  }
+  event.preventDefault();
+  updateTimestampCountryDragPosition(touch.clientX, touch.clientY);
+}, { passive: false });
+document.addEventListener('touchend', (event) => {
+  if (activeTimestampCountryDrag?.touchId != null && [...(event.changedTouches || [])].some((item) => item.identifier === activeTimestampCountryDrag.touchId)) finishTimestampCountryDrag();
+});
+document.addEventListener('touchcancel', (event) => {
+  if (activeTimestampCountryDrag?.touchId != null && [...(event.changedTouches || [])].some((item) => item.identifier === activeTimestampCountryDrag.touchId)) finishTimestampCountryDrag();
+});
+document.addEventListener('pointerup', finishTimestampCountryDrag);
+document.addEventListener('pointercancel', finishTimestampCountryDrag);
+window.addEventListener('blur', () => finishTimestampCountryDrag());
+
+let activeTimestampCityDrag = null;
+function timestampCityOrderInMatrix(matrix, countryKey) {
+  return [...matrix.querySelectorAll('.dev-timestamp-city-cell')]
+    .filter((cell) => cell.dataset.devCountryKey === countryKey)
+    .map((cell) => cell.querySelector('[data-dev-city-id]'))
+    .filter(Boolean);
+}
+function finishTimestampCityDrag(event = null) {
+  const drag = activeTimestampCityDrag;
+  if (!drag || (event?.pointerId != null && drag.pointerId !== event.pointerId)) return;
+  clearTimeout(drag.timer);
+  drag.card.classList.remove('is-long-press', 'is-dragging');
+  try { if (drag.pointerId != null && drag.card.hasPointerCapture?.(drag.pointerId)) drag.card.releasePointerCapture(drag.pointerId); } catch {}
+  activeTimestampCityDrag = null;
+  document.body.classList.remove('dev-timestamp-city-dragging');
+  if (!drag.activated || !drag.moved) return;
+  const visibleOrder = timestampCityOrderInMatrix(drag.grid, drag.countryKey).map((card) => card.dataset.devCityId);
+  const cityMode = state.devTools.timestampMode === 'date' && developerTimestampResult('date').ok ? 'date' : 'timestamp';
+  const allRows = developerTimestampResult(cityMode).rows.filter((row) => row.city && row.countryKey === drag.countryKey).map((row) => row.key);
+  const visible = new Set(visibleOrder);
+  state.devTools.timestampCityOrder[drag.countryKey] = [...visibleOrder, ...allRows.filter((key) => !visible.has(key))];
+  saveDevTools();
+  refreshDeveloperLiveOutput();
+  toast(state.language === 'en' ? 'City order saved.' : '城市顺序已保存。', 'info');
+}
+workspace.addEventListener('pointerdown', (event) => {
+  if (state.section !== 'tools' || state.tool !== 'dev' || state.devTools.active !== 'timestamp') return;
+  const card = event.target.closest?.('[data-dev-city-id]');
+  if (!card || event.pointerType === 'touch' || event.target.closest('button, input, select, textarea') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  if (activeTimestampCityDrag) finishTimestampCityDrag();
+  const grid = card.closest('.dev-timestamp-country-matrix');
+  const countryKey = card.closest('.dev-timestamp-city-cell')?.dataset.devCountryKey;
+  if (!grid || !countryKey) return;
+  const drag = { card, grid, countryKey, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, activated: false, moved: false, timer: null };
+  activeTimestampCityDrag = drag;
+  drag.timer = setTimeout(() => {
+    if (activeTimestampCityDrag !== drag) return;
+    drag.activated = true;
+    drag.card.classList.add('is-long-press', 'is-dragging');
+    document.body.classList.add('dev-timestamp-city-dragging');
+    try { drag.card.setPointerCapture?.(drag.pointerId); } catch {}
+  }, 420);
+});
+function updateTimestampCityDragPosition(clientX, clientY) {
+  const drag = activeTimestampCityDrag;
+  if (!drag?.activated) return;
+  const target = document.elementFromPoint(clientX, clientY)?.closest?.('[data-dev-city-id]');
+  const targetCell = target?.closest?.('.dev-timestamp-city-cell');
+  if (!target || target === drag.card || targetCell?.dataset.devCountryKey !== drag.countryKey) return;
+  const cards = timestampCityOrderInMatrix(drag.grid, drag.countryKey);
+  const fromIndex = cards.indexOf(drag.card);
+  const targetIndex = cards.indexOf(target);
+  if (fromIndex < 0 || targetIndex < 0) return;
+  const rect = target.getBoundingClientRect();
+  const after = clientY > rect.top + rect.height / 2;
+  let nextIndex = targetIndex + (after ? 1 : 0);
+  if (fromIndex < nextIndex) nextIndex--;
+  if (fromIndex === nextIndex) return;
+  const beforeRects = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
+  const nextOrder = [...cards];
+  nextOrder.splice(fromIndex, 1);
+  nextOrder.splice(nextIndex, 0, drag.card);
+  const cells = [...drag.grid.querySelectorAll('.dev-timestamp-city-cell')].filter((cell) => cell.dataset.devCountryKey === drag.countryKey);
+  cells.forEach((cell) => cell.querySelector('[data-dev-city-id]')?.remove());
+  nextOrder.forEach((card, index) => cells[index]?.append(card));
+  drag.moved = true;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  for (const card of nextOrder) {
+    const first = beforeRects.get(card);
+    const last = card.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    try { card.animate?.([{ transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 170, easing: 'cubic-bezier(.2, .75, .25, 1)' }); } catch {}
+  }
+}
+document.addEventListener('pointermove', (event) => {
+  const drag = activeTimestampCityDrag;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (!drag.activated) {
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 10) {
+      clearTimeout(drag.timer);
+      activeTimestampCityDrag = null;
+    }
+    return;
+  }
+  event.preventDefault();
+  updateTimestampCityDragPosition(event.clientX, event.clientY);
+});
+workspace.addEventListener('touchstart', (event) => {
+  if (state.section !== 'tools' || state.tool !== 'dev' || state.devTools.active !== 'timestamp') return;
+  const touch = event.changedTouches?.[0];
+  const card = event.target.closest?.('[data-dev-city-id]');
+  if (!touch || !card || event.target.closest('button, input, select, textarea')) return;
+  if (activeTimestampCityDrag) finishTimestampCityDrag();
+  const grid = card.closest('.dev-timestamp-country-matrix');
+  const countryKey = card.closest('.dev-timestamp-city-cell')?.dataset.devCountryKey;
+  if (!grid || !countryKey) return;
+  const drag = { card, grid, countryKey, touchId: touch.identifier, startX: touch.clientX, startY: touch.clientY, activated: false, moved: false, timer: null };
+  activeTimestampCityDrag = drag;
+  drag.timer = setTimeout(() => {
+    if (activeTimestampCityDrag !== drag) return;
+    drag.activated = true;
+    drag.card.classList.add('is-long-press', 'is-dragging');
+    document.body.classList.add('dev-timestamp-city-dragging');
+  }, 420);
+}, { passive: true });
+document.addEventListener('touchmove', (event) => {
+  const drag = activeTimestampCityDrag;
+  if (!drag || drag.touchId == null) return;
+  const touch = [...(event.changedTouches || [])].find((item) => item.identifier === drag.touchId);
+  if (!touch) return;
+  if (!drag.activated) {
+    if (Math.hypot(touch.clientX - drag.startX, touch.clientY - drag.startY) > 10) {
+      clearTimeout(drag.timer);
+      activeTimestampCityDrag = null;
+    }
+    return;
+  }
+  event.preventDefault();
+  updateTimestampCityDragPosition(touch.clientX, touch.clientY);
+}, { passive: false });
+document.addEventListener('touchend', (event) => {
+  if (activeTimestampCityDrag?.touchId != null && [...(event.changedTouches || [])].some((item) => item.identifier === activeTimestampCityDrag.touchId)) finishTimestampCityDrag();
+});
+document.addEventListener('touchcancel', (event) => {
+  if (activeTimestampCityDrag?.touchId != null && [...(event.changedTouches || [])].some((item) => item.identifier === activeTimestampCityDrag.touchId)) finishTimestampCityDrag();
+});
+document.addEventListener('pointerup', finishTimestampCityDrag);
+document.addEventListener('pointercancel', finishTimestampCityDrag);
+window.addEventListener('blur', () => finishTimestampCityDrag());
+let devModeTransitionPending = false;
+function developerTool() {
+  const visibleModes = getVisibleDevToolOrder();
+  const mode = visibleModes.includes(state.devTools.active) ? state.devTools.active : visibleModes[0];
+  if (state.devTools.active !== mode) { state.devTools.active = mode; saveDevTools(); }
+  const modes = visibleModes.map((id) => '<button type="button" class="dev-mode-option' + (mode === id ? ' active' : '') + '" role="tab" aria-selected="' + String(mode === id) + '" aria-label="' + escapeHtml(devModeLabel(id)) + '" title="' + escapeHtml(devModeLabel(id)) + '" data-dev-mode="' + id + '"><span class="dev-mode-option-icon">' + devModeIcon(id) + '</span></button>').join('');
+  const content = mode === 'json-format' ? renderDeveloperJsonFormat() : mode === 'json-compare' ? renderDeveloperCompare() : mode === 'text-stats' ? renderDeveloperStats() : mode === 'timestamp' ? renderDeveloperTimestamp() : convert();
+  const outputOverlay = mode === 'json-format' && state.devTools.formatOutputFullscreen ? developerJsonOutputPaneMarkup(true) : '';
+  const modeSwitch = '<div class="dev-mode-floating-nav" role="group" aria-label="' + escapeHtml(t('development')) + '"><div class="dev-mode-floating-options" role="tablist" aria-label="' + escapeHtml(t('development')) + '">' + modes + '</div></div>';
+  const toolClass = 'dev-current-tool' + (devModeTransitionPending ? ' dev-mode-enter' : '');
+  return '<section class="dev-tools-page dev-is-fullscreen' + (mode === 'json-format' && state.devTools.formatOutputFullscreen ? ' dev-output-modal-open' : mode === 'json-compare' && state.devTools.compareFullscreen ? ' dev-compare-modal-open' : '') + '">' + modeSwitch + '<div class="dev-tools-body"><div class="' + toolClass + '">' + content + '</div></div>' + outputOverlay + '</section>';
+}
+function syncDeveloperFullscreenFrame() {
+  if (!document.body.classList.contains('dev-tools-fullscreen')) {
+    document.body.style.removeProperty('--dev-fullscreen-top');
+    return;
+  }
+  const header = document.querySelector('.app-header');
+  if (!header) return;
+  const headerBottom = Math.max(0, header.getBoundingClientRect().bottom);
+  const toolNavBottom = nav.hidden ? 0 : Math.max(0, nav.getBoundingClientRect().bottom);
+  document.body.style.setProperty('--dev-fullscreen-top', Math.ceil(Math.max(headerBottom, toolNavBottom) + 2) + 'px');
+}
+
+let developerTimestampLiveTimer = null;
+function stopDeveloperTimestampLive() {
+  if (developerTimestampLiveTimer) clearInterval(developerTimestampLiveTimer);
+  developerTimestampLiveTimer = null;
+  state.devTools.timestampLive = false;
+}
+function setDeveloperTimestampToNow() {
+  const dev = state.devTools;
+  const now = Date.now();
+  dev.timestampDate = localDateTimeValue(new Date(now));
+  dev.timestampValue = String(dev.timestampUnit === 'ms' ? now : Math.floor(now / 1000));
+}
+function updateDeveloperTimestampLiveDisplay() {
+  const dev = state.devTools;
+  if (!dev.timestampLive) return;
+  if (state.section !== 'tools' || state.tool !== 'dev' || dev.active !== 'timestamp') { stopDeveloperTimestampLive(); return; }
+  setDeveloperTimestampToNow();
+  syncDeveloperTimestampOutput();
+  refreshDeveloperLiveOutput();
+  const inputs = workspace.querySelectorAll('[data-dev-field="timestampValue"], [data-dev-field="timestampDate"]');
+  inputs.forEach((input) => { if (document.activeElement !== input) input.value = input.dataset.devField === 'timestampDate' ? dev.timestampDate : dev.timestampValue; });
+}
+function runDeveloperAction(action, sourceEvent = null) {
+  const dev = state.devTools;
+  if (action === 'json-output-fullscreen') dev.formatOutputFullscreen = !dev.formatOutputFullscreen;
+  else if (action === 'json-compare-fullscreen') dev.compareFullscreen = !dev.compareFullscreen;
+  else if (action === 'json-example' || action === 'json-a-example' || action === 'json-b-example') {
+    const example = action === 'json-b-example' ? '{\n  "name": "OneBox",\n  "version": 2,\n  "features": ["calendar", "reader"]\n}' : '{\n  "name": "OneBox",\n  "version": 1,\n  "features": ["calendar"]\n}';
+    if (action === 'json-a-example') dev.compareLeft = example; else if (action === 'json-b-example') dev.compareRight = example; else dev.formatInput = example;
+    if (action === 'json-example') { const result = formatDeveloperJson(dev.formatInput, dev.formatCompact); dev.formatOutput = result.output; dev.formatStatus = result.message; dev.formatCollapsed = []; }
+    else { const result = developerCompareResult(); dev.compareOutput = result.output; dev.compareStatus = result.status; }
+  } else if (action === 'json-clear') dev.formatInput = '', dev.formatOutput = '', dev.formatStatus = '';
+  else if (action === 'json-a-clear') dev.compareLeft = '', dev.compareOutput = '', dev.compareStatus = '';
+  else if (action === 'json-b-clear') dev.compareRight = '', dev.compareOutput = '', dev.compareStatus = '';
+  else if (action === 'json-format' || action === 'json-minify') {
+    const compact = action === 'json-minify'; const result = formatDeveloperJson(dev.formatInput, compact); dev.formatCompact = compact; dev.formatOutput = result.output; dev.formatStatus = result.message; dev.formatCollapsed = [];
+    if (result.ok) addDevRecord('json-format', { input: devRecordText(dev.formatInput), output: devRecordText(result.output), compact, unescape: dev.formatUnescape });
+  } else if (action === 'json-compare') {
+    try {
+      const left = parseDeveloperJson(dev.compareLeft).value; const right = parseDeveloperJson(dev.compareRight).value; const changes = compareDeveloperJson(left, right); dev.compareOutput = changes.length ? changes.map((item) => item.path + '\n− ' + item.before + '\n+ ' + item.after).join('\n\n') : '✓ ' + t('devSame'); dev.compareStatus = changes.length ? t('devDifferent').replace('{count}', changes.length) : t('devSame');
+      addDevRecord('json-compare', { left: devRecordText(dev.compareLeft), right: devRecordText(dev.compareRight), output: devRecordText(dev.compareOutput), status: dev.compareStatus });
+    } catch (error) { dev.compareOutput = ''; dev.compareStatus = t('devInvalid') + (error?.message ? '：' + error.message : ''); }
+  } else if (action === 'text-clear') dev.textInput = '', dev.textOutput = null;
+  else if (action === 'text-analyze') { dev.textOutput = developerTextStats(dev.textInput); addDevRecord('text-stats', { text: devRecordText(dev.textInput, 30000), output: dev.textOutput }); }
+  else if (action === 'timestamp-mode') { dev.timestampMode = sourceEvent?.target?.closest?.('[data-dev-value]')?.dataset?.devValue || dev.timestampMode; syncDeveloperTimestampOutput(); }
+  else if (action === 'timestamp-now') {
+    if (dev.timestampLive) stopDeveloperTimestampLive();
+    else {
+      dev.timestampLive = true;
+      setDeveloperTimestampToNow();
+      developerTimestampLiveTimer = setInterval(updateDeveloperTimestampLiveDisplay, 1000);
+    }
+    syncDeveloperTimestampOutput();
+  }
+  else if (action === 'timestamp-clear') { stopDeveloperTimestampLive(); dev.timestampValue = ''; dev.timestampDate = ''; dev.timestampOutput = ''; dev.timestampStatus = ''; }
+  else if (action === 'timestamp-city-expand') {
+    const countryKey = sourceEvent?.target?.closest?.('[data-dev-country-key]')?.dataset?.devCountryKey;
+    const collapsed = new Set(dev.timestampCollapsedCountries || []);
+    if (collapsed.has(countryKey)) collapsed.delete(countryKey); else collapsed.add(countryKey);
+    dev.timestampCollapsedCountries = [...collapsed];
+  }
+  else if (action === 'timestamp-city-add-open') {
+    const countryKey = sourceEvent?.target?.closest?.('[data-dev-country-key]')?.dataset?.devCountryKey;
+    dev.timestampAddCityCountry = dev.timestampAddCityCountry === countryKey ? '' : countryKey;
+  }
+  else if (action === 'timestamp-city-add-cancel') dev.timestampAddCityCountry = '';
+  else if (action === 'timestamp-city-add') {
+    const countryKey = sourceEvent?.target?.closest?.('[data-dev-country-key]')?.dataset?.devCountryKey;
+    const row = sourceEvent?.target?.closest?.('.dev-timestamp-country-row');
+    const name = String(row?.querySelector('.dev-timestamp-city-name-input')?.value || '').trim().slice(0, 60);
+    const timeZone = String(row?.querySelector('.dev-timestamp-city-zone-input')?.value || '').trim();
+    if (!DEV_TIMESTAMP_COUNTRIES.some((country) => country.key === countryKey)) return toast(state.language === 'en' ? 'Choose a country first.' : '未找到对应国家。', 'error');
+    if (!name) return toast(state.language === 'en' ? 'Enter a city name.' : '请输入城市名称。', 'error');
+    if (!validDeveloperTimeZone(timeZone)) return toast(state.language === 'en' ? 'Enter a valid IANA time zone.' : '请输入有效的 IANA 时区。', 'error');
+    const duplicate = (dev.timestampCustomCities || []).some((city) => city.countryKey === countryKey && city.name.toLocaleLowerCase() === name.toLocaleLowerCase() && city.timeZone === timeZone);
+    if (duplicate) return toast(state.language === 'en' ? 'This city and time zone are already listed.' : '这个城市和时区已存在。', 'error');
+    dev.timestampCustomCities = [...(dev.timestampCustomCities || []), { id: uid(), countryKey, name, timeZone }].slice(-100);
+    dev.timestampExpandedCountries = [...new Set([...(dev.timestampExpandedCountries || []), countryKey])];
+    dev.timestampCollapsedCountries = (dev.timestampCollapsedCountries || []).filter((key) => key !== countryKey);
+    dev.timestampAddCityCountry = '';
+    toast(state.language === 'en' ? 'City added.' : '城市已添加。', 'info');
+  }
+  else if (action === 'timestamp-save' || action === 'timestamp-convert') {
+    syncDeveloperTimestampOutput();
+  }
+  else if (action === 'timestamp-copy-value') { const key = sourceEvent?.target?.closest?.('[data-dev-value]')?.dataset?.devValue; const mode = sourceEvent?.target?.closest?.('[data-dev-mode]')?.dataset?.devMode || dev.timestampMode; const result = developerTimestampResult(mode); const row = result.rows?.find((item) => item.key === key) || (String(key || '').startsWith('city-') ? developerTimestampRows(developerTimestampCityDate(), mode).find((item) => item.key === key) : null); if (row) navigator.clipboard?.writeText(row.value).then(() => toast(t('copied'))).catch(() => toast(state.language === 'en' ? 'Clipboard access was denied' : '浏览器不允许访问剪贴板，请手动复制', 'error')); }
+  const timestampPage = dev.active === 'timestamp' ? workspace.querySelector('.dev-tools-page') : null;
+  const timestampPageScrollTop = timestampPage?.scrollTop;
+  const timestampWindowScroll = timestampPage ? { x: window.scrollX, y: window.scrollY } : null;
+  saveDevTools(); render();
+  if (timestampPageScrollTop != null) requestAnimationFrame(() => {
+    const nextPage = workspace.querySelector('.dev-tools-page');
+    if (nextPage) nextPage.scrollTop = timestampPageScrollTop;
+    if (timestampWindowScroll) window.scrollTo(timestampWindowScroll.x, timestampWindowScroll.y);
+  });
+}
+function loadDeveloperRecord(kind, id) {
+  const record = (state.devTools.records[kind] || []).find((item) => item.id === id);
+  if (!record) return;
+  state.devTools.active = kind;
+  if (kind === 'json-format') Object.assign(state.devTools, { formatInput: record.input || '', formatOutput: record.output || '', formatCompact: record.compact === true, formatUnescape: record.unescape !== false, formatCollapsed: [], formatStatus: t('devValid') });
+  if (kind === 'json-compare') Object.assign(state.devTools, { compareLeft: record.left || '', compareRight: record.right || '', compareOutput: record.output || '', compareStatus: record.status || '' });
+  if (kind === 'text-stats') Object.assign(state.devTools, { textInput: record.text || '', textOutput: record.output || null });
+  if (kind === 'timestamp') Object.assign(state.devTools, { timestampMode: record.mode === 'date' ? 'date' : 'timestamp', timestampUnit: record.unit === 'ms' ? 'ms' : 's', timestampValue: record.value || '', timestampDate: record.date || '', timestampOutput: record.output || '', timestampStatus: record.status || '' });
+  state.devTools.historyOpen = false;
+  saveDevTools(); render();
+}
+function developerCopyOutput() {
+  const dev = state.devTools;
+  const output = dev.active === 'json-format' ? dev.formatOutput : dev.active === 'json-compare' ? dev.compareOutput : dev.active === 'timestamp' ? dev.timestampOutput : JSON.stringify(dev.textOutput || developerTextStats(dev.textInput), null, 2);
+  if (!output) return toast(state.language === 'en' ? 'There is no result to copy yet.' : '还没有可复制的结果。', 'error');
+  navigator.clipboard?.writeText(output).then(() => toast(t('copied'))).catch(() => toast(state.language === 'en' ? 'Clipboard access was denied' : '浏览器不允许访问剪贴板，请手动复制', 'error'));
+}
+
+// Converter ------------------------------------------------------------------
+const units = {
+  length: { name: '长度 / Length', units: [['米', 'm', 1], ['千米', 'km', 1000], ['厘米', 'cm', .01], ['毫米', 'mm', .001], ['微米', 'μm', 1e-6], ['纳米', 'nm', 1e-9], ['英寸', 'in', .0254], ['英尺', 'ft', .3048], ['码', 'yd', .9144], ['英里', 'mi', 1609.344], ['海里', 'nmi', 1852]] },
+  weight: { name: '重量 / Weight', units: [['克', 'g', 1], ['毫克', 'mg', .001], ['千克', 'kg', 1000], ['吨', 't', 1e6], ['斤', '斤', 500], ['磅', 'lb', 453.59237], ['盎司', 'oz', 28.349523125], ['英石', 'st', 6350.29318]] },
+  area: { name: '面积 / Area', units: [['平方米', 'm²', 1], ['平方千米', 'km²', 1e6], ['平方厘米', 'cm²', 1e-4], ['平方毫米', 'mm²', 1e-6], ['公顷', 'ha', 1e4], ['亩', '亩', 2000 / 3], ['平方英尺', 'ft²', .09290304], ['平方码', 'yd²', .83612736], ['英亩', 'acre', 4046.8564224], ['平方英里', 'mi²', 2589988.110336]] },
+  volume: { name: '体积 / Volume', units: [['升', 'L', 1], ['微升', 'μL', 1e-6], ['毫升', 'mL', .001], ['立方厘米', 'cm³', .001], ['立方米', 'm³', 1000], ['茶匙', 'tsp', .00492892159375], ['汤匙', 'tbsp', .01478676478125], ['杯', 'cup', .2365882365], ['品脱', 'pt', .473176473], ['夸脱', 'qt', .946352946], ['美制加仑', 'gal', 3.785411784]] },
+  speed: { name: '速度 / Speed', units: [['米/秒', 'm/s', 1], ['厘米/秒', 'cm/s', .01], ['千米/秒', 'km/s', 1000], ['千米/时', 'km/h', 1 / 3.6], ['英尺/秒', 'ft/s', .3048], ['英里/时', 'mph', .44704], ['节', 'kn', .514444444]] },
+  time: { name: '时间 / Time', units: [['纳秒', 'ns', 1e-9], ['微秒', 'μs', 1e-6], ['毫秒', 'ms', .001], ['秒', 's', 1], ['分钟', 'min', 60], ['小时', 'h', 3600], ['天', 'd', 86400], ['周', 'wk', 604800]] },
+  data: { name: '数据 / Data', units: [['比特', 'bit', .125], ['字节', 'B', 1], ['千字节', 'kB', 1000], ['千字节', 'KiB', 1024], ['兆字节', 'MB', 1e6], ['兆字节', 'MiB', 1024 ** 2], ['吉字节', 'GB', 1e9], ['吉字节', 'GiB', 1024 ** 3], ['太字节', 'TB', 1e12], ['太字节', 'TiB', 1024 ** 4], ['拍字节', 'PB', 1e15]] },
+  pressure: { name: '压强 / Pressure', units: [['帕斯卡', 'Pa', 1], ['千帕', 'kPa', 1000], ['兆帕', 'MPa', 1e6], ['巴', 'bar', 100000], ['标准大气压', 'atm', 101325], ['毫米汞柱', 'mmHg', 133.322387415], ['磅力/平方英寸', 'psi', 6894.757293168]] },
+  energy: { name: '能量 / Energy', units: [['焦耳', 'J', 1], ['千焦', 'kJ', 1000], ['卡路里', 'cal', 4.184], ['千卡', 'kcal', 4184], ['瓦时', 'Wh', 3600], ['千瓦时', 'kWh', 3600000], ['电子伏', 'eV', 1.602176634e-19]] },
+  power: { name: '功率 / Power', units: [['瓦', 'W', 1], ['千瓦', 'kW', 1000], ['兆瓦', 'MW', 1e6], ['马力', 'hp', 745.699871582]] },
+  force: { name: '力 / Force', units: [['牛顿', 'N', 1], ['千牛', 'kN', 1000], ['千克力', 'kgf', 9.80665], ['磅力', 'lbf', 4.4482216152605]] },
+  angle: { name: '角度 / Angle', units: [['弧度', 'rad', 1], ['度', '°', Math.PI / 180], ['百分度', 'grad', Math.PI / 200], ['角分', 'arcmin', Math.PI / 10800], ['角秒', 'arcsec', Math.PI / 648000]] },
+  frequency: { name: '频率 / Frequency', units: [['赫兹', 'Hz', 1], ['千赫兹', 'kHz', 1000], ['兆赫兹', 'MHz', 1e6], ['吉赫兹', 'GHz', 1e9]] },
+  torque: { name: '扭矩 / Torque', units: [['牛顿·米', 'N·m', 1], ['千克力·米', 'kgf·m', 9.80665], ['磅力·英尺', 'lbf·ft', 1.355817948]] },
+  temperature: { name: '温度 / Temperature', units: [['摄氏度', '°C', 'C'], ['华氏度', '°F', 'F'], ['开尔文', 'K', 'K']] },
+};
+const conversionRows = Object.fromEntries(Object.keys(units).map((key) => [key, { from: 0, to: 1, value: '1' }]));
+conversionRows.weight = { from: 2, to: 0, value: '1' };
+function conversionConfig(categoryKey) {
+  return conversionRows[categoryKey] || conversionRows.length;
+}
+function convertedValue(categoryKey, config = conversionConfig(categoryKey)) {
+  const category = units[categoryKey]; const value = Number(config.value);
+  if (!category || !Number.isFinite(value)) return NaN;
+  const from = category.units[config.from]; const to = category.units[config.to];
+  if (categoryKey === 'temperature') {
+    const celsius = from[2] === 'F' ? (value - 32) * 5 / 9 : from[2] === 'K' ? value - 273.15 : value;
+    return to[2] === 'F' ? celsius * 9 / 5 + 32 : to[2] === 'K' ? celsius + 273.15 : celsius;
+  }
+  return value * from[2] / to[2];
+}
+function unitOptions(category, selected) {
+  return category.units.map((unit, index) => '<option value="' + index + '" ' + (index === selected ? 'selected' : '') + '>' + unit[0] + ' (' + unit[1] + ')</option>').join('');
+}
+function conversionRowMarkup(categoryKey) {
+  const category = units[categoryKey];
+  const config = conversionConfig(categoryKey);
+  const labels = String(category.name || '').split(' / ');
+  const title = labels[state.language === 'en' ? 1 : 0] || category.name;
+  const value = formatNumber(convertedValue(categoryKey, config));
+  return '<article class="conversion-row" data-conversion-row="' + categoryKey + '">' +
+    '<div class="conversion-row-heading"><strong class="conversion-row-title">' + escapeHtml(title) + '</strong>' +
+      '<button class="conversion-row-swap" type="button" data-conversion-swap="' + categoryKey + '" aria-label="' + escapeHtml(t('swap')) + '" title="' + escapeHtml(t('swap')) + '">⇄</button></div>' +
+    '<div class="conversion-row-controls">' +
+      '<div class="conversion-field conversion-source"><span class="conversion-inline-label">' + t('from') + '</span>' +
+        '<select aria-label="' + escapeHtml(title + ' · ' + t('from')) + '" data-conversion-unit="from" data-conversion-category="' + categoryKey + '">' + unitOptions(category, config.from) + '</select>' +
+        '<input type="number" step="any" inputmode="decimal" value="' + escapeHtml(config.value) + '" aria-label="' + escapeHtml(title + ' · ' + t('from')) + '" data-conversion-value="' + categoryKey + '">' +
+      '</div>' +
+      '<div class="conversion-field conversion-target"><span class="conversion-inline-label">' + t('to') + '</span>' +
+        '<select aria-label="' + escapeHtml(title + ' · ' + t('to')) + '" data-conversion-unit="to" data-conversion-category="' + categoryKey + '">' + unitOptions(category, config.to) + '</select>' +
+        '<div class="conversion-result" aria-live="polite" data-conversion-result="' + categoryKey + '">' +
+          '<strong>' + value + '</strong><span>' + category.units[config.to][1] + '</span>' +
+          '<button class="conversion-copy" type="button" data-copy-conversion="' + categoryKey + '" aria-label="' + t('copyResult') + '" title="' + t('copyResult') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</article>';
+}
+function conversionMarkup() {
+  const rows = Object.keys(units).map(conversionRowMarkup).join('');
+  return '<div class="converter-card"><div class="conversion-rows">' + rows + '</div><span class="copy-status sr-only" id="copyStatus" aria-live="polite"></span></div>';
+}
+function convert() { return '<section class="language-tool-card converter-panel">' + conversionMarkup() + '</section>'; }
+
+// Translation ---------------------------------------------------------------
+const languageOptions = [['auto', '自动检测 / Auto'], ['zh', '中文 / Chinese'], ['en', 'English'], ['ja', '日本語 / Japanese'], ['ko', '한국어 / Korean']];
+const translateEndpoints = ['https://translate.argosopentech.com/translate', 'https://translate.astian.org/translate', 'https://libretranslate.com/translate'];
+async function fetchWithTimeout(url, options, timeout = 7000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try { return await fetch(url, { ...options, signal: controller.signal }); } finally { clearTimeout(timer); }
+}
+async function fetchTextWithTimeout(url, options, timeout = 7000, externalSignal) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  const abortFromParent = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', abortFromParent, { once: true });
+  }
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const text = await response.text();
+    return { response, text };
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', abortFromParent);
+  }
+}
+function saveTranslationHistory() { saveStored(STORAGE.translationHistory, state.translationHistory.slice(0, 30)); }
+function recordTranslation(input, result) {
+  state.translation.result = result;
+  state.translationHistory.unshift({ id: uid(), source: state.translation.source, target: state.translation.target, input, result, createdAt: Date.now() });
+  saveTranslationHistory();
+}
+async function translateText() {
+  const input = state.translation.input.trim();
+  if (!input) return toast(state.language === 'en' ? 'Enter text to translate' : '请输入要翻译的内容', 'error');
+  if (state.translation.source !== 'auto' && state.translation.source === state.translation.target) { recordTranslation(input, input); return render(); }
+  state.translation.loading = true; state.translation.error = ''; render();
+  try {
+    let translated = '';
+    for (const endpoint of translateEndpoints) {
+      try {
+        const response = await fetchWithTimeout(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ q: input, source: state.translation.source, target: state.translation.target, format: 'text' }) }, 4500);
+        if (!response.ok) throw new Error();
+        const data = await response.json(); translated = data.translatedText || data.translation || ''; if (translated) break;
+      } catch { /* try next open instance */ }
+    }
+    if (!translated) {
+      const source = state.translation.source === 'auto' ? (/^[\s\d\p{P}\p{S}]*[\u4e00-\u9fff]/u.test(input) ? 'zh-CN' : 'en') : state.translation.source;
+      const target = state.translation.target === 'zh' ? 'zh-CN' : state.translation.target === 'auto' ? 'en' : state.translation.target;
+      const fallbackUrl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(input) + '&langpair=' + encodeURIComponent(source + '|' + target);
+      const response = await fetchWithTimeout(fallbackUrl, { headers: { Accept: 'application/json' } }, 6000);
+      if (response.ok) { const data = await response.json(); translated = data.responseData?.translatedText || ''; }
+    }
+    if (!translated) throw Error(state.language === 'en' ? 'Translation service unavailable' : '翻译服务暂时不可用');
+    recordTranslation(input, translated);
+  } catch (error) { state.translation.error = error.message; }
+  finally { state.translation.loading = false; render(); }
+}
+function translateView() {
+  const history = state.translationHistory.length
+    ? state.translationHistory.slice(0, 12).map((item) => '<div class="swipe-row translation-swipe-row" data-swipe-row><button class="translation-history-item swipe-content" data-translation-history="' + escapeHtml(item.id) + '"><b>' + escapeHtml(item.input.slice(0, 70)) + '</b><small>' + escapeHtml(item.result.slice(0, 100)) + '</small></button><button class="swipe-delete" data-delete-translation="' + escapeHtml(item.id) + '">' + (state.language === 'en' ? 'Delete' : '删除') + '</button></div>').join('')
+    : '<p class="empty compact">' + t('noHistory') + '</p>';
+  const options = (selected) => languageOptions.map(([value, label]) => '<option value="' + value + '" ' + (selected === value ? 'selected' : '') + '>' + label + '</option>').join('');
+  const result = state.translation.loading ? (state.language === 'en' ? 'Translating…' : '翻译中…') : state.translation.result || (state.language === 'en' ? 'Translate' : '翻译');
+  const resultMarkup = state.translation.result
+    ? '<span class="translation-result-text">' + escapeHtml(result) + '</span><button class="translation-copy-button" data-copy-translation aria-label="' + t('copyResult') + '" title="' + t('copyResult') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></button>'
+    : '<span class="translation-result-text">' + escapeHtml(result) + '</span>';
+  return '<div class="translation-layout"><div class="translation-card"><div class="translation-toolbar"><div class="field field-inline"><label for="translationSource">' + t('source') + '</label><select id="translationSource">' + options(state.translation.source) + '</select></div><button class="swap" data-swap-language aria-label="' + t('swap') + '">⇄</button><div class="field field-inline"><label for="translationTarget">' + t('target') + '</label><select id="translationTarget">' + options(state.translation.target) + '</select></div></div>' +
+    '<div class="translation-content-grid"><div class="translation-input-pane"><div class="field"><label for="translationInput">' + t('translationInput') + '</label><div class="translation-input-wrap"><textarea id="translationInput" maxlength="5000" placeholder="' + (state.language === 'en' ? 'Type or paste text here…' : '输入或粘贴文字…') + '">' + escapeHtml(state.translation.input) + '</textarea><div class="translation-input-actions"><button class="input-action" data-translate-submit ' + (state.translation.loading ? 'disabled' : '') + ' aria-label="' + t('translateNow') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-5 16-3-6-8-2Z"/><path d="m12 14 4-4"/></svg></button></div></div></div></div><div class="translation-result-pane"><div class="translation-pane-title">' + t('translationResult') + '</div><div class="translation-result translation-result-panel"><div class="translation-result-head"><button class="display-history-toggle translation-history-toggle" data-toggle-translation-history aria-expanded="' + (state.translationHistoryOpen ? 'true' : 'false') + '" aria-label="' + t('translationHistory') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6.4"/><path d="M3.5 4.5v5h5"/><path d="M12 7.5v4.8l3 1.8"/></svg></button></div><div class="translation-result-current ' + (state.translation.result ? '' : 'placeholder') + '">' + resultMarkup + '</div><div class="translation-result-history" ' + (state.translationHistoryOpen ? '' : 'hidden') + '><div class="display-history-head"><span>' + t('translationHistory') + '</span><button class="text-btn" data-clear-translation-history ' + (state.translationHistory.length ? '' : 'disabled') + '>' + t('clear') + '</button></div><div class="translation-history-list">' + history + '</div></div></div></div></div>' + (state.translation.error ? '<p class="inline-alert">' + escapeHtml(state.translation.error) + '</p>' : '') + '</div></div>';
+}
+function translateConvertView() {
+  return '<div class="translate-convert-page"><section class="language-tool-card translation-panel"><div class="language-tool-head"><h2>' + t('translate') + '</h2><p>' + t('translateDesc') + '</p></div>' + translateView() + '</section></div>';
+}
+
+// Notifications and calendar reminders -------------------------------------
+function saveNotifications() { saveStored(STORAGE.notifications, state.notifications.slice(0, 80)); }
+let alertAudioContext = null;
+function unlockAlertAudio() {
+  if (alertAudioContext || !window.AudioContext) return;
+  try { alertAudioContext = new AudioContext(); alertAudioContext.resume().catch(() => {}); } catch { alertAudioContext = null; }
+}
+function playAlertChime() {
+  if (!alertAudioContext) return;
+  try {
+    const oscillator = alertAudioContext.createOscillator(); const gain = alertAudioContext.createGain();
+    oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(880, alertAudioContext.currentTime); oscillator.frequency.exponentialRampToValueAtTime(660, alertAudioContext.currentTime + .22);
+    gain.gain.setValueAtTime(.001, alertAudioContext.currentTime); gain.gain.exponentialRampToValueAtTime(.18, alertAudioContext.currentTime + .02); gain.gain.exponentialRampToValueAtTime(.001, alertAudioContext.currentTime + .48);
+    oscillator.connect(gain).connect(alertAudioContext.destination); oscillator.start(); oscillator.stop(alertAudioContext.currentTime + .5);
+  } catch { /* audio is optional */ }
+}
+function eventMatchesDay(event, key) {
+  const weekday = (dateFromKey(key).getDay() + 6) % 7;
+  if (!event || typeof event !== 'object') return false;
+  if (!event.repeat || event.repeat === 'once') return false;
+  if (event.repeat === 'daily') return true;
+  if (event.repeat === 'workdays') return isWorkdayKey(key);
+  if (event.repeat === 'restdays') return !isWorkdayKey(key);
+  const weekdays = Array.isArray(event.weekdays) ? event.weekdays : [weekday];
+  return event.repeat === 'weekly' && weekdays.map(Number).includes(weekday);
+}
+function syncAgendaReminders() {
+  const agendaItems = [];
+  calendarEventEntries().forEach(({ day, event }) => {
+    if (!event.time) return;
+    if (!event.repeat || event.repeat === 'once') {
+      const at = new Date(day + 'T' + event.time).getTime();
+      if (Number.isFinite(at)) agendaItems.push({ id: 'agenda:' + day + ':' + event.id, text: event.title, at, read: true, delivered: false, source: 'agenda', eventId: event.id });
+      return;
+    }
+    for (let offset = 0; offset < 16; offset += 1) {
+      const candidate = new Date(Date.now() + offset * 86400000); const key = dateKey(candidate);
+      if (!eventMatchesDay(event, key)) continue;
+      const at = new Date(key + 'T' + event.time).getTime();
+      if (Number.isFinite(at) && at > Date.now() - 60000) agendaItems.push({ id: 'agenda:' + event.id + ':' + key, text: event.title, at, read: true, delivered: false, source: 'agenda', eventId: event.id });
+    }
+  });
+  const reminderIds = new Set(agendaItems.map((item) => item.id));
+  state.notifications = state.notifications.filter((item) => item.source !== 'agenda' || reminderIds.has(item.id));
+  agendaItems.forEach((item) => {
+    const existing = state.notifications.find((entry) => entry.id === item.id);
+    if (existing) { existing.text = item.text; existing.at = item.at; }
+    else if (item.at > Date.now() - 86400000) state.notifications.push(item);
+  });
+  saveNotifications();
+}
+let notificationTimer = null;
+function scheduleNotificationCheck() {
+  clearTimeout(notificationTimer);
+  const now = Date.now();
+  const next = state.notifications.filter((item) => !item.delivered && Number.isFinite(Number(item.at)) && Number(item.at) > now).sort((a, b) => Number(a.at) - Number(b.at))[0];
+  if (!next) return;
+  notificationTimer = setTimeout(checkNotifications, Math.min(Math.max(Number(next.at) - now, 250), 2147483647));
+}
+async function showNativeNotification(item) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const registration = await navigator.serviceWorker?.ready;
+    const options = { body: item.text, tag: item.id, icon: 'icons/bell-192.png', badge: 'icons/bell-192.png', renotify: true, silent: false, requireInteraction: true, timestamp: Number(item.at) || Date.now(), data: { notificationId: item.id } };
+    if (registration?.showNotification) await registration.showNotification('OneBox', options);
+    else new Notification('OneBox', options);
+  } catch { /* browser blocked notifications */ }
+}
+function checkNotifications() {
+  syncAgendaReminders();
+  const due = state.notifications.filter((item) => !item.delivered && item.at && item.at <= Date.now());
+  due.forEach((item) => {
+    item.delivered = true; item.read = false; showNativeNotification(item); playAlertChime(); toast(item.text);
+  });
+  if (due.length) saveNotifications();
+  updateNotificationBadge();
+  if (state.notificationOpen) renderNotifications();
+  scheduleNotificationCheck();
+}
+function updateNotificationBadge() {
+  const count = unreadMessageCount();
+  const badge = $('#notificationCount');
+  if (badge) { badge.textContent = count > 99 ? '99+' : String(count); badge.hidden = count === 0; }
+}
+function renderNotifications() {
+  const panel = $('#notificationPanel');
+  const items = [...state.notifications].sort((a, b) => Number(b.at) - Number(a.at));
+  const list = items.length ? items.map(notificationRowMarkup).join('') : '<p class="empty compact">' + t('noNotifications') + '</p>';
+  panel.innerHTML = '<div class="notification-dialog-card" role="dialog" aria-modal="true" aria-label="' + t('notifications') + '"><div class="dialog-head notification-head"><h2>' + t('notifications') + '</h2><div class="notification-head-actions"><button class="icon-btn small" data-close-notifications aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div></div><div class="notification-list">' + list + '</div></div>';
+  panel.hidden = false;
+}
+function closeNotifications() {
+  state.notificationOpen = false;
+  const panel = $('#notificationPanel'); if (panel) panel.hidden = true;
+  $('#notifyBtn')?.setAttribute('aria-expanded', 'false');
+}
+function isStandalonePwa() { return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true; }
+function isIosDevice() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isIosSafariBrowser() {
+  const userAgent = navigator.userAgent || '';
+  return isIosDevice() && !isStandalonePwa() && /Safari\//.test(userAgent) && !/(CriOS|FxiOS|EdgiOS|OPiOS|GSA\/)/.test(userAgent);
+}
+function isIosSafariReaderSurfaceActive() {
+  return isIosSafariBrowser() && state.section === 'tools' && state.tool === 'reader' && state.readerMode === 'reading' && state.readerImmersive;
+}
+function syncOneBoxViewportMetrics() {
+  const visualViewport = window.visualViewport;
+  const height = Math.max(1, Math.round(visualViewport?.height || window.innerHeight || document.documentElement.clientHeight));
+  const top = Math.max(0, Math.round(visualViewport?.offsetTop || 0));
+  const root = document.documentElement;
+  root.style.setProperty('--onebox-visual-height', height + 'px');
+  root.style.setProperty('--onebox-visual-top', top + 'px');
+  root.classList.toggle('ios-safari-browser', isIosSafariBrowser());
+}
+function refreshOneBoxViewportMetrics() {
+  syncOneBoxViewportMetrics();
+  requestAnimationFrame(() => syncOneBoxViewportMetrics());
+  window.setTimeout(() => syncOneBoxViewportMetrics(), 120);
+  window.setTimeout(() => syncOneBoxViewportMetrics(), 420);
+}
+function syncHomeFeedSurface() {
+  const main = document.querySelector('main');
+  const panel = workspace.querySelector('.feed-panel');
+  if (!main || !panel || state.section !== 'home') return;
+  if (window.innerWidth > 760 || isStandalonePwa()) {
+    panel.style.removeProperty('min-height');
+    return;
+  }
+  const mainRect = main.getBoundingClientRect();
+  const panelRect = panel.getBoundingClientRect();
+  const panelLayoutTop = panelRect.top - mainRect.top + main.scrollTop;
+  const viewportHeight = Math.max(main.clientHeight, window.innerHeight || 0, Math.round(window.visualViewport?.height || 0));
+  const availableHeight = Math.max(0, viewportHeight - panelLayoutTop);
+  if (availableHeight > 0) panel.style.minHeight = Math.ceil(availableHeight) + 'px';
+}
+function scheduleHomeFeedSurfaceSync() {
+  requestAnimationFrame(syncHomeFeedSurface);
+  window.setTimeout(syncHomeFeedSurface, 120);
+  window.setTimeout(syncHomeFeedSurface, 420);
+}
+document.documentElement.classList.toggle('standalone-pwa', isStandalonePwa());
+syncOneBoxViewportMetrics();
+window.addEventListener('resize', syncOneBoxViewportMetrics, { passive: true });
+window.visualViewport?.addEventListener('resize', syncOneBoxViewportMetrics, { passive: true });
+window.visualViewport?.addEventListener('scroll', syncOneBoxViewportMetrics, { passive: true });
+window.addEventListener('resize', scheduleReaderPageLayout, { passive: true });
+window.visualViewport?.addEventListener('resize', scheduleReaderPageLayout, { passive: true });
+window.addEventListener('orientationchange', scheduleReaderPageLayout, { passive: true });
+window.addEventListener('resize', syncHomeFeedSurface, { passive: true });
+window.visualViewport?.addEventListener('resize', syncHomeFeedSurface, { passive: true });
+async function requestNotifications() {
+  if (!('Notification' in window)) return toast(state.language === 'en' ? 'This browser does not support notifications' : '当前浏览器不支持通知', 'error');
+  if (isIosDevice() && !isStandalonePwa()) return toast(state.language === 'en' ? 'Add OneBox to the Home Screen before enabling iPhone notifications' : '请先将 OneBox 添加到主屏幕，再开启 iPhone 消息通知', 'error');
+  const permission = await Notification.requestPermission();
+  state.notificationPreference = permission === 'granted' ? 'allow' : permission === 'denied' ? 'deny' : state.notificationPreference;
+  saveStored(STORAGE.notificationPreference, state.notificationPreference);
+  if (permission === 'granted') await showNativeNotification({ id: 'permission-test', text: state.language === 'en' ? 'OneBox notifications are enabled.' : 'OneBox 消息通知已开启。' });
+  toast(permission === 'granted' ? (state.language === 'en' ? 'Notifications enabled' : '通知已开启') : (state.language === 'en' ? 'Notification permission was not granted' : '通知权限未开启'), permission === 'granted' ? 'info' : 'error');
+  if (state.settingsOpen) renderSettings();
+}
+function notificationPermissionText() {
+  if (!('Notification' in window)) return state.language === 'en' ? 'Not supported by this browser' : '当前浏览器不支持';
+  const permission = (state.language === 'en' ? 'Permission: ' : '权限：') + Notification.permission;
+  return isIosDevice() && !isStandalonePwa() ? permission + (state.language === 'en' ? ' · Add to Home Screen first' : ' · 请先添加到主屏幕') : permission;
+}
+
+// GitHub Device Flow and private Gist sync ----------------------------------
+function saveGithub(allowAccountChange = false) {
+  if (!allowAccountChange) {
+    const persisted = parseStored(STORAGE.github, {});
+    const persistedLogin = String(persisted?.user?.login || '').trim().toLowerCase();
+    const currentLogin = String(state.github.user?.login || '').trim().toLowerCase();
+    if (persisted?.token && persistedLogin && (currentLogin && persistedLogin !== currentLogin || !currentLogin && state.github.token !== persisted.token)) return false;
+  }
+  saveStored(STORAGE.github, state.github);
+  // Keep authorization independent of delayed full snapshots and asset caches.
+  void oneBoxDbPut('snapshot', 'github-auth', { value: JSON.stringify(state.github), savedAt: Date.now() });
+  return true;
+}
+
+const GITHUB_REFRESH_LOCK_KEY = 'onebox.github-oauth-refresh-lock';
+let githubRefreshPromise = null;
+async function withGithubRefreshLock(task) {
+  if (navigator.locks?.request) return navigator.locks.request('onebox-github-oauth-refresh', { mode: 'exclusive' }, task);
+  let storageAvailable = true;
+  try { localStorage.getItem(GITHUB_REFRESH_LOCK_KEY); } catch { storageAvailable = false; }
+  if (!storageAvailable) return task();
+  const owner = uid(), deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    const lock = parseStored(GITHUB_REFRESH_LOCK_KEY, {});
+    if (!lock?.owner || Number(lock.until) <= Date.now()) {
+      try {
+        localStorage.setItem(GITHUB_REFRESH_LOCK_KEY, JSON.stringify({ owner, until: Date.now() + 30000 }));
+        if (parseStored(GITHUB_REFRESH_LOCK_KEY, {}).owner === owner) {
+          try { return await task(); }
+          finally { if (parseStored(GITHUB_REFRESH_LOCK_KEY, {}).owner === owner) localStorage.removeItem(GITHUB_REFRESH_LOCK_KEY); }
+        }
+      } catch { return task(); }
+    }
+    await sleep(150);
+  }
+  throw Error(state.language === 'en' ? 'Another OneBox tab is refreshing GitHub sign-in. Please retry shortly.' : '另一个 OneBox 标签页正在续期 GitHub 登录，请稍后重试。');
+}
+async function refreshGithubAccessToken(force = false) {
+  if (!state.github.token || !state.github.refreshToken) return false;
+  if (!force && (!Number(state.github.tokenExpiresAt) || Number(state.github.tokenExpiresAt) > Date.now() + 5 * 60 * 1000)) return true;
+  if (githubRefreshPromise) return githubRefreshPromise;
+  const task = withGithubRefreshLock(async () => {
+    const originalLogin = String(state.github.user?.login || '').trim().toLowerCase();
+    const originalToken = state.github.token, originalRefreshToken = state.github.refreshToken;
+    const persisted = parseStored(STORAGE.github, {});
+    const persistedLogin = String(persisted?.user?.login || '').trim().toLowerCase();
+    if (originalLogin && persistedLogin === originalLogin && (persisted.token !== originalToken || persisted.refreshToken !== originalRefreshToken)) {
+      state.github = { ...state.github, ...persisted };
+      return true;
+    }
+    if (!state.github.token || !state.github.refreshToken) return false;
+    if (!force && (!Number(state.github.tokenExpiresAt) || Number(state.github.tokenExpiresAt) > Date.now() + 5 * 60 * 1000)) return true;
+    const usedToken = state.github.token, usedRefreshToken = state.github.refreshToken;
+    let response, result = {};
+    try {
+      response = await fetch(GITHUB_OAUTH_PROXY + '/auth/refresh', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ refresh_token: usedRefreshToken }),
+        cache: 'no-store'
+      });
+      result = await response.json().catch(() => ({}));
+    } catch (error) {
+      const failure = Error(githubBrowserError(error) || (state.language === 'en' ? 'Could not refresh GitHub sign-in. Check your connection and retry.' : '无法续期 GitHub 登录，请检查网络后重试。'));
+      failure.githubAuthRefreshError = true;
+      throw failure;
+    }
+    if (!response.ok || !result.access_token) {
+      if (response.status === 401 || result.error === 'invalid_grant') invalidateGithubToken(usedToken);
+      const failure = Error(result.error === 'invalid_grant' || response.status === 401
+        ? t('githubAuthExpired')
+        : (state.language === 'en' ? 'Could not refresh GitHub sign-in. Please retry.' : 'GitHub 登录续期失败，请稍后重试。'));
+      failure.githubAuthRefreshError = true;
+      throw failure;
+    }
+    const latest = parseStored(STORAGE.github, {});
+    const latestLogin = String(latest?.user?.login || '').trim().toLowerCase();
+    if (latestLogin && originalLogin && latestLogin !== originalLogin) return false;
+    if (latestLogin === originalLogin && latest.refreshToken && latest.refreshToken !== usedRefreshToken && latest.token !== usedToken) {
+      state.github = { ...state.github, ...latest };
+      return true;
+    }
+    const now = Date.now();
+    state.github.token = result.access_token;
+    state.github.refreshToken = result.refresh_token || usedRefreshToken;
+    state.github.tokenExpiresAt = Number(result.expires_in) > 0 ? now + Number(result.expires_in) * 1000 : 0;
+    state.github.refreshTokenExpiresAt = Number(result.refresh_token_expires_in) > 0
+      ? now + Number(result.refresh_token_expires_in) * 1000
+      : Number(state.github.refreshTokenExpiresAt) || 0;
+    saveGithub(true);
+    return true;
+  });
+  githubRefreshPromise = task.finally(() => { githubRefreshPromise = null; });
+  return githubRefreshPromise;
+}
+window.OneBoxGithubOAuth = { refresh: () => refreshGithubAccessToken(false) };
+
+const githubResponseTokens = new WeakMap();
+const githubDetailedGists = new WeakSet();
+let githubRateLimitUntil = 0;
+const GITHUB_RATE_LIMIT_STORAGE_KEY = 'onebox-github-rate-limit-until';
+let githubSyncDismissTimer = 0;
+let githubSyncQuiet = false;
+let githubAutoSyncTimer = 0;
+let githubAutoSyncRunning = false;
+let githubAutoSyncPending = false;
+function githubAutoSyncInitializationKey() { return 'onebox.github-sync-v2-initialized:' + String(state.github.user?.login || 'unknown').trim().toLowerCase(); }
+function githubAutoSyncIsInitialized() { return localStorage.getItem(githubAutoSyncInitializationKey()) === 'true'; }
+function activeGithubRateLimitUntil() {
+  const now = Date.now();
+  let storedUntil = 0;
+  try { storedUntil = Number(localStorage.getItem(GITHUB_RATE_LIMIT_STORAGE_KEY)) || 0; } catch { /* storage can be unavailable in private mode */ }
+  githubRateLimitUntil = Math.max(githubRateLimitUntil, storedUntil);
+  if (githubRateLimitUntil <= now) {
+    githubRateLimitUntil = 0;
+    try { localStorage.removeItem(GITHUB_RATE_LIMIT_STORAGE_KEY); } catch { /* memory cooldown still works */ }
+  }
+  return githubRateLimitUntil;
+}
+function saveGithubRateLimitUntil(until) {
+  githubRateLimitUntil = until;
+  try { localStorage.setItem(GITHUB_RATE_LIMIT_STORAGE_KEY, String(until)); } catch { /* memory cooldown still works */ }
+}
+function githubRateLimitError(resource = '', remaining = '') {
+  const waitMinutes = Math.max(1, Math.ceil((activeGithubRateLimitUntil() - Date.now()) / 60000));
+  const coreExhausted = resource === 'core' && remaining === '0';
+  const error = Error(state.language === 'en'
+    ? (coreExhausted ? 'GitHub REST API core quota is exhausted (0 requests remaining). It resets in about ' : 'GitHub temporarily limited sync requests. Please retry in about ') + waitMinutes + ' minute(s). OneBox has paused further requests until then.'
+    : (coreExhausted ? 'GitHub REST API 主配额已用尽（剩余 0 次），约 ' : 'GitHub 暂时限制了同步请求，约 ') + waitMinutes + ' 分钟后重置。OneBox 已暂停后续请求，避免继续触发限流。');
+  error.code = 'github-rate-limit';
+  return error;
+}
+function githubHeaders(withBody = false) {
+  const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + state.github.token, 'X-GitHub-Api-Version': '2022-11-28' };
+  if (withBody) headers['Content-Type'] = 'application/json';
+  return headers;
+}
+async function githubApiFetch(url, options = {}, retriedAfterRefresh = false) {
+  if (activeGithubRateLimitUntil() > Date.now()) throw githubRateLimitError();
+  let requestHeaders = new Headers(options.headers || {});
+  let requestToken = requestHeaders.get('Authorization')?.replace(/^Bearer /i, '') || '';
+  if (String(url).startsWith('https://api.github.com/') && requestToken && requestToken === state.github.token && state.github.refreshToken && Number(state.github.tokenExpiresAt) > 0 && Number(state.github.tokenExpiresAt) <= Date.now() + 5 * 60 * 1000) {
+    await refreshGithubAccessToken(false);
+    requestHeaders.set('Authorization', 'Bearer ' + state.github.token);
+    requestToken = state.github.token;
+    options = { ...options, headers: requestHeaders };
+  }
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const controller = new AbortController();
+      const abort = () => controller.abort(options.signal?.reason);
+      if (options.signal?.aborted) abort();
+      else options.signal?.addEventListener('abort', abort, { once: true });
+      const deadline = setTimeout(() => controller.abort(), 45000);
+      let response;
+      try { response = await fetch(url, { cache: 'no-store', ...options, signal: controller.signal }); }
+      finally { clearTimeout(deadline); options.signal?.removeEventListener('abort', abort); }
+      const authorization = new Headers(options.headers || {}).get('Authorization') || '';
+      githubResponseTokens.set(response, authorization.replace(/^Bearer /i, ''));
+      if (response.status === 401 && !retriedAfterRefresh && requestToken && requestToken === state.github.token && state.github.refreshToken) {
+        await refreshGithubAccessToken(true);
+        const retryHeaders = new Headers(options.headers || {});
+        retryHeaders.set('Authorization', 'Bearer ' + state.github.token);
+        return githubApiFetch(url, { ...options, headers: retryHeaders }, true);
+      }
+      if (response.status === 401 && !retriedAfterRefresh && requestToken && requestToken !== state.github.token) {
+        const persisted = parseStored(STORAGE.github, {});
+        const persistedLogin = String(persisted?.user?.login || '').trim().toLowerCase();
+        const currentLogin = String(state.github.user?.login || '').trim().toLowerCase();
+        if (persisted?.token && persisted.token !== requestToken && currentLogin && persistedLogin === currentLogin) {
+          state.github = { ...state.github, ...persisted };
+          const retryHeaders = new Headers(options.headers || {});
+          retryHeaders.set('Authorization', 'Bearer ' + state.github.token);
+          return githubApiFetch(url, { ...options, headers: retryHeaders }, true);
+        }
+      }
+      if (response.status === 429) return response;
+      const retryableStatus = [408, 425, 500, 502, 503, 504].includes(response.status);
+      if (!retryableStatus || attempt === 2) return response;
+      const retryAfter = Number(response.headers.get('Retry-After'));
+      await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 900 * (attempt + 1));
+    } catch (error) {
+      lastError = error;
+      if (error?.githubAuthRefreshError) throw error;
+      if (options.signal?.aborted) throw error;
+      if (attempt === 2) {
+        if (error?.name === 'AbortError') throw Error(state.language === 'en' ? 'GitHub API timed out. Please check your connection and retry.' : 'GitHub API 请求超时，请检查网络后重试。');
+        const failed = Error(githubBrowserError(error));
+        failed.githubRequestMethod = options.method || 'GET';
+        throw failed;
+      }
+      await sleep(900 * (attempt + 1));
+    }
+  }
+  throw lastError || Error(state.language === 'en' ? 'GitHub request failed' : 'GitHub 请求失败');
+}
+const GITHUB_SYNC_CHUNK_CHARS = 700000;
+const GITHUB_SYNC_EXCLUDED_STORAGE_KEYS = new Set([STORAGE.github, STORAGE.githubAgreement, STORAGE.githubSyncSelection, STORAGE.readerCloudAgreement, STORAGE.homeFeeds, STORAGE.library, STORAGE.devTools, STORAGE.homeFeedActive, STORAGE.homeFeedVisibilityMigration, STORAGE.toolActive, 'onebox.github-auto-sync', 'onebox.github-pending-sync-keys', 'onebox.github-sync-owner', 'onebox.github-sync-v2-initialized']);
+function isSyncableStorageKey(key) {
+  return String(key || '').startsWith('onebox.')
+    && !GITHUB_SYNC_EXCLUDED_STORAGE_KEYS.has(key)
+    && !String(key).startsWith('onebox.github-auto-sync:')
+    && !String(key).startsWith('onebox.github-sync-v2-initialized:')
+    && !String(key).startsWith(STORAGE.holidays + '.');
+}
+function syncStorageSnapshot(selection = state.githubSyncSelection) {
+  const values = {};
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (!isSyncableStorageKey(key) || !githubSyncStorageKeyEnabled(key, selection)) continue;
+    const value = localStorage.getItem(key);
+    if (value !== null) values[key] = value;
+  }
+  return values;
+}
+function syncAssetKey(value) {
+  return encodeURIComponent(String(value || '')).replace(/%/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 80) || 'book';
+}
+async function syncBytes(value) {
+  if (!value) return null;
+  if (value instanceof Blob) return new Uint8Array(await value.arrayBuffer());
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  return null;
+}
+async function syncChunkBase64(bytes) {
+  const chunks = [];
+  const byteChunkSize = Math.floor(GITHUB_SYNC_CHUNK_CHARS / 4) * 3;
+  for (let offset = 0; offset < bytes.length; offset += byteChunkSize) {
+    chunks.push(readerBytesToBase64(bytes.subarray(offset, Math.min(bytes.length, offset + byteChunkSize))));
+    if (chunks.length % 3 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return chunks;
+}
+async function syncMapLimit(items, limit, worker) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(items.length, Math.max(1, Number(limit) || 1));
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex++;
+      results[index] = await worker(items[index], index);
+    }
+  }));
+  return results;
+}
+async function syncBytesDigest(bytes) {
+  if (!globalThis.crypto?.subtle || !bytes?.byteLength) return '';
+  try {
+    const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(digest, (value) => value.toString(16).padStart(2, '0')).join('');
+  } catch { return ''; }
+}
+async function syncTextDigest(value) {
+  return syncBytesDigest(new TextEncoder().encode(String(value || '')));
+}
+function syncCanReuseAsset(entry, digest, size, type, gist) {
+  return Boolean(digest && entry?.sha256 === digest && Number(entry.size) === Number(size)
+    && (!type || entry.type === type) && Array.isArray(entry.files) && entry.files.length
+    && entry.files.every((name) => typeof name === 'string' && Boolean(gist?.files?.[name])));
+}
+async function buildReaderSyncAssets(existingRemote = null, existingGist = null, onProgress = null) {
+  const files = {};
+  const books = {};
+  let libraryChanged = false;
+  const sourceBooks = state.library.filter((book) => book?.id);
+  let completed = 0;
+  await syncMapLimit(sourceBooks, 2, async (book) => {
+    const key = syncAssetKey(book.id);
+    const existingEntry = existingRemote?.readerFiles?.books?.[book.id];
+    let binary = null;
+    if (book.type === 'md') {
+      if (typeof book.content === 'string') binary = new TextEncoder().encode(book.content);
+    } else {
+      try { binary = await syncBytes(await oneBoxDbGet('books', book.id)); } catch { binary = null; }
+    }
+    if (!binary?.length) {
+      const remoteEntryAvailable = Array.isArray(existingEntry?.files) && existingEntry.files.length
+        && existingEntry.files.every((name) => typeof name === 'string' && Boolean(existingGist?.files?.[name]));
+      if (remoteEntryAvailable) books[book.id] = existingEntry;
+      completed += 1;
+      onProgress?.(completed, sourceBooks.length, 'reading');
+      return;
+    }
+    if (book.syncFileMissing) { delete book.syncFileMissing; libraryChanged = true; }
+    const digest = await syncBytesDigest(binary);
+    if (syncCanReuseAsset(existingEntry, digest, binary.byteLength, book.type, existingGist)) books[book.id] = existingEntry;
+    else {
+      const chunks = await syncChunkBase64(binary);
+      const names = chunks.map((content, index) => {
+        const name = 'onebox-book-' + key + '-' + index + '.b64'; files[name] = content; return name;
+      });
+      books[book.id] = { type: book.type, size: binary.byteLength, files: names, ...(digest ? { sha256: digest } : {}) };
+    }
+    const storedCover = await oneBoxDbGet('book-covers', book.id);
+    let cover = storedCover;
+    if (!cover && book.type === 'md') cover = readerMarkdownCover(book.content);
+    if (!cover && book.type === 'epub' && binary) cover = await epubCoverData(binary);
+    if (typeof cover === 'string' && cover) {
+      const coverDigest = await syncTextDigest(cover);
+      const existingBook = existingEntry;
+      const reuseCover = Boolean(coverDigest && existingBook?.coverSha256 === coverDigest && existingGist?.files?.[existingBook.cover]);
+      const name = reuseCover ? existingBook.cover : 'onebox-book-' + key + '.cover';
+      if (!reuseCover) files[name] = cover;
+      books[book.id] ||= {};
+      books[book.id].cover = name;
+      if (coverDigest) books[book.id].coverSha256 = coverDigest;
+      if (storedCover) {
+        if (book.hasCover !== true) { book.hasCover = true; libraryChanged = true; }
+      } else if (await oneBoxDbPut('book-covers', book.id, cover) && book.hasCover !== true) {
+        book.hasCover = true; libraryChanged = true;
+      }
+    } else {
+      if (book.hasCover === true) { book.hasCover = false; libraryChanged = true; }
+      if (books[book.id]?.cover) {
+        const { cover: _cover, coverSha256: _coverSha256, ...bookEntry } = books[book.id];
+        books[book.id] = bookEntry;
+      }
+    }
+    completed += 1;
+    onProgress?.(completed, sourceBooks.length, 'reading');
+  });
+  if (libraryChanged) saveLibrary();
+  return { files, manifest: { version: 1, books } };
+}
+function ticketWalletSyncImageIds(tickets = state.ticketWallet, memories = state.ticketWalletMemories) {
+  return [...new Set([...(Array.isArray(tickets) ? tickets : []).map((item) => item?.sourceImageId), ...Object.values(memories || {}).map((item) => item?.imageId)].filter((id) => typeof id === 'string' && id))];
+}
+function ticketWalletSyncStorageValue(storage, key, fallback) {
+  try { return JSON.parse(storage?.[key]) ?? fallback; } catch { return fallback; }
+}
+function ticketWalletRemoteImageIds(remote) {
+  return ticketWalletSyncImageIds(ticketWalletSyncStorageValue(remote?.storage, STORAGE.ticketWallet, []), ticketWalletSyncStorageValue(remote?.storage, STORAGE.ticketWalletMemories, {}));
+}
+async function buildTicketWalletSyncAssets(existingRemote = null, existingGist = null, onProgress = null) {
+  const files = {}, images = {};
+  const imageIds = ticketWalletSyncImageIds();
+  let completed = 0;
+  await syncMapLimit(imageIds, 3, async (id) => {
+    let stored = null, bytes = null;
+    try { stored = await oneBoxDbGet('ticket-images', id); bytes = await syncBytes(stored?.blob); } catch { bytes = null; }
+    const existingEntry = existingRemote?.ticketWalletFiles?.images?.[id];
+    if (!bytes?.length) {
+      const remoteEntryAvailable = Array.isArray(existingEntry?.files) && existingEntry.files.length
+        && existingEntry.files.every((name) => typeof name === 'string' && Boolean(existingGist?.files?.[name]));
+      if (remoteEntryAvailable) images[id] = existingEntry;
+      completed += 1;
+      onProgress?.(completed, imageIds.length, 'wallet');
+      return;
+    }
+    const type = stored.type || stored.blob.type || 'application/octet-stream';
+    const digest = await syncBytesDigest(bytes);
+    if (syncCanReuseAsset(existingEntry, digest, bytes.byteLength, type, existingGist)) images[id] = existingEntry;
+    else {
+      const chunks = await syncChunkBase64(bytes);
+      const names = chunks.map((content, index) => {
+        const name = 'onebox-ticket-' + syncAssetKey(id) + '-' + index + '.b64';
+        files[name] = content; return name;
+      });
+      images[id] = { name: stored.name || '', type, size: bytes.byteLength, files: names, ...(digest ? { sha256: digest } : {}) };
+    }
+    completed += 1;
+    onProgress?.(completed, imageIds.length, 'wallet');
+  });
+  return { files, manifest: { version: 1, images } };
+}
+async function readTicketWalletSyncAsset(entry, gist) {
+  if (!Array.isArray(entry?.files) || !entry.files.length || entry.files.some((name) => !gist?.files?.[name])) throw Error(state.language === 'en' ? 'GitHub wallet original is incomplete' : 'GitHub 卡包原件文件不完整');
+  const chunks = await Promise.all(entry.files.map((name) => githubFileContent(gist.files[name])));
+  if (chunks.some((chunk) => typeof chunk !== 'string' || !chunk)) throw Error(state.language === 'en' ? 'Could not read wallet original' : '卡包原件读取失败');
+  const byteChunks = await syncDecodeBase64Chunks(chunks);
+  const total = byteChunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  byteChunks.forEach((chunk) => { bytes.set(chunk, offset); offset += chunk.length; });
+  const expectedSize = Number(entry.size);
+  if (!bytes.length || !Number.isFinite(expectedSize) || expectedSize <= 0) throw Error(state.language === 'en' ? 'Wallet original has invalid size metadata' : '卡包原件清单中的大小信息无效');
+  let actualDigest = '';
+  if (entry.sha256) {
+    actualDigest = await syncBytesDigest(bytes);
+    if (actualDigest && actualDigest.toLowerCase() !== String(entry.sha256).toLowerCase()) {
+      throw Error(state.language === 'en' ? 'Wallet original checksum does not match the backup' : '卡包原件校验值与备份不一致');
+    }
+  }
+  if (bytes.length !== expectedSize && (!entry.sha256 || !actualDigest)) {
+    throw Error(state.language === 'en'
+      ? 'Wallet original is incomplete: expected ' + expectedSize + ' bytes, received ' + bytes.length
+      : '卡包原件数据不完整：应为 ' + expectedSize + ' 字节，实际读取 ' + bytes.length + ' 字节');
+  }
+  return bytes;
+}
+async function verifyTicketWalletSyncAssets(remote, gist) {
+  const images = remote?.ticketWalletFiles?.images;
+  if (!images) return; // Older backups contain ticket metadata only.
+  for (const id of ticketWalletRemoteImageIds(remote)) {
+    const entry = images[id];
+    // Keep unrelated Gist data usable when an optional local image is missing.
+    // Entries that are present still receive full integrity checks.
+    if (!Array.isArray(entry?.files) || !entry.files.length || entry.files.some((name) => !gist?.files?.[name])) continue;
+    await readTicketWalletSyncAsset(entry, gist);
+  }
+}
+async function restoreTicketWalletSyncAssets(remote, gist, onProgress = null) {
+  const images = remote?.ticketWalletFiles?.images;
+  const imageIds = ticketWalletRemoteImageIds(remote);
+  if (!images) return { missingIds: imageIds };
+  let completed = 0;
+  const writes = await syncMapLimit(imageIds, 3, async (id) => {
+    try {
+      const entry = images[id];
+      const bytes = await readTicketWalletSyncAsset(entry, gist);
+      return { id, value: { blob: new Blob([bytes], { type: entry.type || 'application/octet-stream' }), name: entry.name || '', type: entry.type || 'application/octet-stream', savedAt: Date.now() } };
+    } catch (error) {
+      if (error?.code === 'github-auth-expired') throw error;
+      return { id, error };
+    } finally {
+      completed += 1;
+      onProgress?.(completed, imageIds.length);
+    }
+  });
+  const missingIds = writes.filter((item) => item.error).map((item) => item.id);
+  await syncMapLimit(writes.filter((item) => !item.error), 3, async ({ id, value }) => {
+    try {
+      if (!await oneBoxDbPut('ticket-images', id, value)) throw Error(state.language === 'en' ? 'Could not save wallet original on this device' : '无法在本机保存卡包原件，请检查可用空间后重试');
+      const cached = ticketWalletImageCache.get(id);
+      if (cached?.src) URL.revokeObjectURL(cached.src);
+      ticketWalletImageCache.delete(id);
+    } catch (error) {
+      if (error?.code === 'github-auth-expired') throw error;
+      missingIds.push(id);
+    }
+  });
+  return { missingIds: [...new Set(missingIds)] };
+}
+function mergeTicketWalletSyncStorage(first = {}, second = {}) {
+  const merged = { ...first, ...second };
+  const has = (key) => typeof first?.[key] === 'string' || typeof second?.[key] === 'string';
+  const read = (storage, key, fallback) => ticketWalletSyncStorageValue(storage, key, fallback);
+  const deleted = { ...read(first, STORAGE.ticketWalletDeleted, {}) };
+  Object.entries(read(second, STORAGE.ticketWalletDeleted, {})).forEach(([id, at]) => { deleted[id] = Math.max(Number(deleted[id]) || 0, Number(at) || 0); });
+  if (has(STORAGE.ticketWalletDeleted)) merged[STORAGE.ticketWalletDeleted] = JSON.stringify(deleted);
+  if (has(STORAGE.ticketWallet)) {
+    const records = new Map();
+    for (const storage of [first, second]) {
+      const tickets = read(storage, STORAGE.ticketWallet, []);
+      for (const ticket of Array.isArray(tickets) ? tickets : []) {
+        if (!ticket?.id) continue;
+        const existing = records.get(ticket.id);
+        if (!existing || Number(ticket.updatedAt || ticket.createdAt || 0) >= Number(existing.updatedAt || existing.createdAt || 0)) records.set(ticket.id, ticket);
+      }
+    }
+    merged[STORAGE.ticketWallet] = JSON.stringify([...records.values()].filter((record) => !deleted[record.id] || Number(record.updatedAt || record.createdAt || 0) > deleted[record.id]));
+  }
+  if (has(STORAGE.ticketWalletMemories)) {
+    const memories = { ...read(first, STORAGE.ticketWalletMemories, {}) };
+    Object.entries(read(second, STORAGE.ticketWalletMemories, {})).forEach(([key, memory]) => { if (!memories[key] || Number(memory?.updatedAt || 0) >= Number(memories[key]?.updatedAt || 0)) memories[key] = memory; });
+    merged[STORAGE.ticketWalletMemories] = JSON.stringify(memories);
+  }
+  if (has(STORAGE.ticketWalletDisplayOrder)) {
+    const order = [read(second, STORAGE.ticketWalletDisplayOrder, []), read(first, STORAGE.ticketWalletDisplayOrder, [])].flatMap((value) => Array.isArray(value) ? value : []);
+    merged[STORAGE.ticketWalletDisplayOrder] = JSON.stringify([...new Set(order)].filter((id) => !deleted[id]));
+  }
+  if (has(STORAGE.ticketWalletMapCache)) merged[STORAGE.ticketWalletMapCache] = JSON.stringify({ ...read(first, STORAGE.ticketWalletMapCache, {}), ...read(second, STORAGE.ticketWalletMapCache, {}) });
+  return merged;
+}
+function syncLibraryMetadata() {
+  return state.library.map((book) => {
+    if (!book || typeof book !== 'object') return book;
+    const { content, _coverData, _coverHydrating, _coverHydrated, ...metadata } = book;
+    return metadata;
+  });
+}
+function syncPayload(readerFiles = null, library = syncLibraryMetadata(), ticketWalletFiles = null) {
+  const enabled = (group) => selection[group] === true;
+  return {
+    schema: 2, app: 'OneBox', version: APP_VERSION, savedAt: new Date().toISOString(), storage: syncStorageSnapshot(selection),
+    ...(enabled('settings') ? { theme: state.theme, color: state.color, languageMode: state.languageMode, language: state.language, footprint: state.footprint, mascotVisible: state.mascotVisible, mascotDisplayMode: state.mascotDisplayMode, mascotPosition: parseStored(STORAGE.mascotPosition, null), petProfile: state.petProfile } : {}),
+    ...(enabled('navigation') ? { toolOrder: state.toolOrder, homeFeedOrder: state.homeFeed.order, homeFeedVisibility: state.homeFeed.visible, navigation: state.navigation, navigationLocation: state.navigationLocation, openMode: state.openMode } : {}),
+    ...(enabled('reading') ? { library, readerPreferences: state.readerPreferences, readerLayout: state.readerLayout, homeFeedRead: state.homeFeedRead, homeFeedActivity: state.homeFeedActivity, readerFiles } : {}),
+    ...(enabled('messages') ? { notifications: state.notifications, notificationPreference: state.notificationPreference, dismissedMessages: [...state.dismissedMessages] } : {}),
+    ...(selection.calendar ? { events: state.events } : {}),
+    ...(selection.weather ? { weatherCards: state.weatherCards } : {}),
+    ...(selection.translation ? { translationHistory: state.translationHistory, translationHistoryOpen: state.translationHistoryOpen } : {}),
+    ...(selection.calculator ? { calculator: parseStored(STORAGE.calculator, {}) } : {}),
+    ...(enabled('ticketWallet') ? { ticketWalletFiles } : {}),
+  };
+}
+function cloudBackedGithubDataEnabled() {
+  const cloud = window.OneBoxCloudSync;
+  return Boolean(cloud?.configured?.() && cloud?.migrated?.() && cloud?.accountScopeMatches?.() !== false);
+}
+function cloudSyncActiveOnThisDevice() {
+  const cloud = window.OneBoxCloudSync;
+  return Boolean(cloud?.configured?.() && cloud?.enabled?.() && cloud?.accountScopeMatches?.() !== false);
+}
+function mergeCloudBackedGithubUploadBundle(bundle, remote, existingGist) {
+  const readingEnabled = githubSyncCustomGroupEnabled('reading');
+  const remoteBooks = remote?.readerFiles?.books && typeof remote.readerFiles.books === 'object' ? remote.readerFiles.books : {};
+  const localBooks = bundle.payload.readerFiles?.books && typeof bundle.payload.readerFiles.books === 'object' ? bundle.payload.readerFiles.books : {};
+  let readerFiles;
+  if (!readingEnabled) readerFiles = remote?.readerFiles || bundle.payload.readerFiles;
+  else {
+    const allowedIds = new Set(state.library.map((book) => String(book?.id || '')).filter(Boolean));
+    const books = { ...remoteBooks, ...localBooks };
+    Object.keys(books).forEach((id) => {
+      if (!allowedIds.has(id)) delete books[id];
+      else if (!localBooks[id] && !Array.isArray(books[id]?.files)) delete books[id];
+    });
+    readerFiles = { ...(remote?.readerFiles || {}), ...(bundle.payload.readerFiles || {}), books: { version: 1, ...books } };
+  }
+  const payload = {
+    schema: 3, app: 'OneBox', version: APP_VERSION, savedAt: new Date().toISOString(),
+    ...(readerFiles ? { readerFiles } : {}),
+  };
+  const files = { ...bundle.files };
+  // The current Gist revision is reduced to book source files and their manifest.
+  // Historical Gist revisions cannot be rewritten through the GitHub API.
+  Object.keys(existingGist?.files || {}).forEach((name) => {
+    if (name.startsWith('onebox-ticket-')) files[name] = null;
+  });
+  return { ...bundle, payload, files: { ...files, 'onebox-settings.json': JSON.stringify(payload, null, 2) }, bookCount: Object.keys(readerFiles?.books || {}).length };
+}
+function preserveDisabledGithubPayloadGroups(payload, remote, selection) {
+  Object.entries(GITHUB_SYNC_GROUP_FIELDS).forEach(([group, fields]) => {
+    if (selection[group] !== false) return;
+    fields.forEach((key) => {
+      if (!Object.prototype.hasOwnProperty.call(payload, key) && Object.prototype.hasOwnProperty.call(remote, key)) payload[key] = remote[key];
+    });
+  });
+  return payload;
+}
+async function buildGithubSyncBundle(existingRemote = null, existingGist = null, onProgress = null) {
+  const cloudBacked = cloudBackedGithubDataEnabled();
+  const readingEnabled = githubSyncCustomGroupEnabled('reading');
+  const walletEnabled = githubSyncCustomGroupEnabled('ticketWallet') && !cloudBacked;
+  const readerCount = readingEnabled ? state.library.filter((book) => book?.id).length : 0;
+  const walletCount = walletEnabled ? ticketWalletSyncImageIds().length : 0;
+  const total = Math.max(1, readerCount + walletCount);
+  let completed = 0;
+  const reportProgress = (count, _total, phase) => {
+    completed += 1;
+    const label = phase === 'wallet'
+      ? (state.language === 'en' ? 'Preparing wallet originals…' : '正在准备卡包原件…')
+      : (state.language === 'en' ? 'Checking book files…' : '正在检查书籍文件…');
+    onProgress?.(Math.min(100, Math.round(completed / total * 100)), label);
+  };
+  const assets = readingEnabled ? await buildReaderSyncAssets(existingRemote, existingGist, reportProgress) : { manifest: null, files: {} };
+  const walletAssets = walletEnabled ? await buildTicketWalletSyncAssets(existingRemote, existingGist, reportProgress) : { manifest: null, files: {} };
+  const payload = cloudBacked
+    ? { schema: 3, app: 'OneBox', version: APP_VERSION, savedAt: new Date().toISOString(), ...(readingEnabled ? { readerFiles: assets.manifest } : existingRemote?.readerFiles ? { readerFiles: existingRemote.readerFiles } : {}) }
+    : syncPayload(assets.manifest, readingEnabled ? syncLibraryMetadata() : [], walletAssets.manifest);
+  onProgress?.(100, state.language === 'en' ? 'Preparing sync data…' : '正在整理同步数据…');
+  const files = { ...assets.files, ...walletAssets.files };
+  if (cloudBacked) Object.keys(existingGist?.files || {}).forEach((name) => { if (name.startsWith('onebox-ticket-')) files[name] = null; });
+  return { payload, files: { 'onebox-settings.json': JSON.stringify(payload, null, 2), ...files }, bookCount: Object.keys(assets.manifest?.books || {}).length };
+}
+function mergeGithubUploadBundle(bundle, remote = null, dirtySnapshot = null, existingGist = null) {
+  if (!bundle?.payload) return bundle;
+  if (cloudBackedGithubDataEnabled()) return mergeCloudBackedGithubUploadBundle(bundle, remote, existingGist);
+  const payload = { ...bundle.payload };
+  const selection = normalizeGithubSyncSelection(state.githubSyncSelection);
+  const dirty = dirtySnapshot || window.OneBoxCloudSync?.dirtySnapshot?.() || {};
+  const fieldUpdatedAt = { ...(remote?.fieldUpdatedAt || {}) };
+  const remoteSavedAt = Date.parse(remote?.savedAt || '') || 0;
+  const localUpdateAt = (keys) => Math.max(0, ...keys.map((key) => Number(dirty[key]) || 0));
+  const remoteUpdateAt = (keys) => Math.max(0, ...keys.map((key) => Number(fieldUpdatedAt[key]) || remoteSavedAt));
+  const localIsNewer = (keys) => {
+    const localAt = localUpdateAt(keys);
+    return localAt > 0 && localAt > remoteUpdateAt(keys);
+  };
+  const mergeableTopFields = new Set(['events', 'weatherCards', 'translationHistory', 'notifications', 'dismissedMessages', 'homeFeedRead', 'homeFeedActivity', 'navigation', 'calculator', 'library', 'readerFiles', 'ticketWalletFiles']);
+  const mergeFieldStorageKeys = {
+    events: [STORAGE.events], weatherCards: [STORAGE.weatherCards], translationHistory: [STORAGE.translationHistory],
+    notifications: [STORAGE.notifications], dismissedMessages: [STORAGE.dismissedMessages], homeFeedRead: [STORAGE.homeFeedRead], navigation: [STORAGE.navigation],
+  };
+  const mergeField = (key) => {
+    if (!Object.prototype.hasOwnProperty.call(payload, key) || !Object.prototype.hasOwnProperty.call(remote || {}, key)) return;
+    payload[key] = localIsNewer(mergeFieldStorageKeys[key] || [])
+      ? mergeGithubValue(remote[key], payload[key])
+      : mergeGithubValue(payload[key], remote[key]);
+  };
+
+  if (remote && typeof remote === 'object') {
+    ['events', 'weatherCards', 'translationHistory', 'notifications', 'dismissedMessages', 'homeFeedRead', 'navigation'].forEach(mergeField);
+    if (payload.homeFeedActivity && remote.homeFeedActivity) payload.homeFeedActivity = mergeHomeFeedActivity(payload.homeFeedActivity, remote.homeFeedActivity);
+    if (selection.navigation && payload.navigation) {
+      const remoteNavigation = remoteGithubNavigation(remote);
+      payload.navigation = localIsNewer([STORAGE.navigation])
+        ? mergeGithubNavigation(remoteNavigation, payload.navigation)
+        : mergeGithubNavigation(payload.navigation, remoteNavigation);
+    }
+    if (selection.calculator && remote.calculator && payload.calculator) {
+      payload.calculator = localIsNewer([STORAGE.calculator])
+        ? mergeGithubValue(remote.calculator, payload.calculator)
+        : mergeGithubValue(payload.calculator, remote.calculator);
+    }
+    if (remote.storage && payload.storage) {
+      const localStorage = { ...payload.storage };
+      payload.storage = { ...remote.storage, ...localStorage };
+      Object.entries(localStorage).forEach(([key, value]) => {
+        if (typeof remote.storage[key] !== 'string') {
+          const localAt = Number(dirty[key]) || 0;
+          if (localAt) fieldUpdatedAt[key] = Math.max(Number(fieldUpdatedAt[key]) || 0, localAt);
+          return;
+        }
+        if (key === STORAGE.readerDeleted) {
+          payload.storage[key] = mergeGithubStorageValue(key, remote.storage[key], value);
+          const localAt = Number(dirty[key]) || 0;
+          if (localAt) fieldUpdatedAt[key] = Math.max(Number(fieldUpdatedAt[key]) || 0, localAt);
+        } else if (key === STORAGE.readerProgress) {
+          payload.storage[key] = mergeReaderProgressStorageValue(remote.storage[key], value);
+          const localAt = Number(dirty[key]) || 0;
+          if (localAt > remoteUpdateAt([key])) fieldUpdatedAt[key] = localAt;
+        } else if (GITHUB_MERGE_STORAGE_KEYS.has(key)) {
+          const localIsPreferred = localIsNewer([key]);
+          payload.storage[key] = localIsPreferred
+            ? mergeGithubStorageValue(key, remote.storage[key], value)
+            : mergeGithubStorageValue(key, value, remote.storage[key]);
+          const localAt = Number(dirty[key]) || 0;
+          if (localAt > remoteUpdateAt([key])) fieldUpdatedAt[key] = localAt;
+        } else if (localIsNewer([key])) {
+          payload.storage[key] = value;
+          fieldUpdatedAt[key] = Number(dirty[key]);
+        } else {
+          payload.storage[key] = remote.storage[key];
+        }
+      });
+    }
+    if (selection.ticketWallet) payload.storage = mergeTicketWalletSyncStorage(remote.storage, payload.storage);
+    if (selection.ticketWallet && remote.ticketWalletFiles?.images && payload.ticketWalletFiles?.images) {
+      payload.ticketWalletFiles = { ...payload.ticketWalletFiles, images: { ...remote.ticketWalletFiles.images, ...payload.ticketWalletFiles.images } };
+    }
+    if (selection.reading && Array.isArray(payload.library) && Array.isArray(remote.library)) {
+      payload.library = mergeReaderLibraryByUpdatedAt(payload.library, readerSyncLibrary(remote));
+      const localBooks = new Map((bundle.payload.library || []).filter((book) => book?.id).map((book) => [String(book.id), book]));
+      const remoteBooks = new Map(readerSyncLibrary(remote).filter((book) => book?.id).map((book) => [String(book.id), book]));
+      const localManifest = bundle.payload.readerFiles?.books || {};
+      const remoteManifest = remote.readerFiles?.books || {};
+      const books = {};
+      payload.library.forEach((book) => {
+        const id = String(book?.id || '');
+        if (!id) return;
+        const localBook = localBooks.get(id), remoteBook = remoteBooks.get(id);
+        const localWins = localBook && (!remoteBook || Number(localBook.updatedAt || 0) >= Number(remoteBook.updatedAt || 0));
+        const remoteEntry = remoteManifest[id];
+        const remoteFilesAvailable = Array.isArray(remoteEntry?.files) && remoteEntry.files.length
+          && remoteEntry.files.every((name) => typeof name === 'string' && Boolean(existingGist?.files?.[name]));
+        const remoteCoverAvailable = Boolean(remoteEntry?.cover && existingGist?.files?.[remoteEntry.cover]);
+        const remoteEntryForWinner = remoteEntry ? {
+          ...Object.fromEntries(Object.entries(remoteEntry).filter(([key]) => key !== 'files' && key !== 'cover' && key !== 'coverSha256')),
+          ...(remoteFilesAvailable ? { files: remoteEntry.files } : {}),
+          ...(remoteCoverAvailable ? { cover: remoteEntry.cover, ...(remoteEntry.coverSha256 ? { coverSha256: remoteEntry.coverSha256 } : {}) } : {}),
+        } : null;
+        const remoteEntryUsable = Boolean(remoteFilesAvailable || remoteCoverAvailable);
+        const localEntry = localManifest[id];
+        const entry = localWins
+          ? (localEntry || remoteEntry)
+          : (remoteEntryUsable ? remoteEntryForWinner : null);
+        if (!localWins && localEntry) {
+          // buildReaderSyncAssets stages local files before this conflict is
+          // resolved. Never pair newer remote metadata with an older local
+          // source, and don't upload stale chunks into its incomplete manifest.
+          (Array.isArray(localEntry.files) ? localEntry.files : []).forEach((name) => { delete bundle.files[name]; });
+          if (localEntry.cover) delete bundle.files[localEntry.cover];
+        }
+        if (entry) books[id] = entry;
+      });
+      payload.readerFiles = { ...(payload.readerFiles || {}), books: { version: 1, ...books } };
+    } else if (remote.readerFiles?.books && payload.readerFiles?.books) {
+      payload.readerFiles = { ...payload.readerFiles, books: { ...remote.readerFiles.books, ...payload.readerFiles.books } };
+    }
+    preserveDisabledGithubPayloadGroups(payload, remote, selection);
+  }
+
+  const topLevelFields = [
+    ['theme', 'settings', [STORAGE.theme]], ['color', 'settings', [STORAGE.color, STORAGE.colorExplicit]],
+    ['languageMode', 'settings', [STORAGE.language]], ['language', 'settings', [STORAGE.language]],
+    ['footprint', 'settings', [STORAGE.footprint]],
+    ['mascotVisible', 'settings', [STORAGE.mascotVisible]], ['mascotDisplayMode', 'settings', [STORAGE.mascotDisplayMode]], ['mascotPosition', 'settings', [STORAGE.mascotPosition]], ['petProfile', 'settings', [STORAGE.petProfile]],
+    ['toolOrder', 'navigation', [STORAGE.toolOrder]], ['homeFeedOrder', 'navigation', [STORAGE.homeFeedOrder]], ['homeFeedVisibility', 'navigation', [STORAGE.homeFeedVisibility]],
+    ['navigation', 'navigation', [STORAGE.navigation]], ['navigationLocation', 'navigation', [STORAGE.navigationLocation]], ['openMode', 'navigation', [STORAGE.openMode]],
+    ['library', 'reading', [STORAGE.library]], ['readerFiles', 'reading', [STORAGE.library]], ['readerPreferences', 'reading', [STORAGE.readerPreferences]],
+    ['readerLayout', 'reading', [STORAGE.readerLayout]], ['homeFeedRead', 'reading', [STORAGE.homeFeedRead]], ['homeFeedActivity', 'reading', [STORAGE.homeFeedActivity]],
+    ['notifications', 'messages', [STORAGE.notifications]], ['notificationPreference', 'messages', [STORAGE.notificationPreference]], ['dismissedMessages', 'messages', [STORAGE.dismissedMessages]],
+    ['events', 'calendar', [STORAGE.events]], ['weatherCards', 'weather', [STORAGE.weatherCards]],
+    ['translationHistory', 'translation', [STORAGE.translationHistory]], ['translationHistoryOpen', 'translation', [STORAGE.translationHistoryOpen]],
+    ['calculator', 'calculator', [STORAGE.calculator]],
+    ['ticketWalletFiles', 'ticketWallet', [STORAGE.ticketWallet, STORAGE.ticketWalletMemories, STORAGE.ticketWalletDeleted]],
+  ];
+  if (remote && typeof remote === 'object') {
+    topLevelFields.forEach(([field, group, keys]) => {
+      if (selection[group] === false || !Object.prototype.hasOwnProperty.call(remote, field)) return;
+      if (!localIsNewer(keys) && !mergeableTopFields.has(field)) payload[field] = remote[field];
+      else {
+        const localAt = localUpdateAt(keys);
+        keys.forEach((key) => { if (Number(dirty[key]) === localAt) fieldUpdatedAt[key] = localAt; });
+      }
+    });
+  }
+  if (selection.reading && Array.isArray(payload.library) && payload.storage) {
+    const deletedBooks = readerSyncDeletedMap({ storage: payload.storage });
+    pruneReaderSyncDeletedBooks(deletedBooks, payload.library);
+    payload.storage[STORAGE.readerDeleted] = JSON.stringify(deletedBooks);
+  }
+  topLevelFields.forEach(([, group, keys]) => {
+    if (selection[group] === false) return;
+    const localAt = localUpdateAt(keys);
+    if (localAt) keys.forEach((key) => { if (Number(dirty[key]) === localAt) fieldUpdatedAt[key] = localAt; });
+  });
+  Object.entries(payload.storage || {}).forEach(([key]) => {
+    const localAt = Number(dirty[key]) || 0;
+    if (localAt && localAt > (Number(fieldUpdatedAt[key]) || remoteSavedAt)) fieldUpdatedAt[key] = localAt;
+  });
+  if (Object.keys(fieldUpdatedAt).length) payload.fieldUpdatedAt = fieldUpdatedAt;
+  if (selection.reading) {
+    const deletedBooks = readerSyncDeletedMap({ storage: payload.storage });
+    pruneReaderSyncDeletedBooks(deletedBooks, Array.isArray(payload.library) ? payload.library : []);
+    if (payload.storage) payload.storage[STORAGE.readerDeleted] = JSON.stringify(deletedBooks);
+    const deletedIds = new Set(Object.keys(deletedBooks));
+    if (Array.isArray(payload.library)) payload.library = payload.library.filter((book) => !deletedIds.has(String(book?.id || '')));
+    if (payload.readerFiles?.books) {
+      const books = { ...payload.readerFiles.books };
+      deletedIds.forEach((id) => { delete books[id]; });
+      Object.entries(books).forEach(([id, entry]) => {
+        const available = Array.isArray(entry?.files) && entry.files.length
+          && entry.files.every((name) => Boolean(existingGist?.files?.[name]) || Object.prototype.hasOwnProperty.call(bundle.files || {}, name));
+        if (!available) delete books[id];
+        else if (entry.cover && !existingGist?.files?.[entry.cover] && !Object.prototype.hasOwnProperty.call(bundle.files || {}, entry.cover)) {
+          const { cover: _cover, coverSha256: _coverSha256, ...withoutCover } = entry;
+          books[id] = withoutCover;
+        }
+      });
+      payload.readerFiles = { ...payload.readerFiles, books };
+    }
+    const storedLibrary = payload.storage?.[STORAGE.library];
+    if (typeof storedLibrary === 'string') {
+      try {
+        const books = JSON.parse(storedLibrary);
+        if (Array.isArray(books)) payload.storage[STORAGE.library] = JSON.stringify(books.filter((book) => !deletedIds.has(String(book?.id || ''))));
+      } catch { /* keep an older opaque snapshot intact */ }
+    }
+  }
+  if (selection.ticketWallet && payload.ticketWalletFiles?.images) {
+    const images = { ...payload.ticketWalletFiles.images };
+    Object.entries(images).forEach(([id, entry]) => {
+      const available = Array.isArray(entry?.files) && entry.files.length
+        && entry.files.every((name) => Boolean(existingGist?.files?.[name]) || Object.prototype.hasOwnProperty.call(bundle.files || {}, name));
+      if (!available) delete images[id];
+    });
+    payload.ticketWalletFiles = { ...payload.ticketWalletFiles, images };
+  }
+  const files = { ...bundle.files, 'onebox-settings.json': JSON.stringify(payload, null, 2) };
+  return { ...bundle, payload, files, bookCount: Object.keys(payload.readerFiles?.books || {}).length };
+}
+function githubAvatarUrl(user) {
+  const avatar = String(user?.avatar_url || '').trim();
+  if (/^https?:\/\//i.test(avatar)) return avatar;
+  const login = String(user?.login || '').trim();
+  return login ? 'https://github.com/' + encodeURIComponent(login) + '.png?size=64' : '';
+}
+function githubAvatarMarkup(user) {
+  const avatar = githubAvatarUrl(user);
+  return avatar ? '<img src="' + escapeHtml(avatar) + '" alt="" onerror="this.remove();this.parentElement.classList.add(\'is-fallback\')">' : '';
+}
+async function hydrateGithubUser() {
+  if (!state.github.token) return;
+  try { await refreshGithubAccessToken(false); }
+  catch (error) { setGithubAutoSyncStatus('error', githubBrowserError(error)); return; }
+  if (!state.github.token) return;
+  const requestedToken = state.github.token;
+  try {
+    const response = await githubApiFetch('https://api.github.com/user', { headers: githubHeaders(), cache: 'no-store' });
+    if (!response.ok) {
+      if (response.status === 401) invalidateGithubToken(requestedToken);
+      return;
+    }
+    const user = await response.json();
+    if (!user?.login || state.github.token !== requestedToken) return;
+    const previousLogin = state.github.user?.login || '';
+    await window.OneBoxCloudSync?.switchAccount?.(user.login);
+    if (state.github.token !== requestedToken) return;
+    state.github.user = { ...state.github.user, ...user };
+    saveGithub(true);
+    enableAutomaticAccountSync();
+    queueReaderCloudSync(500);
+    if (previousLogin !== user.login) {
+      bindPetProfileToCurrentUser();
+      render();
+      if ($('#petDialog') && !$('#petDialog').hidden) renderPetDialog();
+    }
+    if (githubPageIsVisible()) renderGithubDialog();
+  } catch (error) {
+    setGithubAutoSyncStatus('error', githubBrowserError(error) || (state.language === 'en' ? 'Could not safely switch GitHub sync account' : '无法安全切换 GitHub 同步账号'));
+  }
+}
+async function githubFileContent(file) {
+  if (!file) return null;
+  if (!file.truncated && typeof file.content === 'string' && file.content) return file.content;
+  if (!file.raw_url) return typeof file.content === 'string' ? file.content : '';
+  try {
+    const authorized = await fetch(file.raw_url, { headers: githubHeaders(), cache: 'no-store' });
+    if (authorized.status === 401) {
+      const error = Error(t('githubAuthExpired')); error.code = 'github-auth-expired'; throw error;
+    }
+    if (authorized.ok) return await authorized.text();
+  } catch (error) {
+    if (error?.code === 'github-auth-expired') throw error;
+    /* some raw GitHub hosts reject browser authorization headers */
+  }
+  try {
+    const raw = await fetch(file.raw_url, { cache: 'no-store' });
+    return raw.ok ? await raw.text() : null;
+  } catch { return null; }
+}
+async function githubGistDetails(gist, version = '') {
+  if (!gist?.id) return null;
+  const suffix = version ? '/' + encodeURIComponent(version) : '';
+  const response = await githubApiFetch('https://api.github.com/gists/' + encodeURIComponent(gist.id) + suffix, { headers: githubHeaders(), cache: 'no-store' });
+  if (!response.ok) throw await githubApiError(response, state.language === 'en' ? 'Could not read the OneBox Gist' : '无法读取 OneBox Gist');
+  const details = await response.json();
+  if (details?.id) { githubDetailedGists.add(details); return details; }
+  return gist;
+}
+async function githubGistHistory(gist) {
+  if (!gist?.id) return [];
+  const response = await githubApiFetch('https://api.github.com/gists/' + encodeURIComponent(gist.id) + '/commits?per_page=12', { headers: githubHeaders(), cache: 'no-store' });
+  if (!response.ok) throw await githubApiError(response, state.language === 'en' ? 'Could not read the OneBox Gist history' : '无法读取 OneBox Gist 历史版本');
+  const history = await response.json();
+  return Array.isArray(history) ? history : [];
+}
+async function readGithubGistPayload(candidate) {
+  const latest = githubDetailedGists.has(candidate) ? candidate : await githubGistDetails(candidate);
+  let lastError = null;
+  try {
+    const content = await githubFileContent(latest?.files?.['onebox-settings.json']);
+    return { gist: latest, remote: parseGithubSyncPayload(content) };
+  } catch (error) {
+    lastError = error;
+    if (error?.code === 'github-auth-expired') throw error;
+  }
+  let history = [];
+  try { history = await githubGistHistory(candidate); } catch (error) {
+    if (error?.code === 'github-auth-expired') throw error;
+    throw lastError || error;
+  }
+  const latestVersion = latest?.history?.[0]?.version || '';
+  for (const item of history) {
+    const version = item?.version || item?.sha || '';
+    if (!version || version === latestVersion) continue;
+    try {
+      const revision = await githubGistDetails(candidate, version);
+      const content = await githubFileContent(revision?.files?.['onebox-settings.json']);
+      return { gist: revision, remote: parseGithubSyncPayload(content) };
+    } catch (error) {
+      lastError = error;
+      if (error?.code === 'github-auth-expired') throw error;
+    }
+  }
+  throw lastError || Error(t('githubSyncInvalidData'));
+}
+function syncBase64Bytes(value) {
+  const binary = atob(String(value || ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+async function syncDecodeBase64Chunks(chunks) {
+  const decoded = [];
+  for (let index = 0; index < chunks.length; index += 1) {
+    decoded.push(syncBase64Bytes(chunks[index]));
+    if ((index + 1) % 3 === 0 && index + 1 < chunks.length) await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return decoded;
+}
+function parseGithubSyncPayload(content) {
+  if (typeof content !== 'string' || !content.trim()) throw Error(t('githubSyncReadFailed'));
+  const source = content.replace(/^\uFEFF/, '').trim();
+  let remote = null;
+  try { remote = JSON.parse(source); } catch { /* try an encoded legacy payload below */ }
+  if (remote === null) {
+    try {
+      const bytes = syncBase64Bytes(source);
+      remote = JSON.parse(new TextDecoder().decode(bytes));
+    } catch { throw Error(t('githubSyncMalformed')); }
+  }
+  if (typeof remote === 'string') {
+    try { remote = JSON.parse(remote); } catch { throw Error(t('githubSyncMalformed')); }
+  }
+  if (remote?.payload && typeof remote.payload === 'object' && !Array.isArray(remote.payload)) remote = remote.payload;
+  if (remote?.data && typeof remote.data === 'object' && !Array.isArray(remote.data) && (remote.data.app === 'OneBox' || remote.data.storage || remote.data.theme || remote.data.toolOrder)) remote = remote.data;
+  if (remote?.storage && typeof remote.storage === 'string') {
+    try { remote.storage = JSON.parse(remote.storage); } catch { throw Error(t('githubSyncInvalidData')); }
+  }
+  const knownKeys = ['schema', 'version', 'theme', 'color', 'languageMode', 'language', 'toolOrder', 'calculator', 'events', 'weatherCards', 'translationHistory', 'notifications', 'dismissedMessages', 'library', 'readerFiles', 'readerPreferences', 'readerLayout', 'translationHistoryOpen', 'homeFeedRead', 'homeFeedActivity', 'homeFeedOrder', 'homeFeedVisibility', 'navigation', 'footprint', 'mascotVisible', 'mascotDisplayMode', 'mascotPosition', 'petProfile', 'notificationPreference', 'openMode'];
+  const hasRecognizableData = remote && typeof remote === 'object' && !Array.isArray(remote) && (Object.prototype.hasOwnProperty.call(remote, 'storage') || knownKeys.some((key) => Object.prototype.hasOwnProperty.call(remote, key)));
+  const hasValidStorage = remote?.storage === undefined || remote?.storage === null || (typeof remote.storage === 'object' && !Array.isArray(remote.storage));
+  if (!hasRecognizableData || (remote.app !== undefined && remote.app !== 'OneBox') || !hasValidStorage) throw Error(t('githubSyncInvalidData'));
+  return remote;
+}
+function readerSyncLibrary(remote) {
+  if (cloudBackedGithubDataEnabled()) return readerSyncDeletedFilter(state.library, remote);
+  const storedLibrary = remote?.storage?.[STORAGE.library];
+  let library;
+  if (Array.isArray(remote?.library)) library = remote.library;
+  else if (typeof storedLibrary === 'string') {
+    try { const parsed = JSON.parse(storedLibrary); if (Array.isArray(parsed)) library = parsed; } catch { /* legacy backup without readable library metadata */ }
+  }
+  return readerSyncDeletedFilter(Array.isArray(library) ? library : [], remote);
+}
+function readerSyncDeletedFilter(library, remote) {
+  const deleted = readerSyncDeletedMap(remote);
+  return (Array.isArray(library) ? library : []).filter((book) => {
+    const deletedAt = Number(deleted[String(book?.id || '')]) || 0;
+    return !deletedAt || Number(book?.updatedAt || book?.createdAt || 0) > deletedAt;
+  });
+}
+function mergeReaderLibraryByUpdatedAt(localLibrary, remoteLibrary) {
+  const merged = [];
+  const positions = new Map();
+  const add = (book, preferOnTie = false) => {
+    if (!book || typeof book !== 'object' || !book.id) { merged.push(book); return; }
+    const id = String(book.id);
+    if (!positions.has(id)) { positions.set(id, merged.length); merged.push(book); return; }
+    const index = positions.get(id), current = merged[index];
+    const currentAt = Number(current?.updatedAt || current?.createdAt || 0);
+    const nextAt = Number(book.updatedAt || book.createdAt || 0);
+    if (nextAt > currentAt || preferOnTie && nextAt === currentAt) merged[index] = book;
+  };
+  (Array.isArray(localLibrary) ? localLibrary : []).forEach((book) => add(book));
+  (Array.isArray(remoteLibrary) ? remoteLibrary : []).forEach((book) => add(book, true));
+  return merged;
+}
+function readerSyncDeletedMap(remote = null) {
+  const deleted = {};
+  const merge = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    Object.entries(value).forEach(([id, timestamp]) => {
+      const key = String(id || '').trim();
+      const time = Number(timestamp);
+      if (key && Number.isFinite(time) && time > 0) deleted[key] = Math.max(deleted[key] || 0, time);
+    });
+  };
+  try { merge(JSON.parse(localStorage.getItem(STORAGE.readerDeleted) || '{}')); } catch { /* ignore malformed local marker */ }
+  let remoteDeleted = remote?.storage?.[STORAGE.readerDeleted];
+  if (typeof remoteDeleted === 'string') {
+    try { remoteDeleted = JSON.parse(remoteDeleted); } catch { remoteDeleted = null; }
+  }
+  merge(remoteDeleted);
+  return deleted;
+}
+function pruneReaderSyncDeletedBooks(deleted, library) {
+  if (!deleted || typeof deleted !== 'object' || !Array.isArray(library)) return deleted;
+  library.forEach((book) => {
+    const id = String(book?.id || '');
+    const deletedAt = Number(deleted[id]) || 0;
+    if (id && deletedAt && Number(book?.updatedAt || book?.createdAt || 0) > deletedAt) delete deleted[id];
+  });
+  return deleted;
+}
+function readerSyncHasLibrary(remote) {
+  if (cloudBackedGithubDataEnabled()) return state.library.some((book) => book?.id);
+  if (Array.isArray(remote?.library)) return true;
+  const storedLibrary = remote?.storage?.[STORAGE.library];
+  if (Array.isArray(storedLibrary)) return true;
+  if (typeof storedLibrary === 'string') {
+    try { return Array.isArray(JSON.parse(storedLibrary)); } catch { /* legacy backup without readable library metadata */ }
+  }
+  return false;
+}
+function readerSyncRequiredBooks(remote) {
+  return readerSyncLibrary(remote).filter((book) => book?.id && ['md', 'txt', 'pdf', 'epub'].includes(book.type));
+}
+function readerSyncBookEntry(book, remote, gist) {
+  const manifest = remote?.readerFiles?.books;
+  const existing = manifest && typeof manifest === 'object' && !Array.isArray(manifest) ? manifest[book.id] : null;
+  const entryHasFiles = (entry) => Array.isArray(entry?.files) && entry.files.length > 0
+    && entry.files.every((name) => typeof name === 'string' && Boolean(gist?.files?.[name]))
+    && (!Number.isFinite(Number(entry.size)) || !Number.isFinite(Number(book.size)) || Number(entry.size) === Number(book.size));
+  if (entryHasFiles(existing)) return existing;
+  if (book.type === 'md' && typeof book.content === 'string') return null;
+  const size = Number(book.size);
+  if (!Number.isFinite(size) || size <= 0) return null;
+  const encodedLength = Math.ceil(size / 3) * 4;
+  const prefix = 'onebox-book-' + syncAssetKey(book.id) + '-';
+  const indexes = new Set(Object.keys(gist?.files || {}).flatMap((name) => {
+    const match = name.match(new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\d+)\\.b64$'));
+    return match ? [Number(match[1])] : [];
+  }));
+  const chunkCount = [GITHUB_SYNC_CHUNK_CHARS, 250000]
+    .map((chunkSize) => Math.ceil(encodedLength / chunkSize))
+    .find((count) => {
+      if (!count || indexes.size < count || !Array.from({ length: count }, (_, index) => indexes.has(index)).every(Boolean)) return false;
+      const sizes = Array.from({ length: count }, (_, index) => {
+        const file = gist?.files?.[prefix + index + '.b64'];
+        return Number.isFinite(Number(file?.size)) ? Number(file.size) : typeof file?.content === 'string' ? file.content.length : null;
+      });
+      return sizes.every((size) => Number.isFinite(size)) ? sizes.reduce((sum, size) => sum + size, 0) === encodedLength : count === indexes.size;
+    });
+  if (!chunkCount) return null;
+  const files = Array.from({ length: chunkCount }, (_, index) => prefix + index + '.b64');
+  if (files.some((name, index) => !indexes.has(index) || !gist?.files?.[name])) return null;
+  return { type: book.type, size, files };
+}
+function repairReaderSyncManifest(remote, gist) {
+  const requiredBooks = readerSyncRequiredBooks(remote);
+  if (!requiredBooks.length) return { remote, hasAllSources: true };
+  let books = remote?.readerFiles?.books && typeof remote.readerFiles.books === 'object' && !Array.isArray(remote.readerFiles.books)
+    ? { ...remote.readerFiles.books }
+    : {};
+  let changed = false;
+  for (const book of requiredBooks) {
+    if (readerSyncBookEntry(book, { ...remote, readerFiles: { ...remote?.readerFiles, books } }, gist)) continue;
+    const inferred = readerSyncBookEntry(book, { ...remote, readerFiles: null }, gist);
+    if (inferred) { books[book.id] = inferred; changed = true; }
+  }
+  const repaired = changed ? { ...remote, readerFiles: { ...remote?.readerFiles, version: remote?.readerFiles?.version || 1, books } } : remote;
+  const hasAllSources = requiredBooks.every((book) => book.type === 'md' && typeof book.content === 'string' || Boolean(readerSyncBookEntry(book, repaired, gist)));
+  return { remote: repaired, hasAllSources };
+}
+function readerSyncHasOrphanedBookAssets(remote, gist) {
+  const referenced = new Set();
+  Object.values(remote?.readerFiles?.books || {}).forEach((entry) => {
+    (Array.isArray(entry?.files) ? entry.files : []).forEach((name) => referenced.add(name));
+  });
+  return Object.keys(gist?.files || {}).some((name) => name.startsWith('onebox-book-') && name.endsWith('.b64') && !referenced.has(name));
+}
+async function recoverReaderBooksFromGistHistory(remote, gist) {
+  if (!gist?.id) return { remote, gist, recovered: 0 };
+  let history = [];
+  try { history = await githubGistHistory(gist); }
+  catch (error) {
+    if (error?.code === 'github-auth-expired') throw error;
+    return { remote, gist, recovered: 0 };
+  }
+  const priorVersions = history.slice(1, 6);
+  if (!priorVersions.length) return { remote, gist, recovered: 0 };
+
+  const library = readerSyncLibrary(remote).slice();
+  const booksById = new Map(library.filter((book) => book?.id).map((book) => [book.id, book]));
+  const deletedIds = new Set(Object.keys(readerSyncDeletedMap(remote)));
+  const manifest = remote?.readerFiles?.books && typeof remote.readerFiles.books === 'object' && !Array.isArray(remote.readerFiles.books)
+    ? { ...remote.readerFiles.books }
+    : {};
+  const files = { ...(gist.files || {}) };
+  let recovered = 0;
+
+  for (const [versionIndex, item] of priorVersions.entries()) {
+    const version = item?.version || item?.sha || '';
+    if (!version) continue;
+    try {
+      const revision = await githubGistDetails(gist, version);
+      const content = await githubFileContent(revision?.files?.['onebox-settings.json']);
+      const historicalRemote = parseGithubSyncPayload(content);
+      if (!readerSyncHasLibrary(historicalRemote)) continue;
+
+      for (const historicalBook of readerSyncLibrary(historicalRemote)) {
+        if (!historicalBook?.id || !['md', 'txt', 'pdf', 'epub'].includes(historicalBook.type)) continue;
+        if (deletedIds.has(String(historicalBook.id))) continue;
+        const currentBook = booksById.get(historicalBook.id) || null;
+        const currentEntry = currentBook && readerSyncBookEntry(currentBook, { ...remote, readerFiles: { ...remote?.readerFiles, books: manifest } }, { ...gist, files });
+        const hasCurrentSource = currentBook && (currentBook.type === 'md' && typeof currentBook.content === 'string' || Boolean(currentEntry));
+        if (hasCurrentSource) continue;
+
+        const historicalEntry = readerSyncBookEntry(historicalBook, historicalRemote, revision);
+        const hasInlineMarkdown = historicalBook.type === 'md' && typeof historicalBook.content === 'string';
+        if (!currentBook && !historicalEntry && !hasInlineMarkdown) continue;
+        if (currentBook && historicalEntry && Number(currentBook.size) !== Number(historicalEntry.size)) continue;
+
+        let recoveredEntry = null;
+        if (historicalEntry?.files?.length) {
+          const suffix = String(version).replace(/[^a-zA-Z0-9]/g, '').slice(-12) || String(versionIndex);
+          const recoveredFiles = [];
+          for (const [chunkIndex, oldName] of historicalEntry.files.entries()) {
+            const oldFile = revision.files?.[oldName];
+            if (!oldFile) break;
+            const newName = 'onebox-book-recovery-' + syncAssetKey(historicalBook.id) + '-' + suffix + '-' + chunkIndex + '.b64';
+            files[newName] = oldFile;
+            recoveredFiles.push(newName);
+          }
+          if (recoveredFiles.length === historicalEntry.files.length) {
+            recoveredEntry = { ...historicalEntry, files: recoveredFiles };
+            if (historicalEntry.cover && revision.files?.[historicalEntry.cover]) {
+              const coverName = 'onebox-book-recovery-' + syncAssetKey(historicalBook.id) + '-' + suffix + '.cover';
+              files[coverName] = revision.files[historicalEntry.cover];
+              recoveredEntry.cover = coverName;
+            }
+          }
+        }
+        if (!recoveredEntry && !hasInlineMarkdown) continue;
+
+        if (!currentBook) {
+          library.push(historicalBook);
+          booksById.set(historicalBook.id, historicalBook);
+        }
+        if (recoveredEntry) manifest[historicalBook.id] = recoveredEntry;
+        recovered += 1;
+      }
+    } catch (error) {
+      if (error?.code === 'github-auth-expired') throw error;
+      // A damaged older revision should not block restoring the newest backup.
+    }
+  }
+
+  if (!recovered) return { remote, gist, recovered };
+  return {
+    remote: { ...remote, library, readerFiles: { ...remote?.readerFiles, version: remote?.readerFiles?.version || 1, books: manifest } },
+    gist: { ...gist, files },
+    recovered,
+  };
+}
+async function restoreReaderSyncAssets(remote, gist, onProgress = null) {
+  const repaired = repairReaderSyncManifest(remote, gist);
+  remote = repaired.remote;
+  const library = readerSyncLibrary(remote);
+  const hasLibrary = readerSyncHasLibrary(remote);
+  const manifest = remote?.readerFiles?.books;
+  const requiredBooks = readerSyncRequiredBooks(remote);
+  const missingIds = new Set();
+  const sourceWrites = [];
+  const coverWrites = [];
+  const validManifest = manifest && typeof manifest === 'object' && !Array.isArray(manifest);
+  let completedBooks = 0;
+  await syncMapLimit(requiredBooks, 3, async (book) => {
+    try {
+      const entry = readerSyncBookEntry(book, remote, gist);
+      if (!entry?.files?.length) {
+        if (!(book.type === 'md' && typeof book.content === 'string')) missingIds.add(book.id);
+        return;
+      }
+      const chunks = await Promise.all(entry.files.map((name) => githubFileContent(gist.files[name])));
+      if (chunks.some((chunk) => typeof chunk !== 'string' || !chunk)) { missingIds.add(book.id); return; }
+      const byteChunks = await syncDecodeBase64Chunks(chunks);
+      const total = byteChunks.reduce((sum, chunk) => sum + chunk.length, 0);
+      if (!total || Number.isFinite(Number(entry.size)) && total !== Number(entry.size) || Number.isFinite(Number(book.size)) && total !== Number(book.size)) throw Error('book file size mismatch');
+      const bytes = new Uint8Array(total); let offset = 0;
+      byteChunks.forEach((chunk) => { bytes.set(chunk, offset); offset += chunk.length; });
+      if (entry.sha256) {
+        const actualDigest = await syncBytesDigest(bytes);
+        if (!actualDigest || actualDigest.toLowerCase() !== String(entry.sha256).toLowerCase()) throw Error('book file checksum mismatch');
+      }
+      sourceWrites.push({ id: book.id, value: bytes.buffer, content: book.type === 'md' ? new TextDecoder().decode(bytes) : '' });
+    } catch (error) {
+      if (error?.code === 'github-auth-expired') throw error;
+      missingIds.add(book.id);
+    } finally {
+      completedBooks += 1;
+      onProgress?.(completedBooks, requiredBooks.length);
+    }
+  });
+  const coverEntries = Object.entries(validManifest ? manifest : {}).filter(([, entry]) => entry?.cover);
+  await syncMapLimit(coverEntries, 4, async ([id, entry]) => {
+    const cover = await githubFileContent(gist.files?.[entry.cover]);
+    if (typeof cover === 'string' && /^data:image\//i.test(cover)) coverWrites.push({ id, value: cover });
+  });
+  await syncMapLimit(sourceWrites, 3, async (item) => {
+    if (!await oneBoxDbPut('books', item.id, item.value)) missingIds.add(item.id);
+  });
+  await syncMapLimit(coverWrites, 3, async (item) => { await oneBoxDbPut('book-covers', item.id, item.value); });
+  const restoredIds = new Set(sourceWrites.filter((item) => !missingIds.has(item.id)).map((item) => item.id));
+  const restoredSources = new Map(sourceWrites.filter((item) => !missingIds.has(item.id)).map((item) => [item.id, item]));
+  const restoredLibrary = hasLibrary ? library.map((book) => {
+    if (!book || typeof book !== 'object') return book;
+    if (missingIds.has(book.id)) return { ...book, syncFileMissing: true };
+    if (restoredIds.has(book.id) || book.syncFileMissing) {
+      const { syncFileMissing, ...available } = book;
+      const source = restoredSources.get(book.id);
+      return source?.content ? { ...available, content: source.content } : available;
+    }
+    return book;
+  }) : null;
+  return { library: restoredLibrary, missingBooks: requiredBooks.filter((book) => missingIds.has(book.id)).map((book) => book.name), restoredIds: [...restoredIds] };
+}
+async function verifyReaderSyncAssets(readerFiles, gist, library = []) {
+  const manifest = readerFiles?.books;
+  const requiredBooks = (Array.isArray(library) ? library : []).filter((book) => book?.id && ['md', 'txt', 'pdf', 'epub'].includes(book.type));
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return;
+  for (const book of requiredBooks) {
+    const entry = manifest?.[book.id];
+    if ((!Array.isArray(entry?.files) || !entry.files.length) && book.type === 'md' && typeof book.content === 'string') continue;
+    if (!Array.isArray(entry?.files) || !entry.files.length || entry.files.some((name) => !gist?.files?.[name])) continue;
+    const chunks = await Promise.all(entry.files.map((name) => githubFileContent(gist?.files?.[name])));
+    if (chunks.some((chunk) => typeof chunk !== 'string' || !chunk)) throw Error((state.language === 'en' ? 'GitHub book source is incomplete: ' : 'GitHub 书籍原文件不完整：') + book.name);
+    const total = chunks.reduce((sum, chunk) => sum + syncBase64Bytes(chunk).length, 0);
+    if (!total || Number.isFinite(Number(entry.size)) && total !== Number(entry.size) || Number.isFinite(Number(book.size)) && total !== Number(book.size)) throw Error((state.language === 'en' ? 'GitHub book source size check failed: ' : 'GitHub 书籍原文件大小校验失败：') + book.name);
+  }
+}
+function mergeGithubValue(localValue, remoteValue) {
+  if (Array.isArray(localValue) && Array.isArray(remoteValue)) {
+    const merged = [];
+    const positions = new Map();
+    const add = (item) => {
+      const key = item && typeof item === 'object' && item.id != null
+        ? 'id:' + String(item.id)
+        : 'value:' + JSON.stringify(item);
+      if (!positions.has(key)) { positions.set(key, merged.length); merged.push(item); }
+      else if (item && typeof item === 'object' && merged[positions.get(key)] && typeof merged[positions.get(key)] === 'object') {
+        const current = merged[positions.get(key)];
+        const mergedItem = mergeGithubValue(current, item);
+        if (current.syncFileMissing !== true && item.syncFileMissing === true) delete mergedItem.syncFileMissing;
+        merged[positions.get(key)] = mergedItem;
+      }
+    };
+    localValue.forEach(add); remoteValue.forEach(add);
+    return merged;
+  }
+  if (localValue && typeof localValue === 'object' && !Array.isArray(localValue) && remoteValue && typeof remoteValue === 'object' && !Array.isArray(remoteValue)) {
+    const merged = { ...localValue };
+    Object.entries(remoteValue).forEach(([key, value]) => { merged[key] = Object.prototype.hasOwnProperty.call(merged, key) ? mergeGithubValue(merged[key], value) : value; });
+    return merged;
+  }
+  return remoteValue === undefined ? localValue : remoteValue;
+}
+function navigationMergeItemKey(item) {
+  if (!item || typeof item !== 'object') return '';
+  if (item.type === 'site') {
+    const url = navigationSafeUrl(item.url);
+    return url ? 'site:' + url : '';
+  }
+  if (item.type === 'folder') {
+    const id = String(item.id || '').trim();
+    if (id) return 'folder-id:' + id;
+    const name = String(item.name || '').trim().toLocaleLowerCase();
+    return name ? 'folder-name:' + name : '';
+  }
+  return '';
+}
+function mergeGithubNavigation(localValue, remoteValue) {
+  const local = normalizeNavigation(localValue);
+  const remote = normalizeNavigation(remoteValue);
+  const merged = { version: 1, items: local.items.map((item) => ({ ...item, ...(item.type === 'folder' ? { children: item.children.map((child) => ({ ...child })) } : {}) })) };
+  const rootByKey = new Map();
+  const childByFolder = new Map();
+  const rememberRoot = (item, index) => {
+    const key = navigationMergeItemKey(item);
+    if (key) rootByKey.set(key, index);
+    if (item.type === 'folder') {
+      const children = new Map();
+      item.children.forEach((child, childIndex) => {
+        const childKey = navigationMergeItemKey(child);
+        if (childKey) children.set(childKey, childIndex);
+      });
+      childByFolder.set(index, children);
+    }
+  };
+  merged.items.forEach(rememberRoot);
+  remote.items.forEach((remoteItem) => {
+    const key = navigationMergeItemKey(remoteItem);
+    const existingIndex = key ? rootByKey.get(key) : undefined;
+    if (existingIndex === undefined) {
+      const nextIndex = merged.items.push({ ...remoteItem, ...(remoteItem.type === 'folder' ? { children: remoteItem.children.map((child) => ({ ...child })) } : {}) }) - 1;
+      rememberRoot(merged.items[nextIndex], nextIndex);
+      return;
+    }
+    const existing = merged.items[existingIndex];
+    if (existing.type !== 'folder' || remoteItem.type !== 'folder') {
+      // A URL is the stable identity of a site across devices. Keep the local
+      // id so bookmarks and folder moves remain stable, but refresh its label
+      // and icon from the backup when the same URL already exists locally.
+      merged.items[existingIndex] = { ...existing, ...remoteItem, id: existing.id };
+      return;
+    }
+    const children = childByFolder.get(existingIndex) || new Map();
+    remoteItem.children.forEach((remoteChild) => {
+      const childKey = navigationMergeItemKey(remoteChild);
+      const childIndex = childKey ? children.get(childKey) : undefined;
+      if (childIndex === undefined) {
+        children.set(childKey || 'child:' + existing.children.length, existing.children.length);
+        existing.children.push({ ...remoteChild });
+      } else {
+        const localChild = existing.children[childIndex];
+        existing.children[childIndex] = { ...localChild, ...remoteChild, id: localChild.id };
+      }
+    });
+    if (remoteItem.name) existing.name = remoteItem.name;
+  });
+  return normalizeNavigation(merged);
+}
+function remoteGithubNavigation(remote) {
+  if (remote?.navigation && Array.isArray(remote.navigation.items)) return remote.navigation;
+  const stored = remote?.storage?.[STORAGE.navigation];
+  if (typeof stored === 'string') {
+    try { return JSON.parse(stored); } catch { return null; }
+  }
+  return stored && typeof stored === 'object' ? stored : null;
+}
+const GITHUB_MERGE_STORAGE_KEYS = new Set([STORAGE.events, STORAGE.weatherCards, STORAGE.translationHistory, STORAGE.notifications, STORAGE.dismissedMessages, STORAGE.homeFeedActivity]);
+function mergeGithubStorageValue(key, localValue, remoteValue) {
+  if (key === STORAGE.readerProgress) return mergeReaderProgressStorageValue(remoteValue, localValue);
+  if (key === STORAGE.readerDeleted) {
+    const parse = (value) => {
+      if (typeof value !== 'string') return value && typeof value === 'object' ? value : {};
+      try { return JSON.parse(value); } catch { return {}; }
+    };
+    const merged = {};
+    [parse(localValue), parse(remoteValue)].forEach((value) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+      Object.entries(value).forEach(([id, timestamp]) => {
+        const key = String(id || '').trim(), time = Number(timestamp);
+        if (key && Number.isFinite(time) && time > 0) merged[key] = Math.max(merged[key] || 0, time);
+      });
+    });
+    return JSON.stringify(merged);
+  }
+  if (!GITHUB_MERGE_STORAGE_KEYS.has(key)) return remoteValue;
+  try {
+    const localParsed = localValue == null ? null : JSON.parse(localValue);
+    const remoteParsed = JSON.parse(remoteValue);
+    return JSON.stringify(key === STORAGE.homeFeedActivity ? mergeHomeFeedActivity(localParsed, remoteParsed) : mergeGithubValue(localParsed, remoteParsed));
+  } catch { return remoteValue; }
+}
+function mergeReaderProgressStorageValue(remoteValue, localValue) {
+  const parse = (value) => {
+    if (typeof value !== 'string') return value && typeof value === 'object' ? value : {};
+    try { return JSON.parse(value); } catch { return {}; }
+  };
+  const merged = { ...parse(remoteValue) };
+  Object.entries(parse(localValue)).forEach(([id, checkpoint]) => {
+    if (!merged[id] || Number(checkpoint?.savedAt || 0) > Number(merged[id]?.savedAt || 0)) merged[id] = checkpoint;
+  });
+  return JSON.stringify(merged);
+}
+function githubLocalFieldIsNewer(remote, keys) {
+  const dirty = window.OneBoxCloudSync?.dirtySnapshot?.() || {};
+  const localAt = Math.max(0, ...keys.map((key) => Number(dirty[key]) || 0));
+  const remoteAt = Math.max(0, ...keys.map((key) => Number(remote?.fieldUpdatedAt?.[key]) || Date.parse(remote?.savedAt || '') || 0));
+  return localAt > remoteAt;
+}
+function captureGithubRestoreCollections() {
+  return {
+    [STORAGE.events]: parseStored(STORAGE.events, {}) || {},
+    [STORAGE.weatherCards]: parseStored(STORAGE.weatherCards, []),
+    [STORAGE.translationHistory]: parseStored(STORAGE.translationHistory, []),
+    [STORAGE.notifications]: parseStored(STORAGE.notifications, []),
+    [STORAGE.dismissedMessages]: parseStored(STORAGE.dismissedMessages, []),
+    [STORAGE.homeFeedRead]: parseStored(STORAGE.homeFeedRead, {}) || {},
+    [STORAGE.homeFeedActivity]: parseStored(STORAGE.homeFeedActivity, {}) || {},
+  };
+}
+function mergeGithubCollectionByFreshness(localValue, remoteValue, localPreferred) {
+  const primary = localPreferred ? localValue : remoteValue;
+  const secondary = localPreferred ? remoteValue : localValue;
+  const merged = localPreferred
+    ? mergeGithubValue(remoteValue, localValue)
+    : mergeGithubValue(localValue, remoteValue);
+  if (!Array.isArray(localValue) || !Array.isArray(remoteValue) || !Array.isArray(merged)) return merged;
+  const keyFor = (item) => item && typeof item === 'object' && item.id != null
+    ? 'id:' + String(item.id)
+    : 'value:' + JSON.stringify(item);
+  const values = new Map(merged.map((item) => [keyFor(item), item]));
+  const orderedKeys = [];
+  const seen = new Set();
+  [...(Array.isArray(primary) ? primary : []), ...(Array.isArray(secondary) ? secondary : [])].forEach((item) => {
+    const key = keyFor(item);
+    if (values.has(key) && !seen.has(key)) { seen.add(key); orderedKeys.push(key); }
+  });
+  return orderedKeys.map((key) => values.get(key));
+}
+function mergeGithubRestoreCollection(remote, key, localValue, remoteValue) {
+  return mergeGithubCollectionByFreshness(localValue, remoteValue, githubLocalFieldIsNewer(remote, [key]));
+}
+function applyRemoteStorageSnapshot(remoteStorage, remotePayload = null) {
+  if (!remoteStorage || typeof remoteStorage !== 'object') return;
+  const dirty = window.OneBoxCloudSync?.dirtySnapshot?.() || {};
+  const remoteFieldUpdatedAt = remotePayload?.fieldUpdatedAt || {};
+  const remoteSavedAt = Date.parse(remotePayload?.savedAt || '') || 0;
+  if (githubSyncCustomGroupEnabled('ticketWallet')) {
+    const localWallet = Object.fromEntries([...GITHUB_CUSTOM_SYNC_STORAGE_KEYS.ticketWallet].map((key) => [key, localStorage.getItem(key)]).filter(([, value]) => value !== null));
+    remoteStorage = mergeTicketWalletSyncStorage(localWallet, remoteStorage);
+  }
+  Object.entries(remoteStorage).forEach(([key, value]) => {
+    if (isSyncableStorageKey(key) && githubSyncStorageKeyEnabled(key) && typeof value === 'string') {
+      try {
+        const current = localStorage.getItem(key);
+        const localAt = Number(dirty[key]) || 0;
+        const remoteAt = Number(remoteFieldUpdatedAt[key]) || remoteSavedAt;
+        if (key === STORAGE.readerDeleted || key === STORAGE.readerProgress || GITHUB_CUSTOM_SYNC_STORAGE_KEYS.ticketWallet.has(key)) {
+          localStorage.setItem(key, mergeGithubStorageValue(key, current, value));
+        } else if (GITHUB_MERGE_STORAGE_KEYS.has(key)) {
+          const preferCurrent = localAt > remoteAt;
+          localStorage.setItem(key, preferCurrent
+            ? mergeGithubStorageValue(key, value, current)
+            : mergeGithubStorageValue(key, current, value));
+        } else if (!(localAt > remoteAt)) {
+          localStorage.setItem(key, value);
+        }
+      } catch { /* keep the rest of the restore usable */ }
+    }
+  });
+  queuePersistentSnapshot();
+}
+function hydrateCalculatorFromStorage() {
+  const calculator = parseStored(STORAGE.calculator, { expr: '', history: [], historyOpen: false });
+  state.calcExpr = String(calculator.expr || '');
+  state.calcHistory = Array.isArray(calculator.history) ? calculator.history : [];
+  state.calcHistoryOpen = calculator.historyOpen === true;
+}
+function hydrateGithubRuntimeState() {
+  hydrateCalculatorFromStorage();
+  state.ticketWallet = normalizeTicketWallet(parseStored(STORAGE.ticketWallet, []));
+  state.ticketWalletDisplayOrder = parseStored(STORAGE.ticketWalletDisplayOrder, []);
+  state.ticketWalletCardLayout = TicketWalletLayout.normalize(localStorage.getItem(STORAGE.ticketWalletCardLayout));
+  state.ticketWalletMemories = normalizeTicketMemories(parseStored(STORAGE.ticketWalletMemories, {}));
+  state.ticketWalletTypeFilter = normalizeTicketWalletFilter(localStorage.getItem(STORAGE.ticketWalletTypeFilter));
+  if (!state.ticketWallet.some((record) => record.id === state.ticketWalletSelectedId)) state.ticketWalletSelectedId = '';
+  void hydrateTicketWalletImages();
+  state.devTools = normalizeDevTools(parseStored(STORAGE.devTools, {}));
+  state.events = parseStored(STORAGE.events, {}) || {};
+  const storedWeather = parseStored(STORAGE.weatherCards, []);
+  state.weatherCards = normalizeWeatherCards((Array.isArray(storedWeather) ? storedWeather : []).map((item) => ({ ...item, loading: false })));
+  state.activeWeatherId = state.weatherCards[0]?.id || null;
+  state.translationHistory = parseStored(STORAGE.translationHistory, []);
+  state.notifications = parseStored(STORAGE.notifications, []);
+  state.library = normalizeReaderLibrary(parseStored(STORAGE.library, []));
+  state.readerPreferences = { ...state.readerPreferences, ...(parseStored(STORAGE.readerPreferences, {}) || {}) };
+  state.readerLayout = localStorage.getItem(STORAGE.readerLayout) === 'list' ? 'list' : 'grid';
+  state.translationHistoryOpen = parseStored(STORAGE.translationHistoryOpen, false) === true;
+  state.homeFeedRead = parseStored(STORAGE.homeFeedRead, {}) || {};
+  state.homeFeedActivity = mergeHomeFeedActivity(state.homeFeedActivity, parseStored(STORAGE.homeFeedActivity, {}));
+  state.homeFeed.order = normalizeHomeFeedOrder(parseStored(STORAGE.homeFeedOrder, state.homeFeed.order));
+  state.homeFeed.visible = normalizeHomeFeedVisibility(parseStored(STORAGE.homeFeedVisibility, state.homeFeed.visible));
+  state.navigation = normalizeNavigation(parseStored(STORAGE.navigation, state.navigation));
+  state.navigationLocation = localStorage.getItem(STORAGE.navigationLocation) === 'tools' ? 'tools' : 'main';
+  state.toolOrder = normalizeToolOrder(parseStored(STORAGE.toolOrder, state.toolOrder), state.navigationLocation === 'tools', state.navigationLocation === 'tools');
+  state.footprint = parseStored(STORAGE.footprint, true) !== false;
+  state.mascotVisible = localStorage.getItem(STORAGE.mascotVisible) !== 'false';
+  state.mascotDisplayMode = localStorage.getItem(STORAGE.mascotDisplayMode) === 'full' ? 'full' : 'half';
+  state.petProfile = normalizePetProfile(parseStored(STORAGE.petProfile, {}));
+  state.notificationPreference = parseStored(STORAGE.notificationPreference, 'allow') === 'deny' ? 'deny' : 'allow';
+  state.openMode = readOpenModePreference();
+  const activeTool = localStorage.getItem(STORAGE.toolActive);
+  if (Object.keys(TOOL_DEFS).includes(activeTool) && activeTool !== 'track') state.tool = activeTool;
+  const activeHomeFeed = localStorage.getItem(STORAGE.homeFeedActive);
+  if (activeHomeFeed && homeTabIds().includes(activeHomeFeed)) state.homeFeed.active = activeHomeFeed;
+  ensureCalendarEventStore();
+  syncTicketWalletCalendarEvents();
+}
+let githubExternalStorageChanged = false;
+window.addEventListener('storage', (event) => {
+  if (event.key && isSyncableStorageKey(event.key)) githubExternalStorageChanged = true;
+});
+window.addEventListener('onebox:github-account-switched', (event) => {
+  githubExternalStorageChanged = false;
+  const targetLogin = String(event.detail?.login || '').trim().toLowerCase();
+  const previousLogin = String(event.detail?.previousLogin || '').trim().toLowerCase();
+  const currentLogin = String(state.github.user?.login || '').trim().toLowerCase();
+  const savedGithub = parseStored(STORAGE.github, {});
+  const savedLogin = String(savedGithub?.user?.login || '').trim().toLowerCase();
+  if (targetLogin && savedLogin === targetLogin && (currentLogin === targetLogin || previousLogin && currentLogin === previousLogin)) {
+    state.github = { ...state.github, ...savedGithub };
+    saveGithub(true);
+  }
+  hydrateGithubSyncRuntimeFromStorage();
+  applyLanguage();
+  syncMascotDisplayMode(true);
+  syncMascotVisibility();
+  renderNav();
+  render();
+  if (targetLogin && String(state.github.user?.login || '').trim().toLowerCase() === targetLogin && state.github.token) queueReaderCloudSync(900);
+});
+window.addEventListener('onebox:github-account-switch-error', (event) => {
+  setGithubAutoSyncStatus('error', event.detail?.message || (state.language === 'en' ? 'Could not safely switch GitHub sync account' : '无法安全切换 GitHub 同步账号'));
+});
+function hydrateGithubSyncRuntimeFromStorage() {
+  hydrateGithubRuntimeState();
+  state.githubSyncSelection = readGithubSyncSelection();
+  const theme = localStorage.getItem(STORAGE.theme);
+  if (['light', 'dark', 'dark-gray', 'system'].includes(theme)) state.theme = theme === 'dark-gray' ? 'dark' : theme;
+  const color = localStorage.getItem(STORAGE.color);
+  if (['mono', 'purple', 'blue', 'green', 'yellow'].includes(color)) state.color = color;
+  const language = localStorage.getItem(STORAGE.language);
+  if (['zh', 'en', 'system'].includes(language)) state.languageMode = language;
+  applyLanguage();
+  renderNav();
+  render();
+}
+window.addEventListener('onebox:cloud-data-restored', () => {
+  hydrateGithubSyncRuntimeFromStorage();
+  syncTicketWalletCalendarEvents();
+  window.OneBoxGithubAutoSync?.queue?.(1200);
+});
+function githubBrowserError(error) {
+  const message = String(error?.message || '');
+  if (/Failed to fetch|NetworkError|Load failed/i.test(message)) {
+    if (navigator.onLine === false) return state.language === 'en' ? 'Your device is offline. Reconnect and retry.' : '设备当前已离线，请联网后重试。';
+    return t('githubNetworkError');
+  }
+  return message;
+}
+function invalidateGithubToken(requestedToken = state.github.token) {
+  if (requestedToken !== state.github.token) return;
+  if (!state.github.token && !state.github.user) return;
+  const persisted = parseStored(STORAGE.github, {});
+  const currentLogin = String(state.github.user?.login || '').trim().toLowerCase();
+  const persistedLogin = String(persisted?.user?.login || '').trim().toLowerCase();
+  // A different tab may already have reconnected this same account. A 401
+  // from the stale token must never erase the newer persisted credentials.
+  if (persisted?.token && persisted.token !== requestedToken) {
+    if (currentLogin && persistedLogin === currentLogin) {
+      state.github = { ...state.github, ...persisted };
+      if (githubPageIsVisible()) renderGithubDialog();
+    }
+    return;
+  }
+  state.github.token = '';
+  state.github.refreshToken = '';
+  state.github.tokenExpiresAt = 0;
+  state.github.refreshTokenExpiresAt = 0;
+  state.github.user = null;
+  state.github.deviceCode = '';
+  state.github.userCode = '';
+  state.github.verificationUri = '';
+  state.github.verificationUriComplete = '';
+  state.github.expiresAt = 0;
+  state.github.manualTokenOpen = false;
+  saveGithub(true);
+  if (githubPageIsVisible()) renderGithubDialog();
+}
+async function githubApiError(response, fallback = '') {
+  let message = '';
+  let details = '';
+  let data = null;
+  try {
+    data = await response.clone().json();
+    message = data?.message || data?.error_description || data?.error || '';
+    if (Array.isArray(data?.errors)) {
+      details = data.errors.map((item) => {
+        if (typeof item === 'string') return item;
+        return [item?.resource, item?.field, item?.code, item?.message].filter(Boolean).join(' ');
+      }).filter(Boolean).join('; ');
+    }
+  } catch { /* GitHub may return an empty or non-JSON error body. */ }
+  const suffix = response?.status ? ' (' + response.status + ')' : '';
+  if (response?.status === 401) {
+    invalidateGithubToken(githubResponseTokens.get(response) ?? state.github.token);
+    const error = Error(t('githubAuthExpired')); error.code = 'github-auth-expired'; return error;
+  }
+  if ([403, 429].includes(response?.status) && /(?:api )?rate limit exceeded|secondary rate limit|abuse detection|temporarily blocked/i.test(message + ' ' + details)) {
+    const now = Date.now();
+    const resetAt = Number(response.headers.get('X-RateLimit-Reset')) * 1000;
+    const retryAfter = Number(response.headers.get('Retry-After')) * 1000;
+    const resetCandidates = [resetAt, Number.isFinite(retryAfter) ? now + retryAfter : 0].filter((value) => Number.isFinite(value) && value > now);
+    saveGithubRateLimitUntil(resetCandidates.length ? Math.max(...resetCandidates) : now + 60000);
+    const resource = response.headers.get('X-RateLimit-Resource') || '';
+    const remaining = response.headers.get('X-RateLimit-Remaining') || '';
+    const error = githubRateLimitError(resource, remaining);
+    error.status = response.status;
+    error.code = 'github-rate-limit';
+    error.githubRateLimit = { resource, remaining, resetAt: githubRateLimitUntil };
+    return error;
+  }
+  const error = Error((message || fallback || (state.language === 'en' ? 'GitHub request failed' : 'GitHub 请求失败')) + (details ? (state.language === 'en' ? ': ' : '：') + details : '') + suffix);
+  error.status = response?.status || 0;
+  error.githubErrors = Array.isArray(data?.errors) ? data.errors : [];
+  return error;
+}
+function githubSyncLabel(mode, key) {
+  const english = state.language === 'en';
+  const labels = {
+    upload: { preparing: ['Preparing your OneBox data…', '正在准备 OneBox 数据…'], bundle: ['Reading local books and settings…', '正在读取本地书籍和设置…'], gist: ['Checking your GitHub Gist…', '正在检查你的 GitHub Gist…'], upload: ['Uploading to GitHub…', '正在上传到 GitHub…'], finishing: ['Finishing sync…', '正在完成同步…'] },
+    download: { preparing: ['Preparing restore…', '正在准备恢复…'], gist: ['Reading your GitHub Gist…', '正在读取你的 GitHub Gist…'], download: ['Downloading GitHub data…', '正在下载 GitHub 数据…'], restore: ['Restoring books and settings…', '正在恢复书籍和设置…'], finishing: ['Finishing restore…', '正在完成恢复…'] },
+  };
+  return labels[mode]?.[key]?.[english ? 0 : 1] || '';
+}
+async function withGithubSyncTabLock(task) {
+  if (!navigator.locks?.request) return task();
+  let acquired = false;
+  try {
+    await navigator.locks.request('onebox-github-sync', { mode: 'exclusive', ifAvailable: true }, async (lock) => {
+      if (!lock) return;
+      acquired = true;
+      return task();
+    });
+  } catch (error) {
+    if (acquired) throw error;
+    return task();
+  }
+  if (!acquired && !githubSyncQuiet) toast(state.language === 'en' ? 'Another OneBox tab is already syncing. Please wait for it to finish.' : '另一个 OneBox 标签页正在同步，请等待当前同步完成。', 'info');
+}
+function renderGithubSyncIndicator() {
+  const root = mascotRuntime.root;
+  const indicator = root?.querySelector('[data-mascot-sync-progress]');
+  if (!root || !indicator) return;
+  const sync = state.githubSync || { active: false, mode: '', progress: 0, message: '', error: '' };
+  const visible = Boolean(sync.active || sync.error || sync.message);
+  const terminal = visible && !sync.active;
+  indicator.hidden = !visible;
+  indicator.classList.toggle('is-active', Boolean(sync.active));
+  indicator.classList.toggle('is-error', Boolean(sync.error));
+  indicator.classList.toggle('is-complete', terminal && !sync.error);
+  indicator.dataset.mode = sync.mode || '';
+  const progress = Math.max(0, Math.min(100, Number(sync.progress) || 0));
+  const message = indicator.querySelector('[data-mascot-sync-message]');
+  const percent = indicator.querySelector('[data-mascot-sync-percent]');
+  const ring = indicator.querySelector('[data-mascot-sync-ring]');
+  const trigger = indicator.querySelector('[data-mascot-sync-trigger]');
+  const dismiss = indicator.querySelector('[data-mascot-sync-dismiss]');
+  const label = sync.error || sync.message || (sync.mode === 'download' ? (state.language === 'en' ? 'Restoring books and settings' : '正在恢复书籍和设置') : (state.language === 'en' ? 'Syncing with GitHub' : '正在同步到 GitHub'));
+  if (message) message.textContent = label;
+  if (percent) percent.textContent = sync.error ? '!' : progress + '%';
+  if (ring) ring.style.setProperty('--sync-progress', progress + '%');
+  if (trigger) trigger.setAttribute('aria-label', (sync.error ? (state.language === 'en' ? 'Sync failed. Open details' : '同步失败，点击查看详情') : terminal ? (state.language === 'en' ? 'Sync complete. Open details' : '同步完成，点击查看详情') : sync.mode === 'download' ? (state.language === 'en' ? 'Restoring from GitHub' : '正在从 GitHub 恢复') : (state.language === 'en' ? 'Syncing with GitHub' : '正在同步到 GitHub')) + ' · ' + (sync.error ? label : progress + '%'));
+  if (dismiss) {
+    dismiss.hidden = !terminal;
+    dismiss.setAttribute('aria-label', state.language === 'en' ? 'Dismiss sync status' : '关闭同步状态');
+    dismiss.title = state.language === 'en' ? 'Dismiss' : '关闭';
+  }
+  root.classList.toggle('is-syncing', Boolean(sync.active));
+  root.classList.toggle('has-sync-progress', visible);
+  root.classList.toggle('is-sync-only', visible && !state.mascotVisible);
+  if (visible) {
+    root.hidden = false;
+    root.classList.remove('is-docked');
+    mascotClearDockTimer();
+    if (indicator.dataset.syncPlace !== (root.getBoundingClientRect().top < 105 ? 'below' : 'above')) indicator.dataset.syncPlace = root.getBoundingClientRect().top < 105 ? 'below' : 'above';
+  } else {
+    root.hidden = !state.mascotVisible;
+    if (!visible) root.classList.remove('is-sync-only');
+    if (state.mascotVisible) mascotScheduleDock();
+  }
+  mascotUpdateOverlayLayout();
+  syncMascotContext();
+}
+function updateGithubSync(mode, progress, message, error = '') {
+  clearTimeout(githubSyncDismissTimer);
+  githubSyncDismissTimer = 0;
+  state.githubSync = { active: !error && progress < 100, mode, progress: Math.max(0, Math.min(100, Math.round(progress))), message: message || '', error: error || '' };
+  if (!githubSyncQuiet) {
+    renderGithubSyncIndicator();
+    if (githubPageIsVisible()) renderGithubDialog();
+  }
+}
+function finishGithubSync(mode, message, error = '') {
+  state.githubSync = { active: false, mode, progress: error ? state.githubSync.progress : 100, message: message || '', error: error || '' };
+  if (!githubSyncQuiet) {
+    renderGithubSyncIndicator();
+    if (githubPageIsVisible()) renderGithubDialog();
+  }
+  clearTimeout(githubSyncDismissTimer);
+  githubSyncDismissTimer = githubSyncQuiet ? 0 : window.setTimeout(dismissGithubSyncIndicator, error ? 12000 : 5000);
+}
+function dismissGithubSyncIndicator() {
+  clearTimeout(githubSyncDismissTimer);
+  githubSyncDismissTimer = 0;
+  state.githubSync = { active: false, mode: '', progress: 0, message: '', error: '' };
+  renderGithubSyncIndicator();
+  if (githubPageIsVisible()) renderGithubDialog();
+}
+function githubSyncProgressMarkup(sync) {
+  if (!sync?.active && !sync?.error) return '';
+  const progress = Math.max(0, Math.min(100, Number(sync.progress) || 0));
+  const fallback = sync.mode === 'download'
+    ? (state.language === 'en' ? 'Restoring from GitHub…' : '正在从 GitHub 恢复…')
+    : (state.language === 'en' ? 'Backing up to GitHub…' : '正在备份到 GitHub…');
+  return '<section class="github-sync-progress' + (sync.active ? ' is-active' : '') + (sync.error ? ' is-error' : '') + '" role="status" aria-live="polite"><div class="github-sync-progress-head"><strong>' + escapeHtml(sync.error || sync.message || fallback) + '</strong><span>' + (sync.error ? '!' : progress + '%') + '</span></div><div class="github-sync-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div><small>' + escapeHtml(t('githubBackgroundHint')) + '</small></section>';
+}
+function consumeGithubOAuthCallback() {
+  const marker = '#github-callback?';
+  if (!location.hash.startsWith(marker)) return null;
+  const params = new URLSearchParams(location.hash.slice(marker.length));
+  const result = { token: params.get('access_token') || '', refreshToken: params.get('refresh_token') || '', expiresIn: Number(params.get('expires_in')) || 0, refreshTokenExpiresIn: Number(params.get('refresh_token_expires_in')) || 0, login: params.get('login') || '', error: params.get('error') || '' };
+  history.replaceState(null, '', '#mine');
+  if (result.token) {
+    state.github.token = result.token;
+    state.github.refreshToken = result.refreshToken;
+    state.github.tokenExpiresAt = result.expiresIn ? Date.now() + result.expiresIn * 1000 : 0;
+    state.github.refreshTokenExpiresAt = result.refreshTokenExpiresIn ? Date.now() + result.refreshTokenExpiresIn * 1000 : 0;
+    state.github.user = { login: result.login || 'GitHub' };
+    state.github.deviceCode = '';
+    state.github.userCode = '';
+    state.github.verificationUri = '';
+    state.github.verificationUriComplete = '';
+    saveGithub(true);
+  }
+  return result;
+}
+function ensureGithubAgreement() {
+  if (state.githubAgreementAccepted) return true;
+  renderGithubDialog();
+  toast(t('githubAgreementRequired'), 'error');
+  return false;
+}
+function githubLogin() {
+  if (!ensureGithubAgreement()) return;
+  if (state.github.deviceCode) return;
+  state.github.clientId = GITHUB_CLIENT_ID;
+  saveGithub();
+  window.location.assign(GITHUB_OAUTH_PROXY + '/auth/login');
+}
+async function pollGithubLogin() {
+  while (state.github.deviceCode && Date.now() < state.github.expiresAt) {
+    await sleep(state.github.interval * 1000);
+    if (!state.github.deviceCode) return;
+    try {
+      const response = await fetch('https://github.com/login/oauth/access_token', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: state.github.clientId, device_code: state.github.deviceCode, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }) });
+      const data = await response.json();
+      if (data.access_token) {
+        const userResponse = await githubApiFetch('https://api.github.com/user', { headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + data.access_token } });
+        if (!userResponse.ok) throw await githubApiError(userResponse, t('githubAuthExpired'));
+        const user = await userResponse.json();
+        await window.OneBoxCloudSync?.switchAccount?.(user.login);
+        state.github.token = data.access_token; state.github.refreshToken = data.refresh_token || ''; state.github.tokenExpiresAt = Number(data.expires_in) ? Date.now() + Number(data.expires_in) * 1000 : 0; state.github.refreshTokenExpiresAt = Number(data.refresh_token_expires_in) ? Date.now() + Number(data.refresh_token_expires_in) * 1000 : 0; state.github.deviceCode = ''; state.github.verificationUriComplete = '';
+        state.github.user = user; saveGithub(true); enableAutomaticAccountSync(); renderGithubDialog(); queueReaderCloudSync(500);
+        toast(state.language === 'en' ? 'GitHub connected' : 'GitHub 已连接'); return;
+      }
+      if (data.error === 'slow_down') state.github.interval = Math.max(state.github.interval + 5, Number(data.interval || 0));
+      if (['access_denied', 'expired_token', 'unsupported_grant_type', 'incorrect_client_credentials'].includes(data.error)) throw Error(data.error_description || data.error);
+    } catch (error) { state.github.deviceCode = ''; const message = githubBrowserError(error); renderGithubDialog(); toast(message || (state.language === 'en' ? 'GitHub login failed' : 'GitHub 登录失败'), 'error'); return; }
+  }
+  state.github.deviceCode = ''; state.github.verificationUriComplete = ''; renderGithubDialog(); toast(state.language === 'en' ? 'GitHub verification expired' : 'GitHub 验证已过期', 'error');
+}
+function cancelGithubLogin() {
+  if (!state.github.deviceCode) return;
+  state.github.deviceCode = ''; state.github.userCode = ''; state.github.verificationUri = ''; state.github.verificationUriComplete = '';
+  renderGithubDialog();
+  toast(state.language === 'en' ? 'GitHub authorization cancelled' : '已取消 GitHub 授权');
+}
+async function githubUseAccessToken() {
+  if (!ensureGithubAgreement()) return;
+  const token = ($('#githubAccessToken')?.value || '').trim();
+  if (!token) return toast(t('githubTokenMissing'), 'error');
+  const previousToken = state.github.token;
+  const previousUser = state.github.user;
+  try {
+    const response = await githubApiFetch('https://api.github.com/user', { headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token } });
+    const data = await response.json();
+    if (!response.ok || !data.login) throw Error(t('githubTokenInvalid'));
+    await window.OneBoxCloudSync?.switchAccount?.(data.login);
+    state.github.token = token;
+    state.github.refreshToken = ''; state.github.tokenExpiresAt = 0; state.github.refreshTokenExpiresAt = 0;
+    state.github.user = data;
+    state.github.manualTokenOpen = false;
+    saveGithub(true); enableAutomaticAccountSync(); renderGithubDialog();
+    queueReaderCloudSync(500);
+    toast(t('githubTokenConnected'));
+  } catch (error) {
+    state.github.token = previousToken;
+    state.github.user = previousUser;
+    renderGithubDialog();
+    toast(error.message || t('githubTokenInvalid'), 'error');
+  }
+}
+async function findGithubGists(includeOtherBackups = false, initialCandidates = []) {
+  const candidates = [];
+  const seen = new Set();
+  const listedOrder = new Map();
+  const addCandidate = (gist, order = Number.MAX_SAFE_INTEGER) => {
+    if (!gist?.id || seen.has(gist.id) || gist.description !== 'OneBox settings sync' || !gist.files?.['onebox-settings.json']) return;
+    seen.add(gist.id);
+    candidates.push(gist);
+    listedOrder.set(gist.id, order);
+  };
+  (Array.isArray(initialCandidates) ? initialCandidates : []).forEach((gist, index) => addCandidate(gist, index));
+  if (state.github.gistId && !seen.has(state.github.gistId)) {
+    const known = await githubApiFetch('https://api.github.com/gists/' + encodeURIComponent(state.github.gistId), { headers: githubHeaders(), cache: 'no-store' });
+    if (known.ok) {
+      const gist = await known.json();
+      if (gist?.id) githubDetailedGists.add(gist);
+      addCandidate(gist);
+    }
+    else if (![404, 410].includes(known.status)) {
+      throw await githubApiError(known, state.language === 'en' ? 'Could not access the saved OneBox Gist' : '无法访问已保存的 OneBox Gist');
+    }
+    if (!candidates.length) {
+      state.github.gistId = '';
+      saveGithub();
+    }
+  }
+  // The saved Gist is the normal sync path. Search only one page when it is
+  // missing; older backups are scanned in a small, explicit recovery pass.
+  if (candidates.length && !includeOtherBackups) return candidates;
+  const maxPages = includeOtherBackups ? 2 : 1;
+  for (let page = 1; page <= maxPages; page += 1) {
+    const response = await githubApiFetch('https://api.github.com/gists?per_page=100&page=' + page, { headers: githubHeaders(), cache: 'no-store' });
+    if (!response.ok) throw await githubApiError(response);
+    const gists = await response.json();
+    if (!Array.isArray(gists)) throw Error(t('githubSyncReadFailed'));
+    gists.forEach((item, index) => {
+      const order = (page - 1) * 100 + index;
+      if (seen.has(item?.id)) listedOrder.set(item.id, Math.min(listedOrder.get(item.id) ?? Number.MAX_SAFE_INTEGER, order));
+      else addCandidate(item, order);
+    });
+    if (gists.length < 100) break;
+  }
+  const updatedAt = (gist) => Date.parse(gist?.updated_at || gist?.created_at || '') || 0;
+  return candidates.sort((left, right) => updatedAt(right) - updatedAt(left) || (listedOrder.get(left.id) ?? Number.MAX_SAFE_INTEGER) - (listedOrder.get(right.id) ?? Number.MAX_SAFE_INTEGER));
+}
+async function findGithubGist() {
+  let candidates = await findGithubGists();
+  let found = candidates[0];
+  if (!found) {
+    candidates = await findGithubGists(true, candidates);
+    found = candidates[0];
+  }
+  if (found?.id) {
+    state.github.gistId = found.id;
+    saveGithub();
+  }
+  return found || null;
+}
+const GITHUB_SYNC_UPLOAD_BATCH_CHARS = 2100000;
+function githubSyncUploadBatches(entries) {
+  const batches = [];
+  let current = {};
+  let size = 0;
+  entries.forEach(([name, value]) => {
+    const content = value === null ? null : String(value ?? '');
+    if (content !== null && !content.trim().length) {
+      throw Error((state.language === 'en' ? 'GitHub sync file is empty: ' : 'GitHub 同步文件内容为空：') + name);
+    }
+    const weight = (content ? content.length : 0) + String(name).length + 64;
+    if (Object.keys(current).length && size + weight > GITHUB_SYNC_UPLOAD_BATCH_CHARS) {
+      batches.push(current);
+      current = {};
+      size = 0;
+    }
+    current[name] = content === null ? null : { content };
+    size += weight;
+  });
+  if (Object.keys(current).length) batches.push(current);
+  return batches;
+}
+async function githubPatchGistFiles(id, files) {
+  const normalizedFiles = {};
+  Object.entries(files || {}).forEach(([name, value]) => {
+    if (value === null) {
+      normalizedFiles[name] = null;
+      return;
+    }
+    const content = typeof value === 'object' && value !== null ? value.content : value;
+    if (typeof content !== 'string' || !content.trim().length) {
+      throw Error((state.language === 'en' ? 'GitHub sync file is empty: ' : 'GitHub 同步文件内容为空：') + name);
+    }
+    normalizedFiles[name] = { content };
+  });
+  if (!Object.keys(normalizedFiles).length) return await githubGistDetails({ id });
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await githubApiFetch('https://api.github.com/gists/' + id, { method: 'PATCH', headers: githubHeaders(true), body: JSON.stringify({ files: normalizedFiles }) });
+    if (response.ok) {
+      const updated = await response.json();
+      return updated?.files ? updated : await githubGistDetails({ id });
+    }
+    lastError = await githubApiError(response);
+    const retryable = response.status === 422 && !lastError.githubErrors?.length && attempt < 2;
+    if (!retryable) throw lastError;
+    await sleep(1200 * (attempt + 1));
+  }
+  throw lastError || Error(state.language === 'en' ? 'GitHub request failed' : 'GitHub 请求失败');
+}
+function verifyGithubAssetMetadata(payload, gist) {
+  const manifests = [payload?.readerFiles?.books, payload?.ticketWalletFiles?.images].filter((value) => value && typeof value === 'object');
+  for (const manifest of manifests) {
+    for (const entry of Object.values(manifest)) {
+      if (!Array.isArray(entry?.files) || !entry.files.length || !Number.isFinite(Number(entry.size))) continue;
+      let encodedSize = 0;
+      let allSizesKnown = true;
+      for (const name of entry.files) {
+        const file = gist?.files?.[name];
+        if (!file) throw Error((state.language === 'en' ? 'GitHub response is missing an original file: ' : 'GitHub 响应中缺少原文件：') + name);
+        if (Number.isFinite(Number(file.size))) encodedSize += Number(file.size);
+        else allSizesKnown = false;
+      }
+      const expectedSize = Math.ceil(Number(entry.size) / 3) * 4;
+      if (allSizesKnown && encodedSize !== expectedSize) throw Error(state.language === 'en' ? 'GitHub original file size check failed' : 'GitHub 原文件大小校验失败');
+    }
+  }
+}
+async function verifyGithubSettingsPayload(bundle, id, initialGist) {
+  const expectedContent = String(bundle.files?.['onebox-settings.json'] || '');
+  const expectedSize = new TextEncoder().encode(expectedContent).length;
+  const candidates = [initialGist];
+  let lastError = null;
+  const tryCandidate = async (gist) => {
+    const file = gist?.files?.['onebox-settings.json'];
+    if (!file) return null;
+    try {
+      const payload = parseGithubSyncPayload(await githubFileContent(file));
+      if (payload?.savedAt === bundle.payload.savedAt) return { payload, gist };
+      lastError = Error(state.language === 'en' ? 'GitHub did not persist the latest OneBox data' : 'GitHub 没有保存最新的 OneBox 数据');
+    } catch (error) {
+      lastError = error;
+    }
+    return null;
+  };
+  const initialResult = await tryCandidate(initialGist);
+  if (initialResult) return initialResult;
+  try {
+    const freshGist = await githubGistDetails({ id });
+    candidates.push(freshGist);
+    const freshResult = await tryCandidate(freshGist);
+    if (freshResult) return freshResult;
+  } catch (error) {
+    lastError = error;
+  }
+  if (lastError?.code === 'github-auth-expired') throw lastError;
+  const reportedFile = candidates[candidates.length - 1]?.files?.['onebox-settings.json'] || initialGist?.files?.['onebox-settings.json'];
+  if (Number.isFinite(Number(reportedFile?.size)) && Number(reportedFile.size) === expectedSize) {
+    return { payload: bundle.payload, gist: candidates[candidates.length - 1] || initialGist };
+  }
+  throw lastError || Error(state.language === 'en' ? 'GitHub sync settings could not be verified' : 'GitHub 同步设置无法校验');
+}
+async function findExistingGithubSyncTarget(onProgress = null, forceNew = false) {
+  if (forceNew) return null;
+  onProgress?.(14, githubSyncLabel('upload', 'gist'));
+  const found = await findGithubGist();
+  if (!found?.id) return null;
+  const gist = githubDetailedGists.has(found) ? found : await githubGistDetails(found);
+  try {
+    const remote = parseGithubSyncPayload(await githubFileContent(gist.files?.['onebox-settings.json']));
+    return { id: gist.id, gist, remote, created: false };
+  } catch (error) {
+    if (error?.code === 'github-auth-expired') throw error;
+    // Replace a damaged or legacy settings file after a complete local bundle
+    // has been prepared, so a failed local read never creates an empty backup.
+    if (state.github.gistId === gist.id) { state.github.gistId = ''; saveGithub(); }
+    return null;
+  }
+}
+async function createGithubSyncTarget(bundle, onProgress = null) {
+  onProgress?.(55, githubSyncLabel('upload', 'gist'));
+  const settingsContent = bundle?.files?.['onebox-settings.json'];
+  if (typeof settingsContent !== 'string') throw Error(state.language === 'en' ? 'OneBox settings file is missing' : 'OneBox 设置文件缺失');
+  const created = await githubApiFetch('https://api.github.com/gists', { method: 'POST', headers: githubHeaders(true), body: JSON.stringify({ description: 'OneBox settings sync', public: false, files: { 'onebox-settings.json': { content: settingsContent } } }) });
+  if (!created.ok) throw await githubApiError(created);
+  const gist = await created.json();
+  if (!gist.id) throw Error(state.language === 'en' ? 'GitHub did not return a Gist id' : 'GitHub 未返回 Gist 标识');
+  githubDetailedGists.add(gist);
+  state.github.gistId = gist.id;
+  saveGithub();
+  return { id: gist.id, gist, remote: null, created: true };
+}
+function githubFilesMissingField(error) {
+  return error?.status === 422 && Array.isArray(error.githubErrors)
+    && error.githubErrors.some((item) => item?.field === 'files' && item?.code === 'missing_field');
+}
+async function githubUpload(allowFreshGistRetry = true, forceNewGist = false) {
+  if (!state.github.token) return toast(state.language === 'en' ? 'Connect GitHub first' : '请先连接 GitHub', 'error');
+  if (state.githubSync.active) return;
+  if (!githubStateMatchesStoredAccount()) return toast(state.language === 'en' ? 'GitHub account changed in another tab. Refresh OneBox before syncing.' : 'GitHub 账号已在其他标签页切换，请刷新 OneBox 后再同步。', 'error');
+  try { await window.OneBoxCloudSync?.switchAccount?.(state.github.user?.login); }
+  catch (error) { return toast(githubBrowserError(error) || (state.language === 'en' ? 'Could not safely switch GitHub sync account' : '无法安全切换 GitHub 同步账号'), 'error'); }
+  return withGithubSyncTabLock(() => githubUploadTask(allowFreshGistRetry, forceNewGist));
+}
+async function githubUploadTask(allowFreshGistRetry = true, forceNewGist = false) {
+  if (state.githubSync.active) return;
+  if (githubExternalStorageChanged) {
+    githubExternalStorageChanged = false;
+    hydrateGithubSyncRuntimeFromStorage();
+  }
+  const mode = 'upload';
+  updateGithubSync(mode, 4, githubSyncLabel(mode, 'preparing'));
+  try {
+    if (cloudSyncActiveOnThisDevice()) {
+      updateGithubSync(mode, 8, state.language === 'en' ? 'Syncing account data to OneBox Cloud…' : '正在先同步账号数据到 OneBox 云端…');
+      await window.OneBoxCloudSync.syncNow();
+      hydrateGithubSyncRuntimeFromStorage();
+    }
+    const target = await findExistingGithubSyncTarget((progress, message) => updateGithubSync(mode, progress, message), forceNewGist);
+    updateGithubSync(mode, 18, githubSyncLabel(mode, 'bundle'));
+    const bundle = await buildGithubSyncBundle(target?.remote || null, target?.gist || null, (progress, message) => updateGithubSync(mode, 18 + Math.round(progress * .3), message));
+    const allDirty = window.OneBoxCloudSync?.dirtySnapshot?.() || {};
+    const dirtySnapshot = Object.fromEntries(Object.entries(allDirty).filter(([key]) => {
+      if (key === STORAGE.library) return githubSyncCustomGroupEnabled('reading');
+      const group = githubSyncCustomGroupForStorageKey(key);
+      return group && githubSyncCustomGroupEnabled(group);
+    }));
+    const mergedBundle = mergeGithubUploadBundle(bundle, target?.remote || null, dirtySnapshot, target?.gist || null);
+    const syncTarget = target || await createGithubSyncTarget(mergedBundle, (progress, message) => updateGithubSync(mode, progress, message));
+    const id = syncTarget.id;
+    updateGithubSync(mode, 58, githubSyncLabel(mode, 'upload'));
+    // Upload book files to Gist. In cloud-backed mode old ticket images are
+    // removed from the current Gist revision; book files remain user-owned.
+    const entries = Object.entries(mergedBundle.files).filter(([name]) => name !== 'onebox-settings.json');
+    const batches = githubSyncUploadBatches(entries);
+    let verified = syncTarget.gist;
+    for (let index = 0; index < batches.length; index += 1) {
+      updateGithubSync(mode, 60 + Math.round((index / Math.max(1, batches.length)) * 23), githubSyncLabel(mode, 'upload'));
+      verified = await githubPatchGistFiles(id, batches[index]);
+    }
+    // A newly created Gist already contains this manifest. Existing Gists get
+    // the manifest last, after changed source files have been uploaded.
+    if (!syncTarget.created) {
+      updateGithubSync(mode, 84, githubSyncLabel(mode, 'finishing'));
+      verified = await githubPatchGistFiles(id, { 'onebox-settings.json': { content: mergedBundle.files['onebox-settings.json'] } });
+    }
+    const settingsVerification = await verifyGithubSettingsPayload(mergedBundle, id, verified);
+    verified = settingsVerification.gist || verified;
+    const missingFiles = Object.entries(mergedBundle.files).filter(([name, content]) => content !== null && !verified?.files?.[name]).map(([name]) => name);
+    if (missingFiles.length) throw Error((state.language === 'en' ? 'GitHub response is missing OneBox files: ' : 'GitHub 响应中缺少 OneBox 文件：') + missingFiles.slice(0, 3).join(', '));
+    const verifiedPayload = settingsVerification.payload;
+    updateGithubSync(mode, 94, githubSyncLabel(mode, 'finishing'));
+    verifyGithubAssetMetadata(verifiedPayload, verified);
+    finishGithubSync(mode, state.language === 'en' ? 'Upload complete' : '上传完成');
+    window.OneBoxCloudSync?.clearDirtySnapshot?.(dirtySnapshot);
+    localStorage.setItem(githubAutoSyncInitializationKey(), 'true');
+    if (!githubSyncQuiet) toast(state.language === 'en' ? 'OneBox Gist backup updated' : 'OneBox Gist 备份已更新', 'info');
+  } catch (error) {
+    if (allowFreshGistRetry && githubFilesMissingField(error)) {
+      state.github.gistId = '';
+      saveGithub();
+      state.githubSync.active = false;
+      return githubUploadTask(false, true);
+    }
+    const detail = githubBrowserError(error) || (state.language === 'en' ? 'GitHub upload failed' : 'GitHub 上传失败，请重试');
+    const stage = state.githubSync.message;
+    const message = detail + (error.githubRequestMethod ? ' (' + error.githubRequestMethod + ' · ' + stage + ')' : '');
+    finishGithubSync(mode, state.language === 'en' ? 'Upload failed' : '上传失败', message);
+    if (!githubSyncQuiet) toast((state.language === 'en' ? 'GitHub upload failed: ' : 'GitHub 上传失败：') + message, 'error');
+  }
+}
+async function githubDownload() {
+  if (!state.github.token) return toast(state.language === 'en' ? 'Connect GitHub first' : '请先连接 GitHub', 'error');
+  if (state.githubSync.active) return;
+  if (!githubStateMatchesStoredAccount()) return toast(state.language === 'en' ? 'GitHub account changed in another tab. Refresh OneBox before syncing.' : 'GitHub 账号已在其他标签页切换，请刷新 OneBox 后再同步。', 'error');
+  try { await window.OneBoxCloudSync?.switchAccount?.(state.github.user?.login); }
+  catch (error) { return toast(githubBrowserError(error) || (state.language === 'en' ? 'Could not safely switch GitHub sync account' : '无法安全切换 GitHub 同步账号'), 'error'); }
+  return withGithubSyncTabLock(githubDownloadTask);
+}
+async function githubDownloadTask() {
+  if (state.githubSync.active) return;
+  const mode = 'download';
+  let ticketRestore = { missingIds: [] };
+  let remoteApplyActive = false;
+  updateGithubSync(mode, 5, githubSyncLabel(mode, 'preparing'));
+  try {
+    const cloudBacked = cloudBackedGithubDataEnabled();
+    if (cloudSyncActiveOnThisDevice()) {
+      updateGithubSync(mode, 8, state.language === 'en' ? 'Restoring account data from OneBox Cloud…' : '正在先从 OneBox 云端恢复账号数据…');
+      await window.OneBoxCloudSync.syncNow();
+      hydrateGithubSyncRuntimeFromStorage();
+    }
+    updateGithubSync(mode, 24, githubSyncLabel(mode, 'gist'));
+    let candidates = await findGithubGists();
+    if (!candidates.length) candidates = await findGithubGists(true, candidates);
+    if (!candidates.length) throw Error(t('githubSyncNotFound'));
+    updateGithubSync(mode, 42, githubSyncLabel(mode, 'download'));
+    const readingEnabled = githubSyncCustomGroupEnabled('reading');
+    let gist = null;
+    let remote = null;
+    let newestReadableBackup = null;
+    let newestReadingBackup = null;
+    const assetFiles = {};
+    let lastError = null;
+    const collectAssetFiles = (files) => {
+      Object.entries(files || {}).forEach(([name, file]) => {
+        if ((name.startsWith('onebox-book-') || name.startsWith('onebox-ticket-')) && !assetFiles[name]) assetFiles[name] = file;
+      });
+    };
+    for (const candidate of candidates) {
+      collectAssetFiles(candidate.files);
+      const needsPayload = !newestReadableBackup || readingEnabled && !newestReadingBackup;
+      if (!needsPayload) continue;
+      try {
+        const restored = await readGithubGistPayload(candidate);
+        if (!newestReadableBackup) newestReadableBackup = restored;
+        collectAssetFiles(restored.gist?.files);
+        if (readingEnabled && !newestReadingBackup && readerSyncHasLibrary(restored.remote)) newestReadingBackup = restored;
+      } catch (error) {
+        lastError = error;
+        if (error?.code === 'github-auth-expired') throw error;
+      }
+    }
+    const selectedBackup = newestReadableBackup || newestReadingBackup;
+    if (selectedBackup) { remote = selectedBackup.remote; gist = selectedBackup.gist; }
+    if (!gist?.id || !remote) throw lastError || Error(t('githubSyncInvalidData'));
+    if (cloudBacked) remote = { schema: remote.schema, app: 'OneBox', version: remote.version, savedAt: remote.savedAt, ...(remote.readerFiles ? { readerFiles: remote.readerFiles } : {}) };
+    const mergedAssetFiles = { ...(gist.files || {}) };
+    Object.entries(assetFiles).forEach(([name, file]) => {
+      const current = mergedAssetFiles[name];
+      mergedAssetFiles[name] = current
+        ? { ...file, ...current, content: typeof current.content === 'string' && current.content ? current.content : file.content }
+        : file;
+    });
+    gist = { ...gist, files: mergedAssetFiles };
+    if (readingEnabled && newestReadingBackup && newestReadingBackup !== selectedBackup) {
+      const readingRemote = newestReadingBackup.remote;
+      const deletedBooks = readerSyncDeletedMap(readingRemote);
+      remote = {
+        ...remote,
+        storage: { ...(remote.storage || {}), [STORAGE.readerDeleted]: JSON.stringify(deletedBooks) },
+        library: readerSyncLibrary(readingRemote),
+      };
+      ['readerFiles', 'readerPreferences', 'readerLayout', 'homeFeedRead', 'homeFeedActivity'].forEach((key) => {
+        if (Object.prototype.hasOwnProperty.call(readingRemote, key)) remote[key] = readingRemote[key];
+      });
+    }
+    if (readingEnabled && gist?.id) {
+      let readerRepair = repairReaderSyncManifest(remote, gist);
+      if (!readerRepair.hasAllSources && readerSyncHasLibrary(remote)) {
+        updateGithubSync(mode, 50, state.language === 'en' ? 'Looking for book files in older backups…' : '正在旧备份中查找书籍原文件…');
+        const expandedCandidates = await findGithubGists(true, candidates);
+        expandedCandidates.forEach((candidate) => collectAssetFiles(candidate.files));
+        const expandedFiles = { ...(gist.files || {}) };
+        Object.entries(assetFiles).forEach(([name, file]) => {
+          if (!expandedFiles[name]) expandedFiles[name] = file;
+        });
+        gist = { ...gist, files: expandedFiles };
+        readerRepair = repairReaderSyncManifest(remote, gist);
+      }
+
+      // A later backup may have removed a book from its shelf metadata while
+      // older Gist revisions still retain both the book record and its file.
+      // Inspect a small recent history window when the current backup is empty
+      // or its source files are incomplete, then restore those recoverable books.
+      if (!readerRepair.hasAllSources || readerSyncLibrary(remote).length === 0 || readerSyncHasOrphanedBookAssets(remote, gist)) {
+        updateGithubSync(mode, 54, state.language === 'en' ? 'Looking through recent book backups…' : '正在最近的备份版本中查找书籍…');
+        const recovered = await recoverReaderBooksFromGistHistory(remote, gist);
+        remote = recovered.remote;
+        gist = recovered.gist;
+        readerRepair = repairReaderSyncManifest(remote, gist);
+      }
+      remote = readerRepair.remote;
+    }
+    const id = gist.id;
+    updateGithubSync(mode, 67, githubSyncLabel(mode, 'restore'));
+    const settingsEnabled = githubSyncCustomGroupEnabled('settings');
+    const navigationEnabled = githubSyncCustomGroupEnabled('navigation');
+    const messagesEnabled = githubSyncCustomGroupEnabled('messages');
+    const readerRestore = readingEnabled
+      ? await restoreReaderSyncAssets(remote, gist, (completed, total) => updateGithubSync(mode, 67 + Math.round(completed / Math.max(1, total) * 16), state.language === 'en' ? 'Restoring books…' : '正在恢复书籍…'))
+      : { library: null, missingBooks: [] };
+    if (!cloudBacked && githubSyncCustomGroupEnabled('ticketWallet')) {
+      updateGithubSync(mode, 84, state.language === 'en' ? 'Restoring wallet originals…' : '正在恢复卡包原件…');
+      ticketRestore = await restoreTicketWalletSyncAssets(remote, gist, (completed, total) => updateGithubSync(mode, 84 + Math.round(completed / Math.max(1, total) * 10), state.language === 'en' ? 'Restoring wallet originals…' : '正在恢复卡包原件…'));
+    }
+    const localRestoreCollections = captureGithubRestoreCollections();
+    window.OneBoxCloudSync?.beginRemoteApply?.();
+    remoteApplyActive = true;
+    applyRemoteStorageSnapshot(remote.storage, remote);
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.theme]) && ['light', 'dark', 'dark-gray', 'system'].includes(remote.theme)) { state.theme = remote.theme === 'dark-gray' ? 'dark' : remote.theme; localStorage.setItem(STORAGE.theme, state.theme); }
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.color, STORAGE.colorExplicit]) && ['mono', 'purple', 'blue', 'green', 'yellow'].includes(remote.color)) { state.color = remote.color; saveColorPreference(); }
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.language]) && (remote.languageMode || remote.language)) { state.languageMode = ['zh', 'en', 'system'].includes(remote.languageMode || remote.language) ? (remote.languageMode || remote.language) : 'system'; localStorage.setItem(STORAGE.language, state.languageMode); }
+    const remoteNavigationLocation = remote.navigationLocation === 'tools' ? 'tools' : remote.navigationLocation === 'main' ? 'main' : null;
+    if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.toolOrder]) && Array.isArray(remote.toolOrder)) { state.toolOrder = normalizeToolOrder(remote.toolOrder, remoteNavigationLocation === 'tools', remoteNavigationLocation === 'tools'); saveToolOrder(); }
+    if (githubSyncCustomGroupEnabled('calculator') && !githubLocalFieldIsNewer(remote, [STORAGE.calculator]) && remote.calculator) saveStored(STORAGE.calculator, mergeGithubValue(parseStored(STORAGE.calculator, {}), remote.calculator));
+    hydrateCalculatorFromStorage();
+    if (githubSyncCustomGroupEnabled('calendar') && remote.events) { state.events = mergeGithubRestoreCollection(remote, STORAGE.events, localRestoreCollections[STORAGE.events], remote.events) || {}; saveEvents(); }
+    if (githubSyncCustomGroupEnabled('weather') && Array.isArray(remote.weatherCards)) {
+      const cards = mergeGithubRestoreCollection(remote, STORAGE.weatherCards, localRestoreCollections[STORAGE.weatherCards], remote.weatherCards);
+      state.weatherCards = normalizeWeatherCards((Array.isArray(cards) ? cards : []).map((item) => ({ ...item, loading: false })));
+      state.activeWeatherId = state.weatherCards[0]?.id || null;
+      saveWeatherCards();
+    }
+    if (githubSyncCustomGroupEnabled('translation') && Array.isArray(remote.translationHistory)) { state.translationHistory = mergeGithubRestoreCollection(remote, STORAGE.translationHistory, localRestoreCollections[STORAGE.translationHistory], remote.translationHistory); saveTranslationHistory(); }
+    if (messagesEnabled && Array.isArray(remote.notifications)) { state.notifications = mergeGithubRestoreCollection(remote, STORAGE.notifications, localRestoreCollections[STORAGE.notifications], remote.notifications); saveNotifications(); }
+    if (messagesEnabled && Array.isArray(remote.dismissedMessages)) {
+      remote.dismissedMessages.forEach((id) => { if (typeof id === 'string' && id) state.dismissedMessages.add(id); });
+      saveStored(STORAGE.dismissedMessages, [...state.dismissedMessages]);
+    }
+    if (readingEnabled && Array.isArray(readerRestore.library)) {
+      const restoredIds = new Set(readerRestore.restoredIds || []);
+      state.library = readerSyncLibrary({ library: mergeReaderLibraryByUpdatedAt(state.library, readerRestore.library) }).map((book) => {
+        if (!book || !restoredIds.has(book.id) || !book.syncFileMissing) return book;
+        const { syncFileMissing, ...available } = book;
+        return available;
+      });
+      saveLibrary();
+    }
+    if (readingEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.readerPreferences]) && remote.readerPreferences && typeof remote.readerPreferences === 'object') { state.readerPreferences = { ...state.readerPreferences, ...remote.readerPreferences }; saveReaderPreferences(); }
+    if (readingEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.readerLayout]) && (remote.readerLayout === 'list' || remote.readerLayout === 'grid')) { state.readerLayout = remote.readerLayout; saveReaderLayout(); }
+    if (githubSyncCustomGroupEnabled('translation') && !githubLocalFieldIsNewer(remote, [STORAGE.translationHistoryOpen]) && typeof remote.translationHistoryOpen === 'boolean') { state.translationHistoryOpen = remote.translationHistoryOpen; saveStored(STORAGE.translationHistoryOpen, state.translationHistoryOpen); }
+    if (readingEnabled && remote.homeFeedRead && typeof remote.homeFeedRead === 'object') { state.homeFeedRead = mergeGithubRestoreCollection(remote, STORAGE.homeFeedRead, localRestoreCollections[STORAGE.homeFeedRead], remote.homeFeedRead); saveHomeFeedRead(); }
+    if (readingEnabled && remote.homeFeedActivity && typeof remote.homeFeedActivity === 'object') {
+      state.homeFeedActivity = mergeHomeFeedActivity(localRestoreCollections[STORAGE.homeFeedActivity], remote.homeFeedActivity);
+      saveHomeFeedActivity();
+    }
+    if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.homeFeedOrder]) && Array.isArray(remote.homeFeedOrder)) { state.homeFeed.order = normalizeHomeFeedOrder(remote.homeFeedOrder); saveHomeFeedOrder(); }
+    if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.homeFeedVisibility]) && Array.isArray(remote.homeFeedVisibility)) { state.homeFeed.visible = normalizeHomeFeedVisibility(remote.homeFeedVisibility); saveHomeFeedVisibility(); }
+    const remoteNavigation = remoteGithubNavigation(remote);
+    if (navigationEnabled && remoteNavigation && Array.isArray(remoteNavigation.items)) { state.navigation = mergeGithubNavigation(state.navigation, remoteNavigation); saveNavigation(); }
+    if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.navigationLocation]) && remoteNavigationLocation) {
+      state.navigationLocation = remoteNavigationLocation;
+      state.toolOrder = normalizeToolOrder(state.toolOrder, state.navigationLocation === 'tools', state.navigationLocation === 'tools');
+      localStorage.setItem(STORAGE.navigationLocation, state.navigationLocation);
+      saveToolOrder();
+      if (state.navigationLocation === 'tools' && state.section === 'navigation') state.section = 'tools', state.tool = 'navigation';
+      if (state.navigationLocation === 'main' && state.section === 'tools' && state.tool === 'navigation') state.section = 'navigation';
+    }
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.footprint]) && typeof remote.footprint === 'boolean') { state.footprint = remote.footprint; saveFootprintPreference(); }
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.mascotVisible]) && typeof remote.mascotVisible === 'boolean') { state.mascotVisible = remote.mascotVisible; saveMascotVisibility(); }
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.mascotDisplayMode]) && (remote.mascotDisplayMode === 'full' || remote.mascotDisplayMode === 'half')) { state.mascotDisplayMode = remote.mascotDisplayMode; saveMascotDisplayMode(); }
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.mascotPosition]) && remote.mascotPosition && Number.isFinite(Number(remote.mascotPosition.left)) && Number.isFinite(Number(remote.mascotPosition.top))) {
+      const position = { left: Number(remote.mascotPosition.left), top: Number(remote.mascotPosition.top) };
+      saveStored(STORAGE.mascotPosition, position);
+      if (mascotRuntime.root) mascotSetPosition(position.left, position.top, false);
+    }
+    if (settingsEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.petProfile]) && remote.petProfile && typeof remote.petProfile === 'object') { state.petProfile = normalizePetProfile(remote.petProfile); savePetProfile(); }
+    if (messagesEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.notificationPreference]) && (remote.notificationPreference === 'deny' || remote.notificationPreference === 'allow')) { state.notificationPreference = remote.notificationPreference; saveStored(STORAGE.notificationPreference, state.notificationPreference); }
+    if (navigationEnabled && !githubLocalFieldIsNewer(remote, [STORAGE.openMode]) && (remote.openMode === 'new-tab' || remote.openMode === 'current')) { state.openMode = remote.openMode; saveStored(STORAGE.openMode, state.openMode); }
+    hydrateGithubRuntimeState();
+    state.github.gistId = id; saveGithub(); applyLanguage(); syncMascotDisplayMode(true); syncMascotVisibility(); renderNav(); render();
+    const missingBooks = readerRestore.missingBooks || [];
+    const missingWalletImages = ticketRestore.missingIds || [];
+    const recoveryNotes = [];
+    if (missingBooks.length) recoveryNotes.push(state.language === 'en'
+      ? missingBooks.length + ' book(s) are missing source files. Upload again from the device that still has them.'
+      : missingBooks.length + ' 本书缺少原文件，请在仍保存原书的设备重新上传。');
+    if (missingWalletImages.length) recoveryNotes.push(state.language === 'en'
+      ? missingWalletImages.length + ' wallet original(s) could not be verified. Other data was restored; upload again from the device that still has the originals.'
+      : missingWalletImages.length + ' 张卡包原件未能通过校验，其他数据已恢复。请在仍保存原件的设备重新上传卡包。');
+    const restoreSummary = recoveryNotes.length
+      ? (state.language === 'en' ? 'Restore completed with missing files: ' : '恢复完成，但有文件缺失：') + recoveryNotes.join(' ')
+      : (state.language === 'en' ? 'Restore complete' : '恢复完成');
+    finishGithubSync(mode, restoreSummary);
+    localStorage.setItem(githubAutoSyncInitializationKey(), 'true');
+    if (!githubSyncQuiet) toast(recoveryNotes.length ? restoreSummary : (state.language === 'en' ? 'OneBox backup restored' : 'OneBox 备份已恢复'), 'info');
+    window.OneBoxCloudSync?.endRemoteApply?.();
+    remoteApplyActive = false;
+    queueReaderCloudSync(500);
+  } catch (error) {
+    const message = githubBrowserError(error) || (state.language === 'en' ? 'GitHub restore failed' : 'GitHub 恢复失败');
+    finishGithubSync(mode, state.language === 'en' ? 'Restore failed' : '恢复失败', message);
+    if (!githubSyncQuiet) toast((state.language === 'en' ? 'GitHub restore failed: ' : 'GitHub 恢复失败：') + message, 'error');
+  } finally {
+    if (remoteApplyActive) window.OneBoxCloudSync?.endRemoteApply?.();
+  }
+}
+let githubAutoSyncStatus = { state: 'idle', message: '' };
+function githubAutoSyncAccountKey() {
+  const login = String(state.github.user?.login || '').trim().toLowerCase();
+  return login ? 'onebox.github-auto-sync:' + login : '';
+}
+function enableAutomaticAccountSync() {
+  if (!state.github.token || !state.github.user?.login) return;
+  window.OneBoxCloudSync?.enable?.(true);
+  window.OneBoxGithubAutoSync?.setEnabled?.(true);
+}
+function githubAutoSyncEnabled() {
+  const key = githubAutoSyncAccountKey();
+  return Boolean(key && localStorage.getItem(key) === 'true');
+}
+function githubStateMatchesStoredAccount() {
+  const persisted = parseStored(STORAGE.github, {});
+  const storedLogin = String(persisted?.user?.login || '').trim().toLowerCase();
+  const stateLogin = String(state.github.user?.login || '').trim().toLowerCase();
+  const activeLogin = String(window.OneBoxCloudSync?.accountOwner?.() || '').trim().toLowerCase();
+  if (persisted?.token && !stateLogin) return false;
+  if (storedLogin && stateLogin && storedLogin !== stateLogin) return false;
+  if (activeLogin && stateLogin && activeLogin !== stateLogin) return false;
+  return window.OneBoxCloudSync?.accountScopeMatches?.() !== false;
+}
+function setGithubAutoSyncStatus(stateName, message = '') {
+  githubAutoSyncStatus = { state: stateName, message };
+  window.dispatchEvent(new CustomEvent('onebox:gist-sync-status', { detail: githubAutoSyncStatus }));
+  if (githubPageIsVisible()) renderGithubDialog();
+}
+function queueGithubAutoSync(delay = 1800, restore = false) {
+  if (!githubAutoSyncEnabled() || !state.github.token || !navigator.onLine) return;
+  clearTimeout(githubAutoSyncTimer);
+  githubAutoSyncTimer = window.setTimeout(() => {
+    githubAutoSyncTimer = 0;
+    void runGithubAutoSync({ restore: restore || !githubAutoSyncIsInitialized() });
+  }, Math.max(700, Number(delay) || 1800));
+}
+async function runGithubAutoSync({ restore = false, manual = false } = {}) {
+  if ((!manual && !githubAutoSyncEnabled()) || !state.github.token || !navigator.onLine) return { skipped: true };
+  if (!githubStateMatchesStoredAccount()) {
+    const message = state.language === 'en' ? 'GitHub account changed in another tab. Refresh OneBox before syncing.' : 'GitHub 账号已在其他标签页切换，请刷新 OneBox 后再同步。';
+    setGithubAutoSyncStatus('error', message);
+    return { error: message };
+  }
+  if (githubAutoSyncRunning) { githubAutoSyncPending = true; return { pending: true }; }
+  if (state.githubSync.active) { queueGithubAutoSync(2500, false); return { pending: true }; }
+  try { await window.OneBoxCloudSync?.switchAccount?.(state.github.user?.login); }
+  catch (error) {
+    const message = githubBrowserError(error) || (state.language === 'en' ? 'Could not safely switch GitHub sync account' : '无法安全切换 GitHub 同步账号');
+    setGithubAutoSyncStatus('error', message);
+    return { error: message };
+  }
+  githubAutoSyncRunning = true;
+  githubSyncQuiet = !manual;
+  setGithubAutoSyncStatus('syncing', t('githubAutoSyncSyncing'));
+  let outcome = { synced: false };
+  try {
+    await withGithubSyncTabLock(async () => {
+      const shouldRestore = restore || !githubAutoSyncIsInitialized();
+      if (shouldRestore) {
+        const existing = await findGithubGist();
+        if (existing?.id) {
+          state.githubSync = { active: false, mode: '', progress: 0, message: '', error: '' };
+          await githubDownloadTask();
+          if (state.githubSync.error) throw Error(state.githubSync.error);
+        }
+      }
+      state.githubSync = { active: false, mode: '', progress: 0, message: '', error: '' };
+      await githubUploadTask(true, false);
+      if (state.githubSync.error) throw Error(state.githubSync.error);
+      localStorage.setItem('onebox.github-last-sync', String(Date.now()));
+      localStorage.setItem(githubAutoSyncInitializationKey(), 'true');
+      outcome = { synced: true, gistId: state.github.gistId || '' };
+    });
+    if (outcome.synced) setGithubAutoSyncStatus('success', t('githubAutoSyncSuccess'));
+    else {
+      setGithubAutoSyncStatus('idle', t('githubAutoSyncRetrying'));
+      githubAutoSyncPending = true;
+    }
+  } catch (error) {
+    const message = githubBrowserError(error) || t('githubAutoSyncFailed');
+    setGithubAutoSyncStatus('error', message);
+    outcome = { error: message };
+  } finally {
+    githubSyncQuiet = false;
+    githubAutoSyncRunning = false;
+    if (githubAutoSyncPending) {
+      githubAutoSyncPending = false;
+      queueGithubAutoSync(1200, false);
+    }
+  }
+  return outcome;
+}
+window.OneBoxGithubAutoSync = {
+  enabled: githubAutoSyncEnabled,
+  queue: (delay = 1800) => queueGithubAutoSync(delay),
+  queueRun: (options = {}) => runGithubAutoSync({ restore: options.restore === true || !githubAutoSyncIsInitialized() }),
+  syncNow: (options = {}) => runGithubAutoSync({ restore: options.restore !== false, manual: true }),
+  setEnabled(value) {
+    const key = githubAutoSyncAccountKey();
+    if (!key) return;
+    localStorage.setItem(key, String(Boolean(value)));
+    if (value) queueGithubAutoSync(500, !githubAutoSyncIsInitialized());
+    else setGithubAutoSyncStatus('disabled', t('githubAutoSyncPaused'));
+  },
+  status: () => ({ ...githubAutoSyncStatus }),
+};
+
+function disconnectGithub() {
+  if (!githubStateMatchesStoredAccount()) return toast(state.language === 'en' ? 'GitHub account changed in another tab. Refresh OneBox before disconnecting.' : 'GitHub 账号已在其他标签页切换，请刷新 OneBox 后再退出。', 'error');
+  state.github = { clientId: GITHUB_CLIENT_ID, token: '', refreshToken: '', tokenExpiresAt: 0, refreshTokenExpiresAt: 0, user: null, gistId: '', deviceCode: '', userCode: '', verificationUri: '', verificationUriComplete: '', expiresAt: 0, interval: 5, manualTokenOpen: false };
+  window.OneBoxReaderCloudSync?.invalidateSession();
+  saveGithub(true); renderGithubDialog(); toast(state.language === 'en' ? 'GitHub disconnected' : '已退出 GitHub');
+}
+function renderAgreementDialog(asPageContent = false) {
+  const dialog = $('#agreementDialog');
+  if (!dialog) return;
+  const sections = ['agreementIntro', 'agreementLocal', 'agreementNetwork', 'agreementGithub', 'agreementPermissions', 'agreementDisclaimer'];
+  const body = sections.map((key, index) => index === 0 ? '<p class="agreement-intro">' + escapeHtml(t(key)) + '</p>' : '<section class="agreement-section"><h3>' + escapeHtml(t(key).split('：')[0].split(':')[0]) + '</h3><p>' + escapeHtml(t(key)) + '</p></section>').join('');
+  dialog.innerHTML = '<div class="dialog-card agreement-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><div><h2>' + t('agreementTitle') + '</h2></div><button class="icon-btn small" data-close-agreement aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="agreement-body">' + body + '</div><p class="settings-note agreement-updated">' + t('agreementUpdated') + ' · OneBox ' + APP_VERSION + '</p></div>';
+  if (asPageContent) {
+    const content = dialog.querySelector('.agreement-body')?.outerHTML + dialog.querySelector('.agreement-updated')?.outerHTML;
+    dialog.hidden = true; dialog.innerHTML = '';
+    return mineSubpageFrame(t('about'), content || '', 'mine-agreement-page');
+  }
+  dialog.hidden = false;
+}
+function closeAgreementDialog() { const dialog = $('#agreementDialog'); if (dialog) dialog.hidden = true; }
+function startAccountLogin(providerId) {
+  const provider = ACCOUNT_LOGIN_PROVIDERS.find((item) => item.id === providerId && item.enabled);
+  if (!provider) return;
+  return provider.connect();
+}
+function accountProviderIcon(providerId) {
+  const icons = {
+    email: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 4h15A2.5 2.5 0 0 1 22 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5v-11A2.5 2.5 0 0 1 4.5 4Z"></path><path d="m3.5 6.3 8.5 6.2 8.5-6.2" fill="none" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
+    github: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.1c-3.1.67-3.75-1.32-3.75-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.48-.28-5.09-1.24-5.09-5.53 0-1.22.44-2.22 1.16-3-.12-.29-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.54.23 2.67.12 2.96.72.78 1.15 1.78 1.15 3.01 0 4.3-2.61 5.24-5.1 5.52.4.34.76 1.02.76 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>',
+    wechat: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M10.2 3.2c-4.45 0-8.05 2.9-8.05 6.48 0 2.02 1.17 3.83 3 5.02l-.65 2.1 2.63-1.3c.94.32 1.97.5 3.07.5.18 0 .35 0 .52-.02a5.75 5.75 0 0 1-.27-1.72c0-3.22 3.15-5.83 7.03-5.83.35 0 .69.02 1.02.07-.48-3.02-3.97-5.3-8.3-5.3Z"/><path fill="currentColor" d="M21.85 14.27c0-2.76-2.76-5-6.16-5s-6.16 2.24-6.16 5 2.76 5 6.16 5c.84 0 1.64-.13 2.36-.38l2.01 1-.5-1.6c1.4-.91 2.29-2.37 2.29-4.02Z"/><circle cx="7.2" cy="9.2" r=".8" fill="#fff"/><circle cx="12.5" cy="9.2" r=".8" fill="#fff"/><circle cx="13.45" cy="14.1" r=".68" fill="#fff"/><circle cx="17.95" cy="14.1" r=".68" fill="#fff"/></svg>',
+    apple: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.35 12.7c.02 2.56 2.25 3.41 2.28 3.42-.02.06-.36 1.22-1.17 2.42-.7 1.03-1.43 2.05-2.57 2.07-1.12.03-1.48-.67-2.76-.67-1.28 0-1.68.65-2.74.7-1.1.04-1.94-1.1-2.64-2.12-1.44-2.08-2.53-5.87-1.05-8.43a4.1 4.1 0 0 1 3.45-2.1c1.08-.02 2.1.73 2.76.73.65 0 1.88-.9 3.17-.77.54.02 2.06.22 3.04 1.66-.08.05-1.82 1.06-1.8 3.09ZM14.3 5.9c.58-.7.97-1.67.87-2.64-.84.03-1.86.56-2.46 1.25-.54.62-1.01 1.6-.88 2.54.94.07 1.9-.48 2.47-1.15Z"/></svg>',
+  };
+  return '<span class="account-provider-icon account-provider-icon-' + escapeHtml(providerId) + '" aria-hidden="true">' + (icons[providerId] || '') + '</span>';
+}
+function syncAccountLoginSubmitState(form) {
+  if (!form) return;
+  const submit = form.querySelector('[data-account-submit]');
+  if (!submit) return;
+  const mode = form.dataset.loginMode === 'github' ? 'github' : 'email';
+  const agreementAccepted = form.querySelector('#githubAgreement')?.checked ?? state.githubAgreementAccepted;
+  const emailValid = isValidAccountEmail(form.querySelector('#accountEmail')?.value || '');
+  const codePresent = Boolean(String(form.querySelector('#accountVerificationCode')?.value || '').trim());
+  submit.disabled = !agreementAccepted || (mode === 'email' && (!emailValid || !codePresent));
+}
+function setAccountLoginMode(mode, root = $('#workspace')) {
+  const selected = mode === 'github' ? 'github' : 'email';
+  state.accountLoginMode = selected;
+  const form = root?.querySelector('[data-account-login-form]');
+  if (!form) return;
+  form.dataset.loginMode = selected;
+  form.querySelectorAll('[data-account-mode-input]').forEach((input) => {
+    input.disabled = selected === 'github';
+    input.setAttribute('aria-disabled', String(input.disabled));
+  });
+  const emailValid = isValidAccountEmail(form.querySelector('#accountEmail')?.value || state.accountEmail);
+  form.querySelectorAll('[data-account-send-code]').forEach((button) => { button.disabled = selected === 'github' || !emailValid; });
+  form.querySelectorAll('[data-account-mode]').forEach((button) => {
+    const active = button.dataset.accountMode === selected;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  syncAccountLoginSubmitState(form);
+}
+function githubPageIsVisible() { return (state.section === 'mine' && ['account', 'pet'].includes(state.minePage)) || (state.githubDialogOpen && !$('#githubDialog')?.hidden); }
+function renderGithubDialog(asPageContent = false) {
+  if (!asPageContent && state.section === 'mine' && ['account', 'pet'].includes(state.minePage)) return render();
+  const dialog = $('#githubDialog');
+  if (!dialog) return;
+  const connected = Boolean(state.github.token && state.github.user);
+  const sync = state.githubSync || { active: false, mode: '', progress: 0, message: '', error: '' };
+  const syncing = Boolean(sync.active);
+  const waiting = Boolean(state.github.deviceCode);
+  const agreementChecked = state.githubAgreementAccepted === true;
+  const selection = normalizeGithubSyncSelection(state.githubSyncSelection);
+  const providerActions = waiting
+    ? '<div class="github-waiting-actions"><button class="github-secondary-button github-connect" disabled>' + t('githubWaiting') + '</button><button class="github-secondary-button github-cancel" data-github-cancel>' + t('githubCancel') + '</button></div>'
+    : ACCOUNT_LOGIN_PROVIDERS.map((provider) => '<button class="account-login-method' + (provider.enabled ? '' : ' is-unavailable') + '" ' + (provider.enabled ? 'data-auth-provider="' + escapeHtml(provider.id) + '" ' + (!agreementChecked ? 'disabled' : '') : 'disabled aria-disabled="true"') + '>' + accountProviderIcon(provider.id) + '<strong class="account-login-method-name">' + escapeHtml(provider.name) + '</strong><small class="account-login-method-detail">' + t(provider.detailKey) + '</small></button>').join('');
+  const account = connected
+    ? '<div class="github-status-card is-connected"><span class="github-status-icon github-avatar' + (githubAvatarUrl(state.github.user) ? '' : ' is-fallback') + '">' + githubAvatarMarkup(state.github.user) + '</span><span class="github-status-copy"><small class="github-status-provider">GitHub</small><strong>' + escapeHtml(state.github.user.login || 'GitHub') + '</strong><small>' + t('githubConnectedHint') + '</small></span><span class="github-status-badge"><i aria-hidden="true">✓</i><span>' + t('githubConnected') + '</span></span></div>'
+    : '<div class="github-status-card github-not-connected-card"><div class="github-login-intro"><strong>' + t('githubLoginTitle') + '</strong><small>' + t('githubNotConnectedHint') + '</small></div><label class="github-agreement-check"><input id="githubAgreement" type="checkbox" ' + (agreementChecked ? 'checked' : '') + '><span>' + t('githubAgreementCheck') + ' <button type="button" class="github-agreement-link" data-open-agreement>' + t('viewAgreement') + '</button></span></label><div class="account-login-methods">' + providerActions + '</div></div>';
+  const code = state.github.userCode ? '<div class="device-code"><div><small>' + (state.language === 'en' ? 'Authorize OneBox in GitHub' : '请在 GitHub 中授权 OneBox') + '</small><strong>' + escapeHtml(state.github.userCode) + '</strong><small>' + escapeHtml(t('githubWaiting')) + '</small></div><a class="github-device-link" href="' + escapeHtml(state.github.verificationUriComplete || state.github.verificationUri || 'https://github.com/login/device') + '" target="_blank" rel="noreferrer">' + t('openDevice') + '</a></div>' : '';
+  const manualToken = state.github.manualTokenOpen && !connected ? '<section class="github-manual-token"><label for="githubAccessToken">' + t('githubAccessToken') + '</label><input id="githubAccessToken" type="password" placeholder="github_pat_…" autocomplete="off"><p>' + t('githubTokenHint') + '</p><button class="github-secondary-button" data-github-token>' + t('githubUseToken') + '</button></section>' : '';
+  const actionButton = (type, label, icon, primary = false) => '<button class="github-action-button' + (primary ? ' is-primary' : '') + '" data-github-' + type + (syncing ? ' disabled' : '') + '><span class="github-action-icon" aria-hidden="true">' + icon + '</span><span class="github-action-copy"><strong>' + label + '</strong></span></button>';
+  const uploadIcon = '<svg viewBox="0 0 24 24"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 20V10m0 0-3 3m3-3 3 3"/></svg>';
+  const downloadIcon = '<svg viewBox="0 0 24 24"><path d="M5 17.5a4.5 4.5 0 0 1 .8-8.93A6.5 6.5 0 0 1 18 10.5h.5a3.5 3.5 0 0 1 0 7H15"/><path d="M12 7v10m0 0-3-3m3 3 3-3"/></svg>';
+  const logoutIcon = '<svg viewBox="0 0 24 24"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10"/><path d="M13 8l4 4-4 4M8 12h9"/></svg>';
+  const syncProgress = syncing ? githubSyncProgressMarkup(sync) : '';
+  const actions = connected
+    ? '<div class="github-action-grid">' + actionButton('upload', t('githubBackup'), uploadIcon, true) + actionButton('download', t('githubRestore'), downloadIcon) + actionButton('logout', t('githubLogout'), logoutIcon) + '</div>'
+    : '';
+  dialog.innerHTML = '<div class="dialog-card github-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head github-dialog-head"><div class="github-dialog-title"><h2>' + t('oneboxAccountTitle') + '</h2></div><button class="icon-btn small github-dialog-close" data-close-github aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div><div class="github-dialog-body"><section class="github-status-section">' + account + '</section>' + code + manualToken + syncProgress + '</div>' + (actions ? '<section class="github-actions">' + actions + '</section>' : '') + '</div>';
+  if (asPageContent) {
+    const content = (dialog.querySelector('.github-dialog-body')?.outerHTML || '') + (dialog.querySelector('.github-actions')?.outerHTML || '');
+    dialog.hidden = true; dialog.innerHTML = ''; state.githubDialogOpen = false;
+    return mineSubpageFrame(t('accountLogin'), content, 'mine-account-page');
+  }
+  dialog.hidden = false; state.githubDialogOpen = true;
+}
+function closeGithubDialog() { const dialog = $('#githubDialog'); if (dialog) dialog.hidden = true; state.githubDialogOpen = false; }
+function renderSettings(asPageContent = false) {
+  if (state.settingsPageOpen && !asPageContent) return render();
+  const dialog = $('#settingsDialog');
+  const notificationPreference = state.notificationPreference === 'deny' ? 'deny' : 'allow';
+  const openMode = '<div class="settings-preference-row"><h3>' + t('openMode') + '</h3><div class="settings-preference-control"><select id="settingsOpenMode"><option value="current" ' + (state.openMode === 'current' ? 'selected' : '') + '>' + t('openCurrent') + '</option><option value="new-tab" ' + (state.openMode === 'new-tab' ? 'selected' : '') + '>' + t('openNewTab') + '</option></select></div></div>';
+  const homeFeeds = '';
+  const petPresentation = state.mascotVisible ? (state.mascotDisplayMode === 'full' ? 'full' : 'half') : 'hide';
+  const petSettings = '<div class="settings-preference-row"><h3>' + escapeHtml(t('mascot')) + '</h3><div class="settings-preference-control"><select id="petPresentation"><option value="hide" ' + (petPresentation === 'hide' ? 'selected' : '') + '>' + escapeHtml(t('mascotHidden')) + '</option><option value="half" ' + (petPresentation === 'half' ? 'selected' : '') + '>' + escapeHtml(t('mascotHalf')) + '</option><option value="full" ' + (petPresentation === 'full' ? 'selected' : '') + '>' + escapeHtml(t('mascotFull')) + '</option></select></div></div>';
+  dialog.innerHTML = '<div class="dialog-card settings-dialog-card" role="dialog" aria-modal="true"><div class="dialog-head"><h2>' + t('settings') + '</h2><button class="icon-btn small" data-close-settings aria-label="' + t('close') + '">' + LUCIDE_X_MARKUP + '</button></div>' +
+    '<div class="settings-preferences"><div class="settings-preference-row"><h3>' + t('theme') + '</h3><div class="settings-preference-control"><select id="settingsTheme"><option value="system" ' + (state.theme === 'system' ? 'selected' : '') + '>' + t('system') + '</option><option value="light" ' + (state.theme === 'light' ? 'selected' : '') + '>' + t('light') + '</option><option value="dark" ' + (state.theme === 'dark' ? 'selected' : '') + '>' + t('dark') + '</select></div></div><div class="settings-preference-row"><h3>' + t('color') + '</h3><div class="settings-preference-control"><select id="settingsColor"><option value="mono" ' + (state.color === 'mono' ? 'selected' : '') + '>' + t('blackWhite') + '</option><option value="purple" ' + (state.color === 'purple' ? 'selected' : '') + '>' + t('noblePurple') + '</option><option value="blue" ' + (state.color === 'blue' ? 'selected' : '') + '>' + t('skyBlue') + '</option><option value="green" ' + (state.color === 'green' ? 'selected' : '') + '>' + t('notBananaGreen') + '</option><option value="yellow" ' + (state.color === 'yellow' ? 'selected' : '') + '>' + t('meituanYellow') + '</option></select></div></div><div class="settings-preference-row"><h3>' + t('language') + '</h3><div class="settings-preference-control"><select id="settingsLanguage"><option value="system" ' + (state.languageMode === 'system' ? 'selected' : '') + '>' + t('system') + '</option><option value="zh" ' + (state.languageMode === 'zh' ? 'selected' : '') + '>中文</option><option value="en" ' + (state.languageMode === 'en' ? 'selected' : '') + '>English</option></select></div></div><div class="settings-preference-row"><h3>' + t('messages') + '</h3><div class="settings-preference-control"><select id="settingsNotifications"><option value="allow" ' + (notificationPreference === 'allow' ? 'selected' : '') + '>' + t('enableNotifications') + '</option><option value="deny" ' + (notificationPreference === 'deny' ? 'selected' : '') + '>' + t('disableNotifications') + '</option></select></div></div><div class="settings-preference-row"><h3>' + t('footprint') + '</h3><div class="settings-preference-control"><select id="settingsFootprint"><option value="hide" ' + (!state.footprint ? 'selected' : '') + '>' + t('hideFootprint') + '</option><option value="show" ' + (state.footprint ? 'selected' : '') + '>' + t('showFootprint') + '</option></select></div></div>' + homeFeeds + openMode + petSettings + '</div>';
+  dialog.querySelector('.settings-home-feeds-row')?.remove();
+  dialog.querySelector('#settingsFootprint')?.closest('.settings-preference-row')?.remove();
+  dialog.hidden = false; state.settingsOpen = true;
+  const themeSelect = $('#settingsTheme');
+  if (themeSelect) themeSelect.value = state.theme === 'dark-gray' ? 'dark' : state.theme;
+}
+function renderSettingsPage() {
+  renderSettings(true);
+  const dialog = $('#settingsDialog');
+  const preferences = dialog.querySelector('.settings-preferences')?.outerHTML || '';
+  dialog.hidden = true;
+  dialog.innerHTML = '';
+  state.settingsOpen = false;
+  return '<section class="mine-settings-page"><div class="settings-page-card"><header class="settings-page-head"><button type="button" class="settings-page-back" data-settings-page-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1>' + escapeHtml(t('settings')) + '</h1></header>' + preferences + '</div></section>';
+}
+function closeSettings() { $('#settingsDialog').hidden = true; state.settingsOpen = false; }
+function refreshUpdateIndicator() {
+  const button = $('#updateBtn');
+  if (!button) return;
+  button.hidden = true;
+  button.setAttribute('aria-label', state.updateAvailable ? t('applyUpdate') : t('checkUpdate'));
+  button.dataset.updateAvailable = state.updateAvailable ? 'true' : 'false';
+}
+function markUpdateAvailable() {
+  state.updateAvailable = true;
+  state.updateError = false;
+  refreshUpdateIndicator();
+  if (state.settingsOpen) renderSettings();
+  if (state.section === 'mine') render();
+}
+function observeUpdateWorker(registration) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timeout = null;
+    const finish = (worker) => {
+      if (settled) return;
+      settled = true;
+      if (timeout) clearTimeout(timeout);
+      resolve(worker || registration.waiting || null);
+    };
+    const watch = (worker) => {
+      if (!worker) return;
+      if (worker.state === 'installed') return finish(worker);
+      if (worker.state === 'redundant' || worker.state === 'activated') return finish(null);
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed') finish(worker);
+        else if (worker.state === 'redundant' || worker.state === 'activated') finish(null);
+      }, { once: false });
+    };
+    if (registration.waiting) return finish(registration.waiting);
+    if (registration.installing) watch(registration.installing);
+    registration.addEventListener('updatefound', () => watch(registration.installing), { once: true });
+    timeout = setTimeout(() => finish(registration.waiting), 15000);
+  });
+}
+function versionedServiceWorkerUrl(version = APP_VERSION) {
+  const url = new URL('sw.js', document.baseURI);
+  url.searchParams.set('version', version);
+  return url.href;
+}
+function registerVersionedServiceWorker(version = APP_VERSION) {
+  return navigator.serviceWorker.register(versionedServiceWorkerUrl(version), { updateViaCache: 'none' });
+}
+async function getAppServiceWorkerRegistration() {
+  const existing = await navigator.serviceWorker.getRegistration();
+  const activeScript = existing?.active?.scriptURL || '';
+  if (existing && !activeScript.includes('version=' + encodeURIComponent(APP_VERSION))) return registerVersionedServiceWorker();
+  return existing || registerVersionedServiceWorker();
+}
+async function updateServiceWorkerRegistration(registration) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await Promise.race([registration.update(), sleep(9000).then(() => { throw Error('Update check timed out'); })]);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await sleep(350);
+    }
+  }
+  throw lastError || Error('Update check failed');
+}
+function compareAppVersions(left, right) {
+  const parse = (value) => String(value || '').split('.').map((part) => Number(part.match(/\d+/)?.[0] || 0));
+  const leftParts = parse(left);
+  const rightParts = parse(right);
+  const length = Math.max(leftParts.length, rightParts.length, 3);
+  for (let index = 0; index < length; index += 1) {
+    const difference = (leftParts[index] || 0) - (rightParts[index] || 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+async function fetchLatestAppVersion() {
+  const versionUrl = new URL('app.js', document.baseURI);
+  versionUrl.searchParams.set('update-check', Date.now() + '-' + Math.random().toString(36).slice(2));
+  const response = await Promise.race([
+    fetch(versionUrl.href, { cache: 'no-store', credentials: 'same-origin' }),
+    sleep(8000).then(() => { throw Error('Version check timed out'); }),
+  ]);
+  if (!response.ok) throw Error('Version check failed');
+  const source = await response.text();
+  const match = source.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+  if (!match) throw Error('Version marker missing');
+  return match[1];
+}
+async function checkForUpdate() {
+  if (state.updateChecking || state.updateApplying) return;
+  let registration = state.swRegistration || await navigator.serviceWorker?.getRegistration();
+  if (!registration) return toast(state.language === 'en' ? 'Updates are unavailable in this browser' : '当前浏览器暂不支持更新检查', 'error');
+  state.swRegistration = registration;
+  state.updateError = false;
+  state.updateChecking = true;
+  if (state.settingsOpen) renderSettings();
+  if (state.section === 'mine') render();
+  try {
+    const latestVersion = await fetchLatestAppVersion().catch(() => null);
+    const remoteNewer = latestVersion ? compareAppVersions(latestVersion, APP_VERSION) > 0 : false;
+    if (latestVersion && !remoteNewer) {
+      state.updateAvailable = false;
+      state.updateError = false;
+      refreshUpdateIndicator();
+      if (state.settingsOpen) renderSettings();
+      if (state.section === 'mine') render();
+      toast(t('upToDate'));
+      return;
+    }
+    if (remoteNewer) {
+      registration = await registerVersionedServiceWorker(latestVersion);
+      state.swRegistration = registration;
+    }
+    const installingBeforeCheck = registration.installing;
+    const workerPromise = observeUpdateWorker(registration);
+    await updateServiceWorkerRegistration(registration);
+    let worker = registration.waiting;
+    if (!worker) {
+      const newWorkerStarted = registration.installing && registration.installing !== installingBeforeCheck;
+      const waitMilliseconds = remoteNewer || newWorkerStarted || registration.installing ? 15000 : 2500;
+      worker = await Promise.race([workerPromise, sleep(waitMilliseconds).then(() => null)]);
+    }
+    if (!worker && remoteNewer) {
+      const retryWorkerPromise = observeUpdateWorker(registration);
+      await updateServiceWorkerRegistration(registration);
+      worker = registration.waiting || await Promise.race([retryWorkerPromise, sleep(15000).then(() => null)]);
+    }
+    if (worker || registration.waiting || registration.installing?.state === 'installed') markUpdateAvailable();
+    else if (remoteNewer) throw Error('The latest app version did not install');
+    else { state.updateAvailable = false; state.updateError = false; refreshUpdateIndicator(); if (state.settingsOpen) renderSettings(); if (state.section === 'mine') render(); toast(t('upToDate')); }
+  } catch {
+    state.updateError = true;
+    toast(state.language === 'en' ? 'Update check failed. Please try again.' : '更新检查失败，请重试', 'error');
+  }
+  finally { state.updateChecking = false; if (state.settingsOpen) renderSettings(); if (state.section === 'mine') render(); }
+}
+function waitForServiceWorkerActivation(registration, worker, timeoutMs = 15000) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timeout = null;
+    const finish = (activated) => {
+      if (settled) return;
+      settled = true;
+    if (timeout) clearTimeout(timeout);
+    worker.removeEventListener('statechange', onStateChange);
+    navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    resolve(activated);
+  };
+  const onStateChange = () => {
+    if (worker.state === 'activated' || registration.active === worker) finish(true);
+    else if (worker.state === 'redundant') finish(false);
+  };
+  const onControllerChange = () => {
+    if (worker.state === 'activated' || registration.active === worker) finish(true);
+  };
+  if (worker.state === 'activated' || registration.active === worker) return finish(true);
+  worker.addEventListener('statechange', onStateChange);
+  navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+  timeout = setTimeout(() => finish(worker.state === 'activated' || registration.active === worker), timeoutMs);
+});
+}
+async function requestAppReload() {
+  if (state.updateReloading) return;
+  flushReaderProgress();
+  state.updateReloading = true;
+  clearTimeout(persistenceTimer);
+  await writePersistentSnapshot();
+  const persistedLibrary = localStorage.getItem(STORAGE.library);
+  if (persistedLibrary) await oneBoxDbPut('snapshot', 'reader-library', { value: persistedLibrary, savedAt: Date.now() });
+  else await oneBoxDbDelete('snapshot', 'reader-library');
+  const checkpoints = localStorage.getItem(STORAGE.readerProgress);
+  if (checkpoints) await oneBoxDbPut('snapshot', 'reader-progress', { value: checkpoints, savedAt: Date.now() });
+  const persistedGithub = localStorage.getItem(STORAGE.github);
+  if (persistedGithub) await oneBoxDbPut('snapshot', 'github-auth', { value: persistedGithub, savedAt: Date.now() });
+  window.location.reload();
+}
+async function applyUpdate() {
+  if (state.updateApplying) return;
+  let worker = state.swRegistration?.waiting;
+  if (!worker) {
+    await checkForUpdate();
+    worker = state.swRegistration?.waiting;
+    if (!worker) return;
+  }
+  state.updateApplying = true;
+  if (state.settingsOpen) renderSettings();
+  if (state.section === 'mine') render();
+  try {
+    worker.postMessage({ type: 'SKIP_WAITING' });
+    const activated = await waitForServiceWorkerActivation(state.swRegistration, worker);
+    if (!activated) throw Error('The update worker did not activate');
+    requestAppReload();
+  } catch {
+    state.updateApplying = false;
+    state.updateError = true;
+    if (state.settingsOpen) renderSettings();
+    if (state.section === 'mine') render();
+    toast(state.language === 'en' ? 'The update could not be applied' : '更新应用失败，请重试', 'error');
+  }
+}
+function setupServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  let controllerReady = Boolean(navigator.serviceWorker.controller);
+  let didReload = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!controllerReady) { controllerReady = true; return; }
+    if (!state.updateApplying && !state.updateAvailable) return;
+    if (didReload) return;
+    didReload = true;
+    requestAppReload();
+  });
+  getAppServiceWorkerRegistration().then((registration) => {
+    state.swRegistration = registration;
+    if (registration.waiting) {
+      if (!navigator.serviceWorker.controller) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state !== 'installed') return;
+        if (!navigator.serviceWorker.controller) worker.postMessage({ type: 'SKIP_WAITING' });
+      });
+    });
+  }).catch(() => {});
+}
+
+// Rendering and interaction --------------------------------------------------
+function cloudContentElement(markup) {
+  const template = document.createElement('template'); template.innerHTML = markup; return template.content.firstElementChild;
+}
+function publicAdMarkup(item) {
+  const safeUrl = (value) => { try { const url = new URL(String(value || '')); return ['http:', 'https:'].includes(url.protocol) ? url.href : ''; } catch { return ''; } };
+  const image = safeUrl(item.imageUrl), target = safeUrl(item.targetUrl), content = '<strong>' + escapeHtml(item.title || '') + '</strong><p>' + escapeHtml(item.body || '') + '</p>' + (image ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy">' : '');
+  return '<aside class="onebox-public-ad" data-public-ad="' + escapeHtml(item.id || '') + '">' + (target ? '<a href="' + escapeHtml(target) + '" target="_blank" rel="noopener noreferrer">' + content + '</a>' : content) + '<small>推广</small></aside>';
+}
+function injectCloudContent() {
+  const config = window.OneBoxCloudConfig || {}, ads = Array.isArray(config.ads) ? config.ads : [], announcements = Array.isArray(config.announcements) ? config.announcements : [];
+  const add = (selector, placement, mode = 'prepend') => {
+    const target = $(selector, workspace); if (!target) return;
+    const matches = ads.filter((item) => item.placement === placement);
+    (mode === 'before' ? matches : [...matches].reverse()).forEach((item) => { const node = cloudContentElement(publicAdMarkup(item)); if (mode === 'before') target.parentNode?.insertBefore(node, target); else target.prepend(node); });
+  };
+  if (state.section === 'home') {
+    add('.home-page', 'home-top');
+    add('.feed-hint', 'home-feed', 'before');
+  } else if (state.section === 'tools') {
+    add('.section-page', 'tools-top');
+    if (state.tool === 'weather') add('.section-page', 'weather-top');
+    if (state.tool === 'calendar') add('.section-page', 'calendar-top');
+  } else if (state.section === 'mine' && state.ticketWalletOpen) add('.section-page', 'ticket-wallet-top');
+
+  const banner = announcements.find((item) => item.placement === 'banner' && !item.read);
+  if (banner) workspace.prepend(cloudContentElement('<section class="onebox-cloud-banner" data-cloud-announcement="' + escapeHtml(banner.id) + '"><div><strong>' + escapeHtml(banner.title || '公告') + '</strong><p>' + escapeHtml(banner.body || '') + '</p></div><button type="button" data-cloud-announcement-read="' + escapeHtml(banner.id) + '" aria-label="关闭公告">' + LUCIDE_X_MARKUP + '</button></section>'));
+  const activeModal = $('#oneboxAnnouncementModal');
+  if (activeModal && !announcements.some((item) => item.id === activeModal.dataset.cloudAnnouncement && item.placement === 'modal' && !item.read)) activeModal.remove();
+  const modal = announcements.find((item) => { let dismissed = false; try { dismissed = sessionStorage.getItem('onebox-announcement-dismissed-' + item.id) === 'true'; } catch {} return item.placement === 'modal' && !item.read && !dismissed; });
+  if (modal && !$('#oneboxAnnouncementModal')) {
+    document.body.append(cloudContentElement('<div class="onebox-announcement-overlay" id="oneboxAnnouncementModal" role="dialog" aria-modal="true" aria-labelledby="oneboxAnnouncementTitle" data-cloud-announcement="' + escapeHtml(modal.id) + '"><article><button type="button" data-cloud-announcement-read="' + escapeHtml(modal.id) + '" aria-label="关闭公告">' + LUCIDE_X_MARKUP + '</button><h2 id="oneboxAnnouncementTitle">' + escapeHtml(modal.title || '公告') + '</h2><p>' + escapeHtml(modal.body || '') + '</p><button type="button" class="onebox-announcement-confirm" data-cloud-announcement-read="' + escapeHtml(modal.id) + '">知道了</button></article></div>'));
+  }
+}
+function renderWorkspaceMarkup(markup, preserveHomeFeedImages = false) {
+  if (!preserveHomeFeedImages) {
+    workspace.innerHTML = markup;
+    return;
+  }
+
+  // Rendering the whole workspace used to recreate every feed image, even
+  // when an article and its thumbnail had not changed. Keep the existing media
+  // node for matching article IDs and image URLs so unrelated feed updates do
+  // not restart lazy image loading.
+  const existingMediaByItem = new Map();
+  workspace.querySelectorAll('.feed-item[data-feed-id]').forEach((article) => {
+    const media = article.querySelector('.feed-item-media');
+    const image = media?.querySelector('.feed-item-image');
+    if (media && image) existingMediaByItem.set(article.dataset.feedId, { media, imageUrl: image.dataset.fallback || '' });
+  });
+
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  template.content.querySelectorAll('.feed-item[data-feed-id]').forEach((article) => {
+    const existing = existingMediaByItem.get(article.dataset.feedId);
+    const nextMedia = article.querySelector('.feed-item-media');
+    const nextImage = nextMedia?.querySelector('.feed-item-image');
+    if (!existing || !nextMedia || !nextImage || existing.imageUrl !== (nextImage.dataset.fallback || '')) return;
+    nextMedia.replaceWith(existing.media);
+  });
+  workspace.replaceChildren(template.content);
+}
+
+function render() {
+  const ticketWalletAddSheetScrollTop = state.ticketWalletEditorOpen
+    ? workspace.querySelector('[data-ticket-wallet-add-sheet]')?.scrollTop ?? 0
+    : null;
+  if (!cloudModuleEnabled(currentRouteModule())) {
+    const fallback = firstAvailableRoute();
+    state.ticketWalletOpen = false;
+    if (fallback) {
+      if (SECTION_DEFS[fallback]) { state.section = fallback; if (fallback === 'tools') state.tool = Object.keys(TOOL_DEFS).find((id) => !HIDDEN_TOOL_TABS.has(id) && cloudModuleEnabled(toolModuleKey(id))) || 'calculator'; }
+      else { state.section = 'tools'; state.tool = fallback; }
+      history.replaceState(null, '', '#' + (state.section === 'tools' ? state.tool : state.section));
+    }
+  }
+  const allModulesUnavailable = !cloudModuleEnabled(currentRouteModule());
+  if (state.section !== 'messages') state.messageView = 'main';
+  // Persist the last measured position before replacing the viewport, never its transient zero.
+  if (state.readerMode === 'reading' && $('[data-reader-content]')) flushReaderProgress(false);
+  if (state.readerMode === 'reading') readerPositionRestoring = true;
+  if (state.section !== 'mine' || !state.ticketWalletOpen || state.ticketWalletView !== 'tickets' || state.ticketWalletSelectedId || state.ticketWalletEditorOpen || state.ticketWalletMemoryDraft) {
+    cancelTicketWalletReorder();
+    clearTicketWalletReorderTarget();
+  }
+  // A page swipe preview is transient. Clear it before any route/content
+  // render so iOS Safari/PWA cannot retain the old 200% stage and expose an
+  // empty lower half after returning from an external feed page.
+  if (pageSwipeTrackState || pageSwipeStage.classList.contains('is-active') || workspace.classList.contains('page-swipe-direct-transition')) clearPageSwipeTrack();
+  syncHomeFeedLoading();
+  applyLanguage();
+  if (state.section === 'home') {
+    loadHomeFeeds();
+    scheduleHomeFeedPrefetch();
+  }
+  const developerFullscreen = state.section === 'tools' && state.tool === 'dev';
+  syncMineTopSpacing();
+  nav.hidden = state.section !== 'tools' || state.tool === 'track';
+  const renderers = { calculator, dev: developerTool, calendar, weather, convert, translate: translateConvertView, reader, navigation: renderNavigation, track: () => window.OneBoxTrack.render() };
+  workspace.dataset.tool = state.section === 'tools' ? state.tool : state.section;
+  document.body.classList.toggle('ticket-wallet-add-sheet-open', state.section === 'mine' && state.ticketWalletOpen && state.ticketWalletEditorOpen);
+  document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
+  const workspaceMarkup = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
+  renderWorkspaceMarkup(workspaceMarkup, state.section === 'home' && !allModulesUnavailable);
+  if (ticketWalletAddSheetScrollTop !== null) {
+    const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
+    if (sheet) sheet.scrollTop = ticketWalletAddSheetScrollTop;
+  }
+  syncHomeCategoryNav();
+  if (state.section === 'mine' && state.minePage === 'pet') mountPetLevelCarousel(workspace.querySelector('[data-pet-level-carousel]'));
+  injectCloudContent();
+  workspace.setAttribute('aria-busy', 'false');
+  if (state.section === 'mine' && state.ticketWalletOpen && state.ticketWalletView === 'tickets') syncTicketWalletFocusStack();
+  if (state.section === 'mine' && state.ticketWalletOpen && state.ticketWalletView === 'journeys') requestAnimationFrame(() => { void hydrateTicketWalletMap(); });
+  document.body.classList.toggle('dev-tools-fullscreen', developerFullscreen);
+  document.body.classList.toggle('dev-history-open', developerFullscreen && state.devTools.historyOpen === true);
+  const devFloatingNav = developerFullscreen ? workspace.querySelector('.dev-mode-floating-nav') : null;
+  if (devFloatingNav) requestAnimationFrame(() => syncDevToolFloatingNavLocation(devFloatingNav));
+  renderHomeSourceNav();
+  document.documentElement.classList.toggle('reader-focus', state.section === 'tools' && state.tool === 'reader' && state.readerMode === 'reading' && state.readerImmersive);
+  syncReaderSafariSurface();
+  if (state.section === 'tools' && state.tool === 'reader' && state.readerMode === 'reading') {
+    requestAnimationFrame(() => { ensureReaderFullscreenTool(); applyReaderPreferences(); applyReaderMarkups(); updateReaderFullscreenControl(); syncReaderPageResizeObserver(); scheduleReaderPageLayout(); scheduleReaderPositionRestore(); if (state.readerDialog) { readerDialogMarkup(state.readerDialog); updateReaderReferenceChrome(); } });
+  } else if (!state.readerDialog) {
+    const readerDialog = $('#readerDialog'); if (readerDialog) readerDialog.hidden = true;
+  }
+  if (state.section === 'tools' && state.tool === 'calendar') ensureHolidayYear(state.month.getFullYear());
+  renderTopNav();
+  requestAnimationFrame(() => { updateToolTabOverflowControls(); focusActiveToolTab(false); syncDeveloperFullscreenFrame(); if (state.section === 'tools' && state.tool === 'weather') syncWeatherChartScrollPosition(); });
+  updateNotificationBadge();
+  syncMascotContext();
+  if (state.recentReadingOpen) renderRecentReading();
+  if (state.petDialogOpen) renderPetDialog();
+  if (state.navigationDialog) renderNavigationDialog();
+  if (state.section === 'home') scheduleHomeFeedSurfaceSync();
+}
+function swapWeatherCards(from, to) {
+  if (from === to || from == null || to == null) return;
+  [state.weatherCards[from], state.weatherCards[to]] = [state.weatherCards[to], state.weatherCards[from]];
+  state.activeWeatherId = state.weatherCards[to]?.id || state.activeWeatherId;
+  saveWeatherCards(); render();
+  toast(state.language === 'en' ? 'Weather order saved' : '天气卡片顺序已保存');
+}
+let reorderTimer = null;
+let reorderTarget = null;
+let reorderDrag = null;
+let reorderSuppressClickUntil = 0;
+let ticketWalletReorder = null;
+let ticketWalletReorderTargetRow = null;
+let ticketWalletReorderRevealTimer = 0;
+let ticketWalletReorderSuppressClickUntil = 0;
+let ticketWalletReorderFrame = 0;
+let ticketWalletReorderPoint = null;
+let swipeGesture = null;
+let swipeSuppressClickUntil = 0;
+let ticketWalletSuppressSyntheticClick = false;
+let ticketWalletSyntheticClickPoint = null;
+let ticketWalletDetailClosingId = '';
+let ticketWalletDetailClosingTimer = 0;
+let ticketWalletDetailClosingCleanup = null;
+let ticketWalletDetailClosingAnimation = null;
+let tabSwipeGesture = null;
+let tabSwipeSuppressClickUntil = 0;
+let pageSwipeGesture = null;
+let pageSwipeAnimationToken = 0;
+let pageSwipeAnimationGeneration = 0;
+let pageSwipeSuppressClickUntil = 0;
+let pageSwipeTrackState = null;
+let pageSwipeNavState = null;
+let ticketWalletPanelTransitionGeneration = 0;
+let ticketWalletPanelTransitionAnimations = [];
+let ticketWalletAddSheetClosing = false;
+let homePullGesture = null;
+let readerSurfaceGesture = null;
+let readerSelectionSuppressUntil = 0;
+let readerSelectionHideTimer = 0;
+let readerBookDrag = null;
+let readerBookSuppressClickUntil = 0;
+let navigationPressTimer = null;
+let navigationDrag = null;
+let navigationSuppressClickUntil = 0;
+const NAVIGATION_LONG_PRESS_MS = 390;
+const NAVIGATION_MOVE_TOLERANCE = 16;
+const NAVIGATION_DRAG_THRESHOLD = 5;
+const NAVIGATION_COMBINE_ZONE = 0.4;
+function clearNavigationCombineTimer(drag = navigationDrag) {
+  if (!drag) return;
+  clearTimeout(drag.combineTimer);
+  drag.combineTimer = null;
+  if (drag.combineOver) drag.combineOver.classList.remove('navigation-combine-ready');
+  drag.combineOver = null;
+  drag.combineTarget = null;
+}
+function clearNavigationDragClasses() {
+  $$('.navigation-card.navigation-dragging, .navigation-card.navigation-long-pressed').forEach((card) => card.classList.remove('navigation-dragging', 'navigation-long-pressed'));
+  $$('.navigation-card.navigation-drop-target, .navigation-card.navigation-combine-ready').forEach((card) => card.classList.remove('navigation-drop-target', 'navigation-combine-ready'));
+}
+function startNavigationLongPress(target, event, scope = 'root') {
+  clearTimeout(navigationPressTimer);
+  const folderId = scope === 'folder' ? target.dataset.navigationFolderId || '' : '';
+  navigationDrag = { target, scope, folderId, container: scope === 'folder' ? target.closest('.navigation-folder-sites') : null, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, longPressed: false, active: false, over: null, folderTarget: null, combineOver: null, combineTarget: null, combineTimer: null, placeholder: null, ghost: null, parent: null, reordered: false };
+  navigationPressTimer = setTimeout(() => {
+    if (!navigationDrag || navigationDrag.target !== target) return;
+    navigationDrag.longPressed = true;
+    target.classList.add('navigation-long-pressed');
+  }, NAVIGATION_LONG_PRESS_MS);
+}
+function endNavigationLongPress() { clearTimeout(navigationPressTimer); navigationPressTimer = null; }
+function animateNavigationReorder(container, mutate) {
+  const before = new Map([...container.querySelectorAll('[data-navigation-item]')].map((card) => [card.dataset.navigationId, card.getBoundingClientRect()]));
+  mutate();
+  const moved = [...container.querySelectorAll('[data-navigation-item]')];
+  moved.forEach((card) => {
+    const oldRect = before.get(card.dataset.navigationId); if (!oldRect) return;
+    const rect = card.getBoundingClientRect(); const dx = oldRect.left - rect.left; const dy = oldRect.top - rect.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    card.style.transition = 'none'; card.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+    requestAnimationFrame(() => { card.style.transition = 'transform 190ms cubic-bezier(.2,.75,.25,1)'; card.style.transform = ''; window.setTimeout(() => { card.style.transition = ''; }, 210); });
+  });
+}
+function createNavigationDragOverlay(drag, event) {
+  const target = drag.target; const rect = target.getBoundingClientRect(); const parent = target.parentElement;
+  if (!parent) return;
+  drag.parent = parent;
+  const captureTarget = drag.scope === 'folder' ? target.closest('#navigationDialog') : workspace;
+  try {
+    captureTarget?.setPointerCapture?.(drag.pointerId);
+    if (captureTarget?.hasPointerCapture?.(drag.pointerId)) drag.captureTarget = captureTarget;
+  } catch {}
+  const placeholder = document.createElement('article');
+  placeholder.className = 'navigation-card navigation-drag-placeholder';
+  placeholder.style.width = rect.width + 'px'; placeholder.style.height = rect.height + 'px';
+  placeholder.setAttribute('aria-hidden', 'true');
+  target.replaceWith(placeholder); drag.placeholder = placeholder;
+  const ghost = target.cloneNode(true);
+  ghost.className = 'navigation-card navigation-drag-ghost';
+  ghost.style.width = rect.width + 'px'; ghost.style.height = rect.height + 'px';
+  ghost.style.left = event.clientX + 'px'; ghost.style.top = event.clientY + 'px';
+  document.body.appendChild(ghost); drag.ghost = ghost;
+}
+function restoreNavigationDrag(drag) {
+  clearNavigationCombineTimer(drag);
+  if (drag.over) drag.over.classList.remove('navigation-drop-target', 'navigation-combine-ready');
+  if (drag.placeholder?.isConnected) drag.placeholder.replaceWith(drag.target);
+  drag.ghost?.remove();
+  try { if (drag.captureTarget?.hasPointerCapture?.(drag.pointerId)) drag.captureTarget.releasePointerCapture(drag.pointerId); } catch {}
+  drag.target.classList.remove('navigation-dragging', 'navigation-long-pressed');
+  drag.placeholder = null; drag.ghost = null;
+}
+function positionNavigationPlaceholder(drag, over, clientX, clientY) {
+  const placeholder = drag.placeholder; const parent = over?.parentElement;
+  if (!placeholder || !over || !parent || over === placeholder) return false;
+  if (drag.scope === 'folder' && !drag.container?.contains(over)) return false;
+  if (drag.scope !== 'folder' && over.dataset.navigationFolderId) return false;
+  const rect = over.getBoundingClientRect();
+  const horizontal = Math.abs(clientX - (rect.left + rect.width / 2)) >= Math.abs(clientY - (rect.top + rect.height / 2));
+  const centered = Math.abs(clientX - (rect.left + rect.width / 2)) < rect.width * .22 && Math.abs(clientY - (rect.top + rect.height / 2)) < rect.height * .22;
+  const after = centered && drag.target.dataset.navigationType !== 'site' ? true : horizontal ? clientX > rect.left + rect.width / 2 : clientY > rect.top + rect.height / 2;
+  const next = after ? over.nextElementSibling : over;
+  if (next === placeholder) return false;
+  animateNavigationReorder(parent, () => parent.insertBefore(placeholder, next));
+  drag.reordered = true;
+  return true;
+}
+function persistNavigationDomOrder(drag) {
+  const parent = drag.parent; if (!parent) return;
+  const ids = [...parent.querySelectorAll('[data-navigation-item]')].map((card) => card.dataset.navigationId);
+  const byId = new Map(state.navigation.items.map((item) => [item.id, item]));
+  if (ids.length !== state.navigation.items.length) return;
+  state.navigation.items = ids.map((id) => byId.get(id)).filter(Boolean);
+  saveNavigation(); render(); toast(t('navigationOrderSaved'));
+}
+function persistNavigationFolderDomOrder(drag) {
+  const folder = navigationFindFolder(drag.folderId);
+  const parent = drag.parent;
+  if (!folder || !parent) return;
+  const ids = [...parent.querySelectorAll('[data-navigation-item]')].map((card) => card.dataset.navigationId);
+  const byId = new Map(folder.children.map((site) => [site.id, site]));
+  if (ids.length !== folder.children.length || ids.some((id) => !byId.has(id))) return;
+  folder.children = ids.map((id) => byId.get(id));
+  saveNavigation();
+  renderNavigationFolderDialog(folder.id);
+  toast(t('navigationOrderSaved'));
+}
+function updateNavigationDrag(event) {
+  const drag = navigationDrag;
+  if (!drag || (drag.pointerId != null && event.pointerId !== drag.pointerId)) return;
+  const dx = event.clientX - drag.startX; const dy = event.clientY - drag.startY;
+  if (!drag.longPressed) {
+    if (Math.hypot(dx, dy) > NAVIGATION_MOVE_TOLERANCE) {
+      endNavigationLongPress();
+      navigationDrag = null;
+    }
+    return;
+  }
+  if (!drag.active) {
+    if (Math.hypot(dx, dy) < NAVIGATION_DRAG_THRESHOLD) return;
+    drag.active = true;
+    drag.target.classList.add('navigation-dragging'); drag.target.classList.remove('navigation-long-pressed');
+    createNavigationDragOverlay(drag, event);
+  }
+  if (drag.ghost) { drag.ghost.style.left = event.clientX + 'px'; drag.ghost.style.top = event.clientY + 'px'; }
+  const hit = document.elementFromPoint?.(event.clientX, event.clientY) || event.target;
+  let over = hit?.closest?.('[data-navigation-item]');
+  if (drag.scope === 'folder' && over && !drag.container?.contains(over)) over = null;
+  if (drag.over && drag.over !== over) drag.over.classList.remove('navigation-drop-target', 'navigation-combine-ready');
+  drag.over = over && over !== drag.target ? over : null;
+  if (drag.scope === 'folder') {
+    clearNavigationCombineTimer(drag);
+    if (drag.over) {
+      drag.over.classList.add('navigation-drop-target');
+      positionNavigationPlaceholder(drag, drag.over, event.clientX, event.clientY);
+    }
+    if (event.cancelable) event.preventDefault();
+    return;
+  }
+  if (!drag.over) { clearNavigationCombineTimer(drag); drag.folderTarget = null; }
+  else if (drag.over.dataset.navigationFolderId || drag.over.dataset.navigationType === 'folder') {
+    clearNavigationCombineTimer(drag); drag.folderTarget = drag.over; drag.over.classList.add('navigation-drop-target');
+  } else {
+    drag.folderTarget = null;
+    const rect = drag.over.getBoundingClientRect();
+    const centered = Math.abs(event.clientX - (rect.left + rect.width / 2)) < rect.width * NAVIGATION_COMBINE_ZONE && Math.abs(event.clientY - (rect.top + rect.height / 2)) < rect.height * NAVIGATION_COMBINE_ZONE;
+    if (centered && drag.target.dataset.navigationType === 'site' && drag.over.dataset.navigationType === 'site') {
+      if (drag.combineOver !== drag.over) {
+        clearNavigationCombineTimer(drag); drag.combineOver = drag.over; drag.combineTarget = drag.over; drag.over.classList.add('navigation-drop-target', 'navigation-combine-ready');
+      }
+    } else {
+      clearNavigationCombineTimer(drag); drag.over.classList.add('navigation-drop-target'); positionNavigationPlaceholder(drag, drag.over, event.clientX, event.clientY);
+    }
+  }
+  if (event.cancelable) event.preventDefault();
+}
+function finishNavigationDrag(event = null) {
+  const drag = navigationDrag;
+  if (!drag || (event?.pointerId != null && drag.pointerId != null && event.pointerId !== drag.pointerId)) return false;
+  navigationDrag = null; endNavigationLongPress();
+  const targetId = drag.target.dataset.navigationId;
+  const wasActive = drag.active;
+  const wasLongPressed = drag.longPressed;
+  const over = drag.over;
+  const combineTarget = drag.combineTarget;
+  const folderTarget = drag.folderTarget;
+  if (wasLongPressed) navigationSuppressClickUntil = Date.now() + 550;
+  if (!wasActive) {
+    restoreNavigationDrag(drag);
+    if (wasLongPressed) {
+      if (drag.scope === 'root' && drag.target.dataset.navigationType === 'site') {
+        clearNavigationActionCards(drag.target);
+        drag.target.classList.add('navigation-actions-visible');
+      } else if (drag.scope === 'folder' && drag.target.dataset.navigationType === 'site') {
+        clearNavigationFolderActionCards(drag.target);
+        drag.target.classList.add('navigation-actions-visible');
+      } else {
+        openNavigationActionsDialog(targetId, drag.target.dataset.navigationFolderId || '');
+      }
+    }
+    return wasLongPressed;
+  }
+  if (drag.scope === 'folder') {
+    if (over && drag.container?.contains(over)) positionNavigationPlaceholder(drag, over, event?.clientX ?? drag.startX, event?.clientY ?? drag.startY);
+    restoreNavigationDrag(drag);
+    if (drag.reordered) persistNavigationFolderDomOrder(drag);
+    return true;
+  }
+  if (over && over.dataset.navigationType === 'site' && !combineTarget && !folderTarget) positionNavigationPlaceholder(drag, over, event?.clientX ?? drag.startX, event?.clientY ?? drag.startY);
+  const overId = over?.dataset.navigationId;
+  const source = navigationFindRootItem(targetId); const destination = navigationFindRootItem(overId);
+  if (combineTarget && source?.type === 'site' && destination?.type === 'site') {
+    restoreNavigationDrag(drag); render(); openNavigationCreateFolderDialog(source.id, destination.id); return true;
+  }
+  if (folderTarget && source?.type === 'site' && folderTarget.dataset.navigationType === 'folder') {
+    const folderId = folderTarget.dataset.navigationId; restoreNavigationDrag(drag); moveNavigationSiteToFolder(source.id, folderId); return true;
+  }
+  if (source && destination && source.id !== destination.id && !drag.reordered && source.type !== 'site' && destination.type !== 'site') {
+    restoreNavigationDrag(drag); swapNavigationRootItems(source.id, destination.id); return true;
+  }
+  restoreNavigationDrag(drag); if (drag.reordered) persistNavigationDomOrder(drag);
+  return true;
+}
+function startLongPress(target, type, index, pointerEvent = null) {
+  clearTimeout(reorderTimer);
+  if (readerBookDrag?.active) finishReaderBookDrag(pointerEvent);
+  readerBookDrag = type === 'book' ? { target, type, index, pointerId: pointerEvent?.pointerId, startX: pointerEvent?.clientX || 0, startY: pointerEvent?.clientY || 0, active: false } : null;
+  reorderDrag = type !== 'book' && pointerEvent?.pointerType !== 'mouse' ? { target, type, index, pointerId: pointerEvent?.pointerId, startX: pointerEvent?.clientX || 0, startY: pointerEvent?.clientY || 0, longPressed: false, active: false, over: null } : null;
+  reorderTarget = { target, type, index, pointerId: pointerEvent?.pointerId };
+  reorderTimer = setTimeout(() => {
+    target.classList.add('reorder-hold'); target.dataset.longPressed = 'true';
+    if (type === 'weather') target.classList.add('weather-delete-ready');
+    else if (type === 'book') { target.classList.add('reader-delete-ready'); if (readerBookDrag) readerBookDrag.longPressed = true; }
+    if (reorderDrag) reorderDrag.longPressed = true;
+    if (type !== 'weather' && type !== 'book' && !reorderDrag) toast(state.language === 'en' ? 'Reorder mode: tap another item' : '排序模式：再点一下目标位置');
   }, 520);
 }
 function endLongPress() { clearTimeout(reorderTimer); reorderTimer = null; }
