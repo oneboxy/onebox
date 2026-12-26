@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1274';
+const APP_VERSION = '2.18.1275';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5740,7 +5740,6 @@ function syncTicketWalletAddTypeSelector(refreshTypes = false) {
   if (refreshTypes) {
     const currentTypes = sheet.querySelector('.ticket-wallet-add-types');
     if (currentTypes) {
-      const previousScrollLeft = currentTypes.scrollLeft;
       const template = document.createElement('template');
       template.innerHTML = ticketWalletAddTypeSelectorMarkup(draft);
       const nextTypes = template.content.querySelector('.ticket-wallet-add-types');
@@ -5748,20 +5747,15 @@ function syncTicketWalletAddTypeSelector(refreshTypes = false) {
         currentTypes.replaceChildren(...nextTypes.childNodes);
         const activeType = currentTypes.querySelector('.active');
         const maxScroll = Math.max(0, currentTypes.scrollWidth - currentTypes.clientWidth);
-        let nextScrollLeft = Math.min(previousScrollLeft, maxScroll);
-        if (activeType) {
+        let nextScrollLeft = Math.min(currentTypes.scrollLeft, maxScroll);
+        if (activeType && maxScroll > 0) {
           const rowRect = currentTypes.getBoundingClientRect();
           const activeRect = activeType.getBoundingClientRect();
-          if (activeRect.left < rowRect.left) nextScrollLeft += activeRect.left - rowRect.left;
+          if (activeRect.left < rowRect.left) nextScrollLeft -= rowRect.left - activeRect.left;
           else if (activeRect.right > rowRect.right) nextScrollLeft += activeRect.right - rowRect.right;
         }
-        currentTypes.scrollTo({ left: Math.max(0, Math.min(maxScroll, nextScrollLeft)), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && currentTypes.animate) {
-          currentTypes.animate(
-            [{ opacity: .72, transform: 'translate3d(0, 2px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
-            { duration: 150, easing: 'cubic-bezier(.22, .8, .22, 1)' }
-          );
-        }
+        const clampedScrollLeft = Math.max(0, Math.min(maxScroll, nextScrollLeft));
+        if (Math.abs(clampedScrollLeft - currentTypes.scrollLeft) > 1) currentTypes.scrollLeft = clampedScrollLeft;
       }
     }
   }
@@ -17543,14 +17537,13 @@ workspace.addEventListener('click', async (event) => {
   const ticketWalletAddCategory = event.target.closest('[data-ticket-wallet-add-category]');
   if (ticketWalletAddCategory && state.ticketWalletEditorOpen && state.ticketWalletDraft) {
     const category = ticketWalletAddCategory.dataset.ticketWalletAddCategory;
+    if (ticketWalletCategoryForType(state.ticketWalletDraft.type) === category) return;
     const nextType = ticketWalletDefaultTypeForFilter(category);
-    if (ticketWalletCategoryForType(state.ticketWalletDraft.type) !== category) {
-      state.ticketWalletDraft.type = nextType;
-      state.ticketWalletDraft.template = ticketWalletDefaultTemplate(nextType);
-      state.ticketWalletDraft.title = ticketTypeLabel(nextType);
-      state.ticketWalletDraft.carrier = '';
-      if (nextType === 'dining') state.ticketWalletDraft.diningKind = 'drink';
-    }
+    state.ticketWalletDraft.type = nextType;
+    state.ticketWalletDraft.template = ticketWalletDefaultTemplate(nextType);
+    state.ticketWalletDraft.title = ticketTypeLabel(nextType);
+    state.ticketWalletDraft.carrier = '';
+    if (nextType === 'dining') state.ticketWalletDraft.diningKind = 'drink';
     if (syncTicketWalletAddTypeSelector(true)) return;
     return render();
   }
