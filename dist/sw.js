@@ -1,5 +1,5 @@
 // Keep the startup placeholder visible while offering retry after a stall.
-const CACHE = 'onebox-v1585';
+const CACHE = 'onebox-v1586';
 const APP_SHELL = [
   './',
   'index.html',
@@ -152,11 +152,27 @@ self.addEventListener('fetch', (event) => {
   if (isAppShellRequest) {
     event.respondWith(fetch(event.request, { cache: 'no-store' })
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./'))));
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        // Never return the cached HTML shell as JavaScript or CSS. That made
+        // the app script fail with a syntax error and left the boot splash up.
+        if (event.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+          const shell = await caches.match('./') || await caches.match('index.html');
+          if (shell) return shell;
+        }
+        return new Response('OneBox app asset is unavailable offline.', {
+          status: 504,
+          statusText: 'Gateway Timeout',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      }));
     return;
   }
   if (OPEN_METEO.test(url.hostname)) {

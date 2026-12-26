@@ -248,11 +248,60 @@ test('app and service worker cache keys are bumped with the app version', () => 
   assert.match(index, /app\.js\?v=2\.18\.1270/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.289/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1585'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1586'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
   assert.match(serviceWorker, /app\.js\?v=2\.18\.1270/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.289/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
+});
+
+test('service worker never falls back to HTML for a missing script or stylesheet', () => {
+  const serviceWorker = read('dist/sw.js');
+
+  assert.match(serviceWorker, /const cached = await caches\.match\(event\.request\);\s*if \(cached\) return cached;/);
+  assert.match(serviceWorker, /if \(event\.request\.mode === 'navigate' \|\| url\.pathname\.endsWith\('\/index\.html'\)\)\s*\{\s*const shell = await caches\.match\('\.\/'\) \|\| await caches\.match\('index\.html'\);/);
+  assert.match(serviceWorker, /return new Response\('OneBox app asset is unavailable offline\.',\s*\{\s*status: 504/);
+  assert.doesNotMatch(serviceWorker, /cached \|\| caches\.match\('\.'\)/);
+});
+
+test('service worker keeps offline HTML fallback scoped to page navigation', async () => {
+  const serviceWorker = read('dist/sw.js');
+  let fetchHandler = null;
+  const cachedHtml = new Response('<!doctype html><title>cached shell</title>', {
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+  const context = {
+    URL,
+    Response,
+    fetch: async () => { throw new Error('offline'); },
+    caches: {
+      match: async (request) => request === './' || request === 'index.html' ? cachedHtml : null,
+    },
+    self: {
+      addEventListener: (type, handler) => { if (type === 'fetch') fetchHandler = handler; },
+    },
+  };
+  vm.runInNewContext(serviceWorker, context, { filename: 'sw.js' });
+  assert.equal(typeof fetchHandler, 'function');
+
+  const dispatch = async (path, mode) => {
+    let responsePromise;
+    fetchHandler({
+      request: { method: 'GET', url: 'https://example.test/onebox/' + path, mode, headers: { has: () => false } },
+      respondWith: (promise) => { responsePromise = promise; },
+    });
+    return responsePromise;
+  };
+
+  for (const path of ['app.js', 'style.css']) {
+    const response = await dispatch(path, 'same-origin');
+    assert.equal(response.status, 504);
+    assert.equal(response.headers.get('content-type'), 'text/plain; charset=utf-8');
+    assert.match(await response.text(), /unavailable offline/);
+  }
+  const page = await dispatch('', 'navigate');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /cached shell/);
 });
 
 
@@ -405,6 +454,6 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.289/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1585'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1586'/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.289/);
 });
