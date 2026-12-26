@@ -260,35 +260,26 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1273'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1272'/);
   assert.match(index, /style\.css\?v=2\.18\.979/);
-  assert.match(index, /app\.js\?v=2\.18\.1273/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.294/);
+  assert.match(index, /app\.js\?v=2\.18\.1272/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.293/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1591'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1590'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1273/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.294/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1272/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.293/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
 test('dark ticket wallet cards keep template colors while editable areas stay clear', () => {
-  const app = read('dist/app.js');
   const css = read('dist/page-surface-flat.css');
   const savedCardRules = css.slice(css.lastIndexOf('/* Saved ticket faces keep their own color identity'));
-  const trainRenderer = app.match(/function ticketWalletTrainBlueTemplateMarkup[\s\S]*?function ticketWalletCategoryMarkup/)?.[0] || '';
 
   assert.match(savedCardRules, /ticket-wallet-stack \.ticket-wallet-physical-ticket:not\(\.is-draft\)[\s\S]*?--physical-bg: linear-gradient\(145deg, color-mix\(in srgb, var\(--ticket-accent\) 42%, #252a32\)/);
-  assert.match(savedCardRules, /ticket-wallet-train-card \.ticket-wallet-train-ticket[\s\S]*?background: #f1fafb/);
-  assert.match(savedCardRules, /ticket-wallet-train-template-blue defs stop:nth-child\(3\)[\s\S]*?stop-color: #a5dbe2/);
-  assert.match(savedCardRules, /ticket-wallet-train-template text,[\s\S]*?fill: #101820/);
-  assert.match(savedCardRules, /ticket-wallet-train-template \.ticket-serial,[\s\S]*?fill: #bd5865/);
+  assert.match(savedCardRules, /ticket-wallet-stack \.ticket-wallet-train-card \.ticket-wallet-train-template-blue defs stop:nth-child\(3\)[\s\S]*?stop-color: #235260/);
+  assert.match(savedCardRules, /ticket-wallet-stack \.ticket-wallet-train-card \.ticket-wallet-train-template \.ticket-serial[\s\S]*?fill: #ff8997/);
   assert.match(savedCardRules, /ticket-wallet-physical-ticket\.is-draft > \.ticket-wallet-physical-footer[\s\S]*?background: transparent !important/);
-  assert.match(trainRenderer, /铁路电子客票/);
-  assert.match(trainRenderer, /乘车日期/);
-  assert.doesNotMatch(trainRenderer, /class="station-latin"|ticket-blue-train-art/);
-  assert.match(trainRenderer, /请凭购票时使用的有效身份证件检票乘车/);
-  assert.doesNotMatch(trainRenderer, /仅供纪念使用|买票请到12306|发货请到95306|中国铁路祝您旅途愉快/);
 });
 
 test('service worker never falls back to HTML for a missing script or stylesheet', () => {
@@ -489,7 +480,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.294/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1591'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.294/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.293/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1590'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.293/);
 });

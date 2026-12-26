@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1273';
+const APP_VERSION = '2.18.1272';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5927,30 +5927,29 @@ function ticketWalletTrainBlueTemplateMarkup(data, sourceHint = '', editable = t
     return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable, false) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
   };
   const serial = editGroup('ticketSerial', t('ticketWalletSerial'), '<text class="ticket-serial" x="18" y="58">' + escapeHtml(data.serial) + '</text>');
-  const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="153" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>');
-  const trainNo = editGroup('ticketNo', t('ticketWalletTrainNo'), '<text class="train-number" x="548" y="151" text-anchor="middle">' + escapeHtml(data.trainNo) + '</text><path class="train-number-arrow" d="M432 165H661M648 157L667 165L648 173"/>');
-  const toStation = editGroup('to', t('ticketWalletTo'), '<text class="' + toClass + '" x="866" y="153" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.to) + '</tspan><tspan class="station-suffix">站</tspan></text>');
-  const depart = editGroup('departAt', t('ticketWalletDepart'), '<text class="ticket-date" x="20" y="292">' + escapeHtml(data.depart) + '</text>');
-  const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="380">' + escapeHtml(data.price) + '</text>');
-  const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="292">' + escapeHtml(data.seat) + '</text>');
-  const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="380">' + escapeHtml(data.seatClass) + '</text>');
+  const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('fromLatin', state.language === 'en' ? 'Origin pinyin' : '出发地拼音', '<text class="station-latin" x="205" y="184" text-anchor="middle">' + escapeHtml(data.fromLatin) + '</text>');
+  const trainNo = editGroup('ticketNo', t('ticketWalletTrainNo'), '<text class="train-number" x="548" y="137" text-anchor="middle">' + escapeHtml(data.trainNo) + '</text><path class="train-number-arrow" d="M432 151H661M648 143L667 151L648 159"/>');
+  const toStation = editGroup('to', t('ticketWalletTo'), '<text class="' + toClass + '" x="866" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.to) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('toLatin', state.language === 'en' ? 'Destination pinyin' : '目的地拼音', '<text class="station-latin" x="866" y="184" text-anchor="middle">' + escapeHtml(data.toLatin) + '</text>');
+  const depart = editGroup('departAt', t('ticketWalletDepart'), '<text class="ticket-date" x="20" y="256">' + escapeHtml(data.depart) + '</text>');
+  const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="324">' + escapeHtml(data.price) + '</text>');
+  const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="256">' + escapeHtml(data.seat) + '</text>');
+  const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="324">' + escapeHtml(data.seatClass) + '</text>');
   const passenger = ticketWalletTrainPassengerMarkup(data, editable, draft);
   const ticketCode = editGroup('ticketCode', t('ticketWalletCode'), '<text class="ticket-code" x="19" y="684">' + escapeHtml(data.ticketCode) + '</text>');
   return [
     '<div class="ticket-wallet-train-ticket" data-train-ticket-template="crh-blue-v1"', sourceHint ? ' aria-label="' + escapeHtml(sourceHint) + '"' : '', '>',
     '<svg class="ticket-wallet-train-template ticket-wallet-train-template-blue" viewBox="0 0 1096 695" role="img" aria-label="', escapeHtml(data.from + '到' + data.to + '火车票'), '" preserveAspectRatio="xMidYMid meet">',
     '<title>', escapeHtml(data.from + '到' + data.to + ' ' + data.trainNo), '</title>',
-    '<defs><linearGradient id="', gradientId, '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f2f4"/><stop offset=".62" stop-color="#c2e9ed"/><stop offset="1" stop-color="#a5dbe2"/></linearGradient></defs>',
+    '<defs><linearGradient id="', gradientId, '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8eaf2"/><stop offset=".62" stop-color="#7dd4e1"/><stop offset="1" stop-color="#38b9d2"/></linearGradient></defs>',
     '<rect class="ticket-paper ticket-paper-blue" width="1096" height="695" rx="18" fill="url(#', gradientId, ')"/>',
-    '<path class="ticket-print-rule" d="M20 82H1076M20 218H1076M20 400H1076"/>',
+    '<path class="ticket-blue-haze" d="M0 420c150-35 254 23 389-18s225-18 336 5 239-4 371 22v266H0Z"/>',
+    '<g class="ticket-blue-train-art" aria-hidden="true"><path d="M42 523c124-4 210 18 324-7 92-20 134-53 224-48 113 6 167 48 263 53 73 4 129-7 201-27v64H42Z"/><path d="M173 541h720c-44 23-91 28-145 27H327c-61 0-111-9-154-27Zm168-26h75l33-45h106l27 45h94l28-39 93 4 28 35H341Z"/><path d="M477 470h104l13 45H463Zm-234 99h45m38 0h45m348 0h45m38 0h45"/></g>',
     serial,
-    '<text class="ticket-electronic-title" x="1074" y="57" text-anchor="end">铁路电子客票</text>',
     '<g class="ticket-route">', fromStation, trainNo, toStation, '</g>',
-    '<text class="ticket-field-label" x="20" y="250">乘车日期</text><text class="ticket-field-label" x="780" y="250">座位</text><text class="ticket-field-label" x="20" y="338">票价</text><text class="ticket-field-label" x="858" y="338">席别</text><text class="ticket-field-label" x="20" y="444">乘车人</text>',
     depart, seat, price,
-    seatClass,
+    '<circle class="ticket-seal-circle" cx="462" cy="302" r="25"/><text class="ticket-seal-text" x="462" y="315" text-anchor="middle">纪</text>', seatClass, '<text class="ticket-memorial" x="20" y="379">仅供纪念使用</text>',
     passenger,
-    '<rect class="ticket-notice-border" x="49" y="494" width="684" height="126"/><text class="ticket-notice" x="391" y="548" text-anchor="middle">请凭购票时使用的有效身份证件检票乘车</text><text class="ticket-notice" x="391" y="606" text-anchor="middle">中国铁路</text>',
+    '<rect class="ticket-notice-border" x="49" y="494" width="684" height="126"/><text class="ticket-notice" x="391" y="548" text-anchor="middle">买票请到12306 发货请到95306</text><text class="ticket-notice" x="391" y="606" text-anchor="middle">中国铁路祝您旅途愉快</text>',
     ticketWalletTrainQrMarkup(data.ticketCode), ticketCode, '</svg></div>',
   ].join('');
 }
@@ -5970,13 +5969,13 @@ function ticketWalletTrainTemplateMarkup(data, sourceHint = '', editable = true,
     return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable, false) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
   };
   const serial = editGroup('ticketSerial', t('ticketWalletSerial'), '<text class="ticket-serial" x="18" y="58">' + escapeHtml(data.serial) + '</text>');
-  const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="153" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>');
-  const trainNo = editGroup('ticketNo', t('ticketWalletTrainNo'), '<text class="train-number" x="548" y="151" text-anchor="middle">' + escapeHtml(data.trainNo) + '</text><path class="train-number-arrow" d="M432 165H661M648 157L667 165L648 173"/>');
-  const toStation = editGroup('to', t('ticketWalletTo'), '<text class="' + toClass + '" x="866" y="153" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.to) + '</tspan><tspan class="station-suffix">站</tspan></text>');
-  const depart = editGroup('departAt', t('ticketWalletDepart'), '<text class="ticket-date" x="20" y="292">' + escapeHtml(data.depart) + '</text>');
-  const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="380">' + escapeHtml(data.price) + '</text>');
-  const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="292">' + escapeHtml(data.seat) + '</text>');
-  const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="380">' + escapeHtml(data.seatClass) + '</text>');
+  const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('fromLatin', state.language === 'en' ? 'Origin pinyin' : '出发地拼音', '<text class="station-latin" x="205" y="184" text-anchor="middle">' + escapeHtml(data.fromLatin) + '</text>');
+  const trainNo = editGroup('ticketNo', t('ticketWalletTrainNo'), '<text class="train-number" x="548" y="137" text-anchor="middle">' + escapeHtml(data.trainNo) + '</text><path class="train-number-arrow" d="M432 151H661M648 143L667 151L648 159"/>');
+  const toStation = editGroup('to', t('ticketWalletTo'), '<text class="' + toClass + '" x="866" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.to) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('toLatin', state.language === 'en' ? 'Destination pinyin' : '目的地拼音', '<text class="station-latin" x="866" y="184" text-anchor="middle">' + escapeHtml(data.toLatin) + '</text>');
+  const depart = editGroup('departAt', t('ticketWalletDepart'), '<text class="ticket-date" x="20" y="256">' + escapeHtml(data.depart) + '</text>');
+  const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="324">' + escapeHtml(data.price) + '</text>');
+  const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="256">' + escapeHtml(data.seat) + '</text>');
+  const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="324">' + escapeHtml(data.seatClass) + '</text>');
   const passenger = ticketWalletTrainPassengerMarkup(data, editable, draft);
   const ticketCode = editGroup('ticketCode', t('ticketWalletCode'), '<text class="ticket-code" x="19" y="684">' + escapeHtml(data.ticketCode) + '</text>');
   return [
@@ -5986,18 +5985,15 @@ function ticketWalletTrainTemplateMarkup(data, sourceHint = '', editable = true,
     '<defs><pattern id="', patternId, '" width="210" height="154" patternUnits="userSpaceOnUse"><path d="M18 34h42v34H18zM31 42v18M80 25c18 7 29 22 25 42-5 21-26 31-45 22M145 23c24 6 41 27 36 50-4 18-20 31-38 34M130 91c24-17 51-12 66 11"/><path d="M22 119c29-20 56-16 77 7m18-2c22-19 50-15 72 5"/></pattern></defs>',
     '<rect class="ticket-paper" width="1096" height="695"/><rect class="ticket-paper-pattern" width="1096" height="695" fill="url(#', patternId, ')"/>',
     serial,
-    '<text class="ticket-electronic-title" x="1074" y="57" text-anchor="end">铁路电子客票</text>',
-    '<path class="ticket-print-rule" d="M20 82H1076M20 218H1076M20 400H1076"/>',
     '<g class="ticket-route">', fromStation,
     trainNo,
     toStation, '</g>',
-    '<text class="ticket-field-label" x="20" y="250">乘车日期</text><text class="ticket-field-label" x="780" y="250">座位</text><text class="ticket-field-label" x="20" y="338">票价</text><text class="ticket-field-label" x="858" y="338">席别</text><text class="ticket-field-label" x="20" y="444">乘车人</text>',
     depart,
     seat,
     price,
-    seatClass,
+    '<circle class="ticket-seal-circle" cx="462" cy="302" r="25"/><text class="ticket-seal-text" x="462" y="315" text-anchor="middle">纪</text>', seatClass, '<text class="ticket-memorial" x="20" y="379">仅供纪念使用</text>',
     passenger,
-    '<rect class="ticket-notice-border" x="49" y="494" width="684" height="126"/><text class="ticket-notice" x="391" y="548" text-anchor="middle">请凭购票时使用的有效身份证件检票乘车</text><text class="ticket-notice" x="391" y="606" text-anchor="middle">中国铁路</text>',
+    '<rect class="ticket-notice-border" x="49" y="494" width="684" height="126"/><text class="ticket-notice" x="391" y="548" text-anchor="middle">买票请到12306 发货请到95306</text><text class="ticket-notice" x="391" y="606" text-anchor="middle">中国铁路祝您旅途愉快</text>',
     ticketWalletTrainQrMarkup(data.ticketCode), ticketCode, '</svg></div>',
   ].join('');
 }
