@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1268';
+const APP_VERSION = '2.18.1269';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5747,10 +5747,13 @@ function renderTicketWalletEditor() {
   const currentTypeLabel = isCafe ? TICKET_WALLET_DINING_KINDS[normalizeTicketWalletDiningKind(draft.diningKind, 'drink')].label[state.language === 'en' ? 1 : 0] : (TICKET_TYPE_LABELS[draft.type] || TICKET_TYPE_LABELS.other)[state.language === 'en' ? 1 : 0];
   const currentTypeSummary = isCafe ? ticketWalletDiningKindFilterMarkup(draft) : '';
   const editActions = '<div class="ticket-wallet-editor-actions ticket-wallet-add-stage-actions"><button type="button" class="primary" data-ticket-wallet-save>' + (state.language === 'en' ? 'Save to wallet' : '保存到卡包') + '</button></div>';
+  const backLabel = state.language === 'en' ? 'Back to ticket type' : '返回选择票据类型';
+  const backIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  const backMarkup = stage === 'details' ? '<button type="button" class="ticket-wallet-add-back" data-ticket-wallet-stage-back aria-label="' + escapeHtml(backLabel) + '" title="' + escapeHtml(backLabel) + '">' + backIcon + '</button>' : '';
   const detailMarkup = stage === 'details'
     ? recognitionMarkup + currentTypeSummary + ticketWalletAddTemplateMarkup(draft) + ticketWalletAddFieldsMarkup(draft) + '<div class="ticket-wallet-add-original-field"><div class="ticket-wallet-add-original-heading"><span class="ticket-wallet-add-field-label">' + originalTitle + '</span><button type="button" class="ghost" data-ticket-wallet-import-image>' + (state.language === 'en' ? 'Add / replace' : '添加 / 更换') + '</button></div>' + originalMarkup + '</div>' + editActions
     : ticketWalletAddTypeSelectorMarkup(draft) + selectionActions;
-  return '<section class="ticket-wallet-editor ticket-wallet-add-page" data-ticket-wallet-add-sheet role="dialog" aria-modal="true" aria-labelledby="ticketWalletAddSheetTitle" tabindex="-1"><div class="ticket-wallet-editor-head"><h2 id="ticketWalletAddSheetTitle">' + stageTitle + '</h2><button type="button" class="ticket-wallet-detail-close ticket-wallet-add-close" data-ticket-wallet-cancel aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button></div>' + detailMarkup + '</section>';
+  return '<section class="ticket-wallet-editor ticket-wallet-add-page" data-ticket-wallet-add-sheet role="dialog" aria-modal="true" aria-labelledby="ticketWalletAddSheetTitle" tabindex="-1"><div class="ticket-wallet-editor-head">' + backMarkup + '<h2 id="ticketWalletAddSheetTitle">' + stageTitle + '</h2><button type="button" class="ticket-wallet-detail-close ticket-wallet-add-close" data-ticket-wallet-cancel aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button></div>' + detailMarkup + '</section>';
 }
 function ticketWalletAddSheetMarkup() {
   return state.ticketWalletEditorOpen ? '<div class="ticket-wallet-add-overlay" data-ticket-wallet-add-overlay>' + renderTicketWalletEditor() + '</div>' : '';

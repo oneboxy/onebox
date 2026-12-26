@@ -201,20 +201,39 @@ test('manual ticket creation keeps editable artwork readable and removes redunda
   assert.match(detailStyles, /\.ticket-wallet-add-stage-actions \{[\s\S]*?border-top: 0;/);
 });
 
+test('manual ticket editor supports back navigation, responsive layout, and dark ticket faces', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/page-surface-flat.css');
+  const editor = app.match(/function renderTicketWalletEditor\(\)[\s\S]*?\n\}/)?.[0] || '';
+  const stageHandler = app.match(/if \(event\.target\.closest\('\[data-ticket-wallet-stage-back\]'\)\)[\s\S]*?return render\(\);/)?.[0] || '';
+
+  assert.match(editor, /data-ticket-wallet-stage-back/);
+  assert.match(editor, /stage === 'details' \?/);
+  assert.match(stageHandler, /state\.ticketWalletEditorStage = 'choose'/);
+  assert.doesNotMatch(stageHandler, /ticketWalletDraft\s*=/);
+  assert.match(css, /@media \(min-width: 761px\)[\s\S]*?align-items: center;[\s\S]*?max-width: 760px/);
+  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)[\s\S]*?position: sticky/);
+  assert.match(css, /html:is\(\[data-theme=\"dark\"\], \[data-theme-mode=\"dark-gray\"\]\)[\s\S]*?ticket-wallet-train-template-blue defs stop[\s\S]*?stop-color: #1b343c/);
+  assert.match(css, /ticket-wallet-physical-ticket\.is-draft \{\s*--physical-ink: #f0f2f4;[\s\S]*?--physical-bg: linear-gradient/);
+  assert.match(css, /ticket-wallet-cup-label-luckin-real \{\s*border-color: #31535e;[\s\S]*?background: linear-gradient\(148deg, #1b343a/);
+  assert.match(css, /ticket-wallet-cup-label-cotti-real \{\s*border-color: #51483c;[\s\S]*?background: linear-gradient\(155deg, #292621/);
+  assert.match(css, /ticket-wallet-cup-label:not\(\.ticket-wallet-cup-label-luckin-real\):not\(\.ticket-wallet-cup-label-cotti-real\)[\s\S]*?background: linear-gradient\(150deg/);
+});
+
 test('app and service worker cache keys are bumped with the app version', () => {
   const app = read('dist/app.js');
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1268'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1269'/);
   assert.match(index, /style\.css\?v=2\.18\.979/);
-  assert.match(index, /app\.js\?v=2\.18\.1268/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.287/);
+  assert.match(index, /app\.js\?v=2\.18\.1269/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.288/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1583'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1584'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1268/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.287/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1269/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.288/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
@@ -365,7 +384,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.287/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1583'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.287/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.288/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1584'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.288/);
 });
