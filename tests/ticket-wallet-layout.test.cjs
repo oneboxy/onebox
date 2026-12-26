@@ -243,15 +243,15 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1270'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1271'/);
   assert.match(index, /style\.css\?v=2\.18\.979/);
-  assert.match(index, /app\.js\?v=2\.18\.1270/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.289/);
+  assert.match(index, /app\.js\?v=2\.18\.1271/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.290/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1586'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1587'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1270/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.289/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1271/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.290/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
@@ -453,7 +453,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.289/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1586'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.289/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.290/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1587'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.290/);
 });
