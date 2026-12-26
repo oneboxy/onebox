@@ -230,10 +230,14 @@ test('ticket type picker stays one-line, updates in place, and styles saved face
   assert.match(categoryHandler, /syncTicketWalletAddTypeSelector\(true\)/);
   assert.match(typeHandler, /syncTicketWalletAddTypeSelector\(\)/);
   assert.match(css, /ticket-wallet-add-categories,[\s\S]*?ticket-wallet-add-types \{[\s\S]*?flex-wrap: nowrap;[\s\S]*?overflow-x: auto/);
-  assert.match(css, /ticket-wallet-add-category\.active,[\s\S]*?ticket-wallet-add-type-option\.active \{[\s\S]*?border-color: color-mix/);
+  assert.match(css, /ticket-wallet-add-category\.active,[\s\S]*?ticket-wallet-add-type-option\.active \{[\s\S]*?border-color: var\(--ink\)/);
   assert.match(css, /ticket-wallet-add-type-option\[data-ticket-wallet-add-type="ferry"\] \{ --ticket-choice-accent: #168b8b; \}/);
   assert.match(css, /html:is\(\[data-theme="dark"\], \[data-theme-mode="dark-gray"\]\)[\s\S]*?\.ticket-wallet-page \.ticket-wallet-physical-ticket \{/);
   assert.match(css, /ticket-wallet-page \.ticket-wallet-train-ticket \{/);
+  const selectedChoiceRules = css.slice(css.lastIndexOf('/* Selection uses fill and color only; all states retain the same button metrics. */'));
+  assert.match(selectedChoiceRules, /ticket-wallet-add-category,[\s\S]*?font-weight: 550;[\s\S]*?transform: none/);
+  assert.match(selectedChoiceRules, /ticket-wallet-add-category\.active,[\s\S]*?background: var\(--ink\);[\s\S]*?color: var\(--panel\)/);
+  assert.doesNotMatch(selectedChoiceRules, /\.active::after|padding-right:\s*23px/);
   assert.match(css, /ticket-wallet-add-stage-actions \[data-ticket-wallet-save\] \{[\s\S]*?background: var\(--primary\);[\s\S]*?color: var\(--primary-contrast/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*?ticket-wallet-add-stage-actions \[data-ticket-wallet-save\] \{\s*width: 100%/);
 });
@@ -246,12 +250,12 @@ test('app and service worker cache keys are bumped with the app version', () => 
   assert.match(app, /const APP_VERSION = '2\.18\.1271'/);
   assert.match(index, /style\.css\?v=2\.18\.979/);
   assert.match(index, /app\.js\?v=2\.18\.1271/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.290/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.292/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1587'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1589'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
   assert.match(serviceWorker, /app\.js\?v=2\.18\.1271/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.290/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.292/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
@@ -453,7 +457,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.290/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1587'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.290/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.292/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1589'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.292/);
 });

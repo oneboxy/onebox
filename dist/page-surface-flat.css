@@ -6600,12 +6600,14 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   }
 }
 
-/* Make the selected ticket category and subtype visible without changing the row layout. */
+/* Selection uses fill and color only; all states retain the same button metrics. */
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category,
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option,
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-dining-filter-option {
-  position: relative;
-  padding-right: 23px;
+  box-sizing: border-box;
+  font-weight: 550;
+  transform: none;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-dining-filter-option {
@@ -6615,31 +6617,11 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category.active,
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option.active,
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-dining-filter-option.active {
-  border-color: color-mix(in srgb, var(--ticket-choice-accent, var(--ink)) 58%, var(--line));
-  background: color-mix(in srgb, var(--ticket-choice-accent, var(--ink)) 14%, var(--panel));
-  color: var(--ink);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ticket-choice-accent, var(--ink)) 16%, transparent);
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-category.active::after,
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-type-option.active::after,
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-dining-filter-option.active::after {
-  position: absolute;
-  top: 50%;
-  right: 5px;
-  display: grid;
-  width: 13px;
-  height: 13px;
-  place-items: center;
-  transform: translateY(-50%);
-  border-radius: 50%;
-  background: var(--ticket-choice-accent, var(--primary));
-  color: #fff;
-  content: '✓';
-  font-size: 8px;
-  font-weight: 800;
-  line-height: 1;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 550;
+  box-shadow: none;
 }
 
 /* Stronger shadows fall over the exposed lower ticket in the stack. */
