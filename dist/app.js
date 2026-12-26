@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1269';
+const APP_VERSION = '2.18.1270';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5719,6 +5719,40 @@ function ticketWalletAddTypeSelectorMarkup(draft) {
     ? Object.entries(TICKET_WALLET_DINING_KINDS).map(([key, item]) => '<button type="button" class="ticket-wallet-add-type-option ticket-wallet-add-dining-option ' + (normalizeTicketWalletDiningKind(draft.diningKind, 'drink') === key ? 'active' : '') + '" data-ticket-wallet-add-dining-kind="' + key + '" aria-pressed="' + (normalizeTicketWalletDiningKind(draft.diningKind, 'drink') === key) + '"><span class="ticket-wallet-add-type-icon" aria-hidden="true">' + item.icon + '</span><span>' + escapeHtml(item.label[state.language === 'en' ? 1 : 0]) + '</span></button>').join('')
     : types.map(([type, labels]) => '<button type="button" class="ticket-wallet-add-type-option ' + (type === draft.type ? 'active' : '') + '" data-ticket-wallet-add-type="' + type + '" aria-pressed="' + (type === draft.type ? 'true' : 'false') + '"><span class="ticket-wallet-add-type-icon" aria-hidden="true">' + TICKET_TYPES[type].icon + '</span><span>' + escapeHtml(labels[state.language === 'en' ? 1 : 0]) + '</span></button>').join('');
   return '<div class="ticket-wallet-add-classification"><fieldset class="ticket-wallet-add-category-picker"><legend>' + (state.language === 'en' ? 'Category' : '票据大类') + '</legend><div class="ticket-wallet-add-categories">' + categoryMarkup + '</div></fieldset><fieldset class="ticket-wallet-add-type-picker"><legend>' + (state.language === 'en' ? 'Ticket type' : '票据类型') + '</legend><div class="ticket-wallet-add-types">' + typeMarkup + '</div></fieldset></div>';
+}
+function syncTicketWalletAddTypeSelector(refreshTypes = false) {
+  const draft = state.ticketWalletDraft;
+  const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
+  if (!draft || !sheet) return false;
+  const category = ticketWalletCategoryForType(draft.type);
+  sheet.querySelectorAll('[data-ticket-wallet-add-category]').forEach((button) => {
+    const active = button.dataset.ticketWalletAddCategory === category;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  if (refreshTypes) {
+    const currentTypes = sheet.querySelector('.ticket-wallet-add-types');
+    if (currentTypes) {
+      const template = document.createElement('template');
+      template.innerHTML = ticketWalletAddTypeSelectorMarkup(draft);
+      const nextTypes = template.content.querySelector('.ticket-wallet-add-types');
+      if (nextTypes) {
+        currentTypes.replaceChildren(...nextTypes.childNodes);
+        currentTypes.scrollLeft = 0;
+      }
+    }
+  }
+  sheet.querySelectorAll('[data-ticket-wallet-add-type]').forEach((button) => {
+    const active = button.dataset.ticketWalletAddType === draft.type;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  sheet.querySelectorAll('[data-ticket-wallet-add-dining-kind]').forEach((button) => {
+    const active = button.dataset.ticketWalletAddDiningKind === normalizeTicketWalletDiningKind(draft.diningKind, 'drink');
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  return true;
 }
 function renderTicketWalletEditor() {
   const draft = state.ticketWalletDraft || normalizeTicketRecord({ type: ticketWalletDefaultTypeForFilter(state.ticketWalletTypeFilter), template: ticketWalletDefaultTemplate(ticketWalletDefaultTypeForFilter(state.ticketWalletTypeFilter)) });
@@ -17516,6 +17550,7 @@ workspace.addEventListener('click', async (event) => {
       state.ticketWalletDraft.carrier = '';
       if (nextType === 'dining') state.ticketWalletDraft.diningKind = 'drink';
     }
+    if (syncTicketWalletAddTypeSelector(true)) return;
     return render();
   }
   const ticketWalletAddType = event.target.closest('[data-ticket-wallet-add-type]');
@@ -17528,6 +17563,7 @@ workspace.addEventListener('click', async (event) => {
       state.ticketWalletDraft.carrier = '';
       if (nextType === 'dining') state.ticketWalletDraft.diningKind = 'drink';
     }
+    if (syncTicketWalletAddTypeSelector()) return;
     return render();
   }
   const templateScroll = event.target.closest('[data-ticket-wallet-template-scroll]');
@@ -17589,6 +17625,7 @@ workspace.addEventListener('click', async (event) => {
   const ticketWalletAddDiningKind = event.target.closest('[data-ticket-wallet-add-dining-kind]');
   if (ticketWalletAddDiningKind && state.ticketWalletEditorOpen && state.ticketWalletDraft?.type === 'dining') {
     state.ticketWalletDraft.diningKind = normalizeTicketWalletDiningKind(ticketWalletAddDiningKind.dataset.ticketWalletAddDiningKind, 'drink');
+    if (state.ticketWalletEditorStage !== 'details' && syncTicketWalletAddTypeSelector()) return;
     return render();
   }
   const ticketWalletDrinkCategory = event.target.closest('[data-ticket-wallet-drink-category]');
