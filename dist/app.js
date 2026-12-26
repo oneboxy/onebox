@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1271';
+const APP_VERSION = '2.18.1272';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -1814,9 +1814,16 @@ async function hydrateTicketWalletImages() {
   if (!missingIds.length) return;
   await Promise.all(missingIds.map((id) => ticketWalletImageGet(id)));
   if (!state.ticketWalletOpen || state.ticketWalletView !== 'tickets') return;
-  const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
-  if (panel) panel.innerHTML = ticketWalletPageBodyMarkup();
-  else render();
+  state.ticketWallet.forEach((record) => {
+    if (record.type !== 'dining' || normalizeTicketWalletDiningKind(record.diningKind, 'other') === 'drink' || !record.sourceImageId) return;
+    const card = [...workspace.querySelectorAll('[data-ticket-wallet-card]')].find((item) => item.dataset.ticketWalletCard === String(record.id));
+    const emptyPhoto = card?.querySelector('.ticket-wallet-cafe-photo-empty');
+    if (!emptyPhoto || !ticketWalletImageCache.get(record.sourceImageId)?.src) return;
+    const template = document.createElement('template');
+    template.innerHTML = ticketWalletCafeJournalMarkup(record, true);
+    const photo = template.content.querySelector('.ticket-wallet-cafe-photo');
+    if (photo) emptyPhoto.replaceWith(photo);
+  });
 }
 function homeTabIsVisible(id) {
   return id === 'footprint' ? state?.footprint === true : state?.homeFeed?.visible?.includes(id) === true;
@@ -5733,12 +5740,28 @@ function syncTicketWalletAddTypeSelector(refreshTypes = false) {
   if (refreshTypes) {
     const currentTypes = sheet.querySelector('.ticket-wallet-add-types');
     if (currentTypes) {
+      const previousScrollLeft = currentTypes.scrollLeft;
       const template = document.createElement('template');
       template.innerHTML = ticketWalletAddTypeSelectorMarkup(draft);
       const nextTypes = template.content.querySelector('.ticket-wallet-add-types');
       if (nextTypes) {
         currentTypes.replaceChildren(...nextTypes.childNodes);
-        currentTypes.scrollLeft = 0;
+        const activeType = currentTypes.querySelector('.active');
+        const maxScroll = Math.max(0, currentTypes.scrollWidth - currentTypes.clientWidth);
+        let nextScrollLeft = Math.min(previousScrollLeft, maxScroll);
+        if (activeType) {
+          const rowRect = currentTypes.getBoundingClientRect();
+          const activeRect = activeType.getBoundingClientRect();
+          if (activeRect.left < rowRect.left) nextScrollLeft += activeRect.left - rowRect.left;
+          else if (activeRect.right > rowRect.right) nextScrollLeft += activeRect.right - rowRect.right;
+        }
+        currentTypes.scrollTo({ left: Math.max(0, Math.min(maxScroll, nextScrollLeft)), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && currentTypes.animate) {
+          currentTypes.animate(
+            [{ opacity: .72, transform: 'translate3d(0, 2px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
+            { duration: 150, easing: 'cubic-bezier(.22, .8, .22, 1)' }
+          );
+        }
       }
     }
   }
@@ -6041,33 +6064,19 @@ function cancelTicketWalletPanelChange() {
   ticketWalletPanelTransitionGeneration += 1;
   ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
   ticketWalletPanelTransitionAnimations = [];
+  const content = workspace.querySelector('.ticket-wallet-content');
+  content?.style.removeProperty('height');
+  content?.style.removeProperty('overflow');
   workspace.querySelector('.ticket-wallet-filter-row')?.style.removeProperty('overflow');
   clearPageSwipeNav();
-}
-function animateTicketWalletFilterRow(row, entering) {
-  if (!row?.animate) return null;
-  const computed = getComputedStyle(row);
-  const height = row.getBoundingClientRect().height;
-  const marginBottom = computed.marginBottom;
-  const paddingTop = computed.paddingTop;
-  const paddingBottom = computed.paddingBottom;
-  row.style.overflow = 'hidden';
-  return row.animate(entering
-    ? [
-        { height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-        { height: height + 'px', marginBottom, paddingTop, paddingBottom, opacity: 1 }
-      ]
-    : [
-        { height: height + 'px', marginBottom, paddingTop, paddingBottom, opacity: 1 },
-        { height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }
-      ],
-  { duration: entering ? 160 : 120, easing: entering ? 'cubic-bezier(.22, .8, .22, 1)' : 'cubic-bezier(.4, 0, 1, 1)', fill: 'both' });
 }
 function animateTicketWalletPanelChange(direction, applyChange, options = {}) {
   cancelTicketWalletPanelChange();
   const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
   if (!panel || typeof panel.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyChange();
   const token = ticketWalletPanelTransitionGeneration;
+  const content = panel.closest('.ticket-wallet-content');
+  const oldHeight = content?.getBoundingClientRect().height || 0;
   let nav = null;
   if (options.navContainer && options.targetTab) {
     nav = beginPageSwipeNav(options.navContainer, direction, options.targetTab);
@@ -6076,31 +6085,29 @@ function animateTicketWalletPanelChange(direction, applyChange, options = {}) {
       setPageSwipeNavProgress(1, true);
     }
   }
-  const exitX = direction > 0 ? -18 : 18;
-  const enterX = -exitX;
-  const outgoing = panel.animate(
-    [{ transform: 'translate3d(0, 0, 0)', opacity: 1 }, { transform: 'translate3d(' + exitX + 'px, 0, 0)', opacity: .84 }],
-    { duration: 120, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'both' }
-  );
-  const rowCollapse = options.collapseRow ? animateTicketWalletFilterRow(options.collapseRow, false) : null;
-  ticketWalletPanelTransitionAnimations = [outgoing, rowCollapse].filter(Boolean);
+  if (content && oldHeight > 0) {
+    content.style.height = oldHeight + 'px';
+    content.style.overflow = 'hidden';
+  }
+  applyChange();
+  const nextPanel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
+  const nextContent = nextPanel?.closest('.ticket-wallet-content') || content;
+  const nextHeight = nextContent?.scrollHeight || nextContent?.getBoundingClientRect().height || oldHeight;
+  const enterX = direction > 0 ? 10 : -10;
+  const heightAnimation = nextContent && oldHeight > 0 && Math.abs(nextHeight - oldHeight) > 1
+    ? nextContent.animate([{ height: oldHeight + 'px' }, { height: nextHeight + 'px' }], { duration: 190, easing: 'cubic-bezier(.22, .8, .22, 1)' })
+    : null;
+  const incoming = nextPanel?.animate(
+    [{ transform: 'translate3d(' + enterX + 'px, 0, 0)', opacity: .9 }, { transform: 'translate3d(0, 0, 0)', opacity: 1 }],
+    { duration: 190, easing: 'cubic-bezier(.22, .8, .22, 1)' }
+  ) || null;
+  ticketWalletPanelTransitionAnimations = [heightAnimation, incoming].filter(Boolean);
   Promise.all(ticketWalletPanelTransitionAnimations.map((animation) => animation.finished.catch(() => null))).then(() => {
     if (token !== ticketWalletPanelTransitionGeneration) return;
-    const rowToExpand = applyChange();
-    ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
-    const incoming = panel.animate(
-      [{ transform: 'translate3d(' + enterX + 'px, 0, 0)', opacity: .84 }, { transform: 'translate3d(0, 0, 0)', opacity: 1 }],
-      { duration: 160, easing: 'cubic-bezier(.22, .8, .22, 1)', fill: 'both' }
-    );
-    const rowExpand = rowToExpand ? animateTicketWalletFilterRow(rowToExpand, true) : null;
-    ticketWalletPanelTransitionAnimations = [incoming, rowExpand].filter(Boolean);
-    Promise.all(ticketWalletPanelTransitionAnimations.map((animation) => animation.finished.catch(() => null))).then(() => {
-      if (token !== ticketWalletPanelTransitionGeneration) return;
-      ticketWalletPanelTransitionAnimations.forEach((animation) => { try { animation.cancel(); } catch {} });
-      ticketWalletPanelTransitionAnimations = [];
-      workspace.querySelector('.ticket-wallet-filter-row')?.style.removeProperty('overflow');
-      clearPageSwipeNav();
-    });
+    ticketWalletPanelTransitionAnimations = [];
+    nextContent?.style.removeProperty('height');
+    nextContent?.style.removeProperty('overflow');
+    clearPageSwipeNav();
   });
 }
 function syncTicketWalletViewControls(nextView) {
@@ -6136,17 +6143,13 @@ function applyTicketWalletViewInPlace(nextView) {
   history.replaceState(null, '', '#journey');
   const pageHead = workspace.querySelector('.ticket-wallet-page-head');
   let filterRow = workspace.querySelector('.ticket-wallet-filter-row');
-  let rowToExpand = null;
   if (nextView === 'journeys') filterRow?.remove();
   else if (!filterRow && pageHead) {
     const headActions = pageHead.querySelector('.ticket-wallet-head-actions');
     const template = document.createElement('template');
     template.innerHTML = ticketWalletFilterRowMarkup();
     filterRow = template.content.firstElementChild;
-    if (filterRow && headActions) {
-      headActions.before(filterRow);
-      rowToExpand = filterRow;
-    }
+    if (filterRow && headActions) headActions.before(filterRow);
   }
   syncTicketWalletViewControls(nextView);
   const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
@@ -6160,7 +6163,7 @@ function applyTicketWalletViewInPlace(nextView) {
   } else {
     requestAnimationFrame(() => { void hydrateTicketWalletMap(); });
   }
-  return rowToExpand;
+  return null;
 }
 function selectTicketWalletView(nextView, animate = true) {
   if (!['tickets', 'journeys'].includes(nextView)) return;
@@ -6194,8 +6197,7 @@ function selectTicketWalletView(nextView, animate = true) {
   if (!animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return applyTicketWalletViewInPlace(nextView);
   if (fromIndex < 0 || !targetTab) return applyTicketWalletViewInPlace(nextView);
   const direction = tabs.indexOf(targetTab) > fromIndex ? 1 : -1;
-  const collapseRow = nextView === 'journeys' ? workspace.querySelector('.ticket-wallet-filter-row') : null;
-  animateTicketWalletPanelChange(direction, () => applyTicketWalletViewInPlace(nextView), { navContainer, targetTab, collapseRow });
+  animateTicketWalletPanelChange(direction, () => applyTicketWalletViewInPlace(nextView), { navContainer, targetTab });
 }
 function focusTicketWalletFilter(smooth = false) {
   const scroll = document.querySelector('.ticket-wallet-filter-scroll');

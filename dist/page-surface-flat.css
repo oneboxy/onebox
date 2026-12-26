@@ -6656,3 +6656,67 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
     box-shadow: 0 19px 29px rgb(0 0 0 / 48%), 0 5px 11px rgb(0 0 0 / 34%), inset 0 1px 0 rgb(255 255 255 / 14%) !important;
   }
 }
+
+/* Saved ticket faces keep their own color identity in dark mode; the sheet remains theme-aware. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-physical-ticket:not(.is-draft),
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-physical-ticket:not(.is-draft) {
+  --physical-ink: #f5f3ee;
+  --physical-bg: linear-gradient(145deg, color-mix(in srgb, var(--ticket-accent) 42%, #252a32), color-mix(in srgb, var(--ticket-accent) 25%, #1c2027) 70%, color-mix(in srgb, var(--ticket-accent) 34%, #292d35));
+  border-color: color-mix(in srgb, var(--ticket-accent) 58%, #505862);
+  background: var(--physical-bg);
+  color: var(--physical-ink);
+}
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue defs stop,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue defs stop { stop-color: #78c4d0; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue defs stop:nth-child(2),
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue defs stop:nth-child(2) { stop-color: #397f91; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue defs stop:nth-child(3),
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue defs stop:nth-child(3) { stop-color: #235260; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue .ticket-blue-haze,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue .ticket-blue-haze { fill: #318397; opacity: .56; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue .ticket-blue-train-art,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue .ticket-blue-train-art { fill: #42b4c5; opacity: .52; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue .ticket-blue-train-art path,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template-blue .ticket-blue-train-art path { stroke: #70d0dc; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper { fill: #5b3b44; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper-pattern path,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper-pattern path { stroke: #d28d98; opacity: .46; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template .ticket-serial,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack .ticket-wallet-train-card .ticket-wallet-train-template .ticket-serial { fill: #ff8997; }
+
+/* Safari can paint editable spans as dark fields; keep ticket sections clear over the paper. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft > .ticket-wallet-physical-head,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft > .ticket-wallet-physical-route,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft > .ticket-wallet-physical-meta,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft > .ticket-wallet-physical-footer {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-physical-ticket.is-draft [contenteditable="true"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  color-scheme: light;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-types {
+  min-height: 42px;
+  align-items: center;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-types {
+    scroll-behavior: auto;
+  }
+}
