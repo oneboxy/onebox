@@ -22877,26 +22877,28 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
 /* Ticket detail controls and inline notes. */
 .ticket-wallet-detail-card-shell {
   overflow: visible;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close {
   z-index: 13;
   width: 32px;
   height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
   opacity: 1;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close:hover,
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close:focus-visible {
-  border-color: var(--line);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
   color: var(--ink);
+  box-shadow: none;
 }
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close svg {
   width: 16px;
@@ -22904,26 +22906,28 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
 }
 .ticket-wallet-detail-delete {
   position: absolute;
-  right: -15px;
-  bottom: -15px;
+  right: 8px;
+  bottom: 8px;
   z-index: 13;
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--panel);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--danger, #d95353);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .ticket-wallet-detail-delete:hover,
 .ticket-wallet-detail-delete:focus-visible {
-  border-color: var(--danger, #d95353);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
+  color: var(--danger, #d95353);
+  box-shadow: none;
 }
 .ticket-wallet-detail-delete svg {
   width: 15px;
@@ -23041,13 +23045,13 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
   font-size: 11px;
 }
 @media (max-width: 600px) {
-  .ticket-wallet-detail-card-shell { margin-bottom: 24px; }
+  .ticket-wallet-detail-card-shell { margin-bottom: 8px; }
   .ticket-wallet-detail-card-shell .ticket-wallet-detail-close {
     width: 32px;
     height: 32px;
   }
   .ticket-wallet-detail-delete {
-    right: -13px;
-    bottom: -13px;
+    right: 8px;
+    bottom: 8px;
   }
 }
