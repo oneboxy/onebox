@@ -6630,7 +6630,7 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   box-shadow: none;
 }
 
-/* Cast the overlap shadow onto the exposed rear ticket, directly above the front card. */
+/* Cast a soft, full-width overlap shadow onto the exposed rear ticket. */
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) .ticket-wallet-train-ticket,
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) .ticket-wallet-physical-ticket {
   box-shadow: none !important;
@@ -6650,23 +6650,24 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child)::before {
   position: absolute;
   z-index: 0;
-  top: -10px;
-  right: 10px;
-  left: 10px;
-  height: 10px;
-  border-radius: 10px 10px 0 0;
-  background: linear-gradient(to bottom, transparent, rgb(20 27 35 / 28%));
+  top: -14px;
+  right: 0;
+  left: 0;
+  height: 14px;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(to bottom, transparent 0%, rgb(20 27 35 / 5%) 30%, rgb(20 27 35 / 18%) 100%);
+  filter: blur(1.5px);
   content: "";
   pointer-events: none;
 }
 
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child)::before {
-  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 38%));
+  background: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 6%) 30%, rgb(0 0 0 / 22%) 100%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child)::before {
-    background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 38%));
+    background: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 6%) 30%, rgb(0 0 0 / 22%) 100%);
   }
 }
 
