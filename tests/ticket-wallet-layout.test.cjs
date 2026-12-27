@@ -306,7 +306,7 @@ test('dark ticket wallet cards keep template colors while editable areas stay cl
     .filter(([, selector, body]) => selector.includes('.ticket-wallet-train-template-blue defs stop') && /stop-color\s*:/i.test(body));
   assert.equal(darkGradientOverrides.length, 0);
   const paleTrainTextOverrides = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, selector, body]) => selector.includes('.ticket-wallet-train-template text') && /fill:\s*#f0f2f4/i.test(body));
+    .filter(([, selector, body]) => selector.includes('.ticket-wallet-train-template') && /fill:\s*#f0f2f4/i.test(body));
   assert.ok(paleTrainTextOverrides.length > 0);
   assert.ok(paleTrainTextOverrides.every(([, selector]) => selector.includes('.ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) text')));
   assert.match(printedTrainRules, /ticket-wallet-train-template text,[\s\S]*?fill: #101820/);
