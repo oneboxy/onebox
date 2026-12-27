@@ -655,8 +655,7 @@ main:has(#workspace[data-tool="home"]) { background: transparent !important; }
   }
 }
 
-/* Ticket creation opens as a compact bottom sheet. Keep the wallet visible
-   underneath and use only theme neutrals for the editor controls. */
+/* Ticket creation uses an opaque theme surface so the underlying wallet is fully covered. */
 body.ticket-wallet-add-sheet-open {
   overflow: hidden;
   overscroll-behavior: none;
@@ -672,9 +671,7 @@ body.ticket-wallet-add-sheet-open {
   overflow: hidden;
   padding-right: env(safe-area-inset-right);
   padding-left: env(safe-area-inset-left);
-  background: rgb(0 0 0 / .36);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: var(--bg);
   touch-action: none;
 }
 
@@ -6762,4 +6759,25 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue .ticket-wallet-train-template-qr > rect,
 :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue .ticket-wallet-train-template-qr > rect {
   fill: #98c0c5;
+}
+
+
+/* Attachment preview uses a compact eye icon with an accessible label on its button. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-open {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--muted);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-open svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
