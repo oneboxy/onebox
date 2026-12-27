@@ -301,6 +301,9 @@ test('dark ticket wallet cards keep template colors while editable areas stay cl
   assert.match(savedCardRules, /linear-gradient\(rgb\(8 18 24 \/ 20%\), rgb\(8 18 24 \/ 20%\)\), linear-gradient\(180deg, #b8eaf2 0%, #7dd4e1 62%, #38b9d2 100%\)/);
   assert.match(savedCardRules, /ticket-wallet-stack \.ticket-wallet-train-card \.ticket-wallet-train-template \.ticket-serial[\s\S]*?fill: #ff8997/);
   assert.match(printedTrainRules, /ticket-paper-dark-mask[\s\S]*?fill: rgb\(8 18 24 \/ 20%\)/);
+  const darkGradientOverrides = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selector, body]) => selector.includes('.ticket-wallet-train-template-blue defs stop') && /stop-color\s*:/i.test(body));
+  assert.equal(darkGradientOverrides.length, 0);
   assert.match(printedTrainRules, /ticket-wallet-train-template text,[\s\S]*?fill: #101820/);
   assert.match(printedTrainRules, /ticket-wallet-train-template \.ticket-serial[\s\S]*?fill: #101820/);
   assert.match(savedCardRules, /ticket-wallet-physical-ticket\.is-draft > \.ticket-wallet-physical-footer[\s\S]*?background: transparent !important/);
