@@ -22872,3 +22872,182 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage:fullscreen .ticket-wa
 body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket-wallet-map-controls-wrap {
   margin: 8px;
 }
+
+
+/* Ticket detail controls and inline notes. */
+.ticket-wallet-detail-card-shell {
+  overflow: visible;
+  margin-bottom: 24px;
+}
+.ticket-wallet-detail-card-shell .ticket-wallet-detail-close {
+  z-index: 13;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  opacity: 1;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 12%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ticket-wallet-detail-card-shell .ticket-wallet-detail-close:hover,
+.ticket-wallet-detail-card-shell .ticket-wallet-detail-close:focus-visible {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+.ticket-wallet-detail-card-shell .ticket-wallet-detail-close svg {
+  width: 16px;
+  height: 16px;
+}
+.ticket-wallet-detail-delete {
+  position: absolute;
+  right: -15px;
+  bottom: -15px;
+  z-index: 13;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--danger, #d95353);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 12%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ticket-wallet-detail-delete:hover,
+.ticket-wallet-detail-delete:focus-visible {
+  border-color: var(--danger, #d95353);
+  background: var(--panel);
+}
+.ticket-wallet-detail-delete svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ticket-wallet-notes-editor {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.75;
+  resize: vertical;
+}
+.ticket-wallet-notes-editor:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  outline-offset: 1px;
+}
+.ticket-wallet-notes-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.ticket-wallet-notes-action {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ticket-wallet-notes-action.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+}
+.ticket-wallet-notes-attachment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.ticket-wallet-notes-attachment-thumb,
+.ticket-wallet-notes-attachment-icon {
+  display: grid;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 42px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--line) 55%, var(--panel));
+}
+.ticket-wallet-notes-attachment-thumb {
+  object-fit: cover;
+}
+.ticket-wallet-notes-attachment-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ticket-wallet-notes-attachment-copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+}
+.ticket-wallet-notes-attachment-copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-wallet-notes-attachment-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-wallet-notes-attachment-open {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .ticket-wallet-detail-card-shell { margin-bottom: 24px; }
+  .ticket-wallet-detail-card-shell .ticket-wallet-detail-close {
+    width: 32px;
+    height: 32px;
+  }
+  .ticket-wallet-detail-delete {
+    right: -13px;
+    bottom: -13px;
+  }
+}
