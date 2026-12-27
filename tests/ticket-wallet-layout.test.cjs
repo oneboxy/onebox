@@ -264,15 +264,15 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1276'/);
-  assert.match(index, /style\.css\?v=2\.18\.979/);
-  assert.match(index, /app\.js\?v=2\.18\.1276/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.299/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1277'/);
+  assert.match(index, /style\.css\?v=2\.18\.980/);
+  assert.match(index, /app\.js\?v=2\.18\.1277/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.300/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1596'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1276/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.299/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1597'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.980/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1277/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.300/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
@@ -296,11 +296,11 @@ test('dark ticket wallet cards keep template colors while editable areas stay cl
   const savedCardRules = css.slice(css.lastIndexOf('/* Saved ticket faces keep their own color identity'));
   const printedTrainRules = css.slice(css.lastIndexOf('/* Printed train cards use dark ink on paper'));
 
-  assert.match(savedCardRules, /ticket-wallet-stack \.ticket-wallet-physical-ticket:not\(\.is-draft\)[\s\S]*?--physical-bg: linear-gradient\(145deg, color-mix\(in srgb, var\(--ticket-accent\) 42%, #252a32\)/);
+  assert.match(savedCardRules, /\.ticket-wallet-physical-ticket:not\(\.is-draft\)[\s\S]*?--physical-bg: linear-gradient\(145deg, color-mix\(in srgb, var\(--ticket-accent\) 42%, #252a32\)/);
   assert.match(app, /<rect class="ticket-paper-dark-mask" width="1096" height="695" rx="18" fill="transparent"\/>',\s*serial,/);
   assert.match(savedCardRules, /ticket-wallet-physical-ticket-train[\s\S]*?--physical-bg: linear-gradient\(180deg, #b8eaf2 0%, #7dd4e1 62%, #38b9d2 100%\)/);
   assert.match(savedCardRules, /linear-gradient\(rgb\(8 18 24 \/ 20%\), rgb\(8 18 24 \/ 20%\)\), linear-gradient\(180deg, #b8eaf2 0%, #7dd4e1 62%, #38b9d2 100%\)/);
-  assert.match(savedCardRules, /ticket-wallet-stack \.ticket-wallet-train-card \.ticket-wallet-train-template \.ticket-serial[\s\S]*?fill: #ff8997/);
+  assert.match(savedCardRules, /\.ticket-wallet-train-card \.ticket-wallet-train-template \.ticket-serial[\s\S]*?fill: #ff8997/);
   assert.match(printedTrainRules, /ticket-paper-dark-mask[\s\S]*?fill: rgb\(8 18 24 \/ 20%\)/);
   const darkGradientOverrides = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter(([, selector, body]) => selector.includes('.ticket-wallet-train-template-blue defs stop') && /stop-color\s*:/i.test(body));
@@ -312,6 +312,20 @@ test('dark ticket wallet cards keep template colors while editable areas stay cl
   assert.match(printedTrainRules, /ticket-wallet-train-template text,[\s\S]*?fill: #101820/);
   assert.match(printedTrainRules, /ticket-wallet-train-template \.ticket-serial[\s\S]*?fill: #101820/);
   assert.match(savedCardRules, /ticket-wallet-physical-ticket\.is-draft > \.ticket-wallet-physical-footer[\s\S]*?background: transparent !important/);
+});
+
+test('ticket detail removes map and template controls while sharing the saved ticket face', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/page-surface-flat.css');
+  const style = read('dist/style.css');
+  const savedFaces = css.slice(css.lastIndexOf('/* Saved ticket faces keep their own color identity'));
+
+  assert.doesNotMatch(app, /ticketWalletDetailTrainStylePickerMarkup|data-ticket-wallet-detail-template|data-ticket-wallet-map-locate|data-ticket-wallet-map-return|ticketWalletMapReturnContext|returnFromTicketWalletMap/);
+  assert.match(app, /data-ticket-wallet-map-ticket/);
+  assert.match(app, /data-ticket-wallet-template=/);
+  assert.doesNotMatch(savedFaces, /\.ticket-wallet-stack/);
+  assert.match(savedFaces, /ticket-wallet-physical-ticket:not\(\.is-draft\)/);
+  assert.match(style, /\.ticket-wallet-detail-card-shell \.ticket-wallet-detail-close \{[\s\S]*?border: 0;[\s\S]*?border-radius: 0;[\s\S]*?background: transparent;[\s\S]*?box-shadow: none/);
 });
 
 test('service worker never falls back to HTML for a missing script or stylesheet', () => {
@@ -512,7 +526,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.299/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1596'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.299/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.300/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1597'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.300/);
 });
