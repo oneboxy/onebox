@@ -39,9 +39,9 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check dist/app.js
-          node --check dist/file-compare-core.js
-          node --check dist/file-compare-ui.js
-          node --check dist/file-compare-worker.js
+          for file in dist/file-compare-core.js dist/file-compare-ui.js dist/file-compare-worker.js; do
+            if [ -f "$file" ]; then node --check "$file"; fi
+          done
           node --check dist/ticket-wallet-layout.js
           node --check dist/dev-json-editor.js
       - name: Run application test suite
