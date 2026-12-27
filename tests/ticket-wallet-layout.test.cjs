@@ -220,7 +220,8 @@ test('manual ticket editor supports back navigation, responsive layout, and dark
   assert.doesNotMatch(stageHandler, /ticketWalletDraft\s*=/);
   assert.match(css, /@media \(min-width: 761px\)[\s\S]*?align-items: center;[\s\S]*?max-width: 760px/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)[\s\S]*?position: sticky/);
-  assert.match(css, /html:is\(\[data-theme=\"dark\"\], \[data-theme-mode=\"dark-gray\"\]\)[\s\S]*?ticket-wallet-train-template-blue defs stop[\s\S]*?stop-color: #1b343c/);
+  assert.doesNotMatch(css, /ticket-wallet-train-template-blue defs stop[^{}]*\{[^}]*stop-color:/);
+  assert.match(css, /ticket-paper-dark-mask[\s\S]*?fill: rgb\(8 18 24 \/ 20%\)/);
   assert.match(css, /ticket-wallet-physical-ticket \{\s*--physical-ink: #f0f2f4;[\s\S]*?--physical-bg: linear-gradient/);
   assert.match(css, /ticket-wallet-cup-label-luckin-real \{\s*border-color: #31535e;[\s\S]*?background: linear-gradient\(148deg, #1b343a/);
   assert.match(css, /ticket-wallet-cup-label-cotti-real \{\s*border-color: #51483c;[\s\S]*?background: linear-gradient\(155deg, #292621/);
