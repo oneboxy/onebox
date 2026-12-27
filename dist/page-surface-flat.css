@@ -6865,3 +6865,102 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
+
+
+/* Keep note text, attachment, upload entry and save actions inside one editor frame. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-panel.is-editing {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-panel.is-editing .ticket-wallet-notes-heading {
+  margin-bottom: 8px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, var(--line));
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose:focus-within {
+  border-color: color-mix(in srgb, var(--ink) 46%, var(--line));
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose .ticket-wallet-notes-editor {
+  width: 100%;
+  min-height: 116px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  resize: vertical;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose .ticket-wallet-notes-attachment {
+  margin: 0 12px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose .ticket-wallet-notes-edit-actions {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attach-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attach-action:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attach-action:focus-visible {
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attach-action svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-action-spacer {
+  flex: 1 1 auto;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-edit-actions .ticket-wallet-notes-action,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-edit-actions .ticket-wallet-notes-action.primary {
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, var(--line)) !important;
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}

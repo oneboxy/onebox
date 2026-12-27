@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1285';
+const APP_VERSION = '2.18.1286';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6349,6 +6349,41 @@ function ticketWalletFocusPeekMarkup(record, index, contextClass = '', contextSt
   const template = record.template === 'crh-blue-v1' ? 'blue' : 'pink';
   return '<div class="swipe-row ticket-wallet-swipe-row ticket-wallet-focus-peek-row ' + contextClass + '" data-swipe-row style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-focus-peek ticket-wallet-focus-peek-' + kind + ' ticket-wallet-focus-peek-' + template + ' swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '"><small>' + escapeHtml(serial) + '</small><div><strong>' + escapeHtml(from) + '</strong><span>' + escapeHtml(number) + ' <i aria-hidden="true">→</i></span><strong>' + escapeHtml(to) + '</strong></div></article><div class="ticket-wallet-swipe-actions" aria-label="票据操作">' + buttons + '</div></div>';
 }
+async function attachTicketWalletNotesFile(file) {
+  if (!file) return;
+  const recordId = state.ticketWalletNotesEditingId;
+  const index = state.ticketWallet.findIndex((item) => item.id === recordId);
+  if (index < 0) return;
+  if (file.type && !/^image\//i.test(file.type)) {
+    toast(state.language === 'en' ? 'Choose an image attachment' : '请上传图片附件', 'error');
+    return;
+  }
+  const attachmentId = 'ticket-image-' + uid();
+  try {
+    if (!await ticketWalletImagePut(attachmentId, file)) {
+      toast(state.language === 'en' ? 'Could not save the attachment. Please try again.' : '附件保存失败，请重试', 'error');
+      return;
+    }
+    const record = state.ticketWallet[index];
+    const previousId = record.sourceImageId;
+    const editor = document.querySelector('[data-ticket-wallet-notes-editor]');
+    state.ticketWallet[index] = normalizeTicketRecord({
+      ...record,
+      notes: String(editor?.value ?? record.notes ?? '').trim(),
+      sourceImageId: attachmentId,
+      sourceImageName: file.name || '',
+      sourceMime: file.type || '',
+      updatedAt: Date.now(),
+    });
+    saveTicketWallet();
+    if (previousId && previousId !== attachmentId && !ticketWalletSyncImageIds().includes(previousId)) void ticketWalletImageDelete(previousId);
+    render();
+    requestAnimationFrame(() => document.querySelector('[data-ticket-wallet-notes-editor]')?.focus());
+  } catch {
+    toast(state.language === 'en' ? 'Could not save the attachment. Please try again.' : '附件保存失败，请重试', 'error');
+  }
+}
+
 function ticketWalletDetailInfoMarkup(record) {
   const english = state.language === 'en';
   const id = escapeHtml(record.id);
@@ -6356,6 +6391,9 @@ function ticketWalletDetailInfoMarkup(record) {
   const notes = String(record.notes || '').trim();
   const editing = state.ticketWalletNotesEditingId === record.id;
   const source = record.sourceImageId ? ticketWalletImageCache.get(record.sourceImageId) : null;
+  const attachmentActionLabel = record.sourceImageId
+    ? (english ? 'Replace attachment' : '更换附件')
+    : (english ? 'Add attachment' : '上传附件');
   const attachmentMarkup = record.sourceImageId
     ? '<div class="ticket-wallet-notes-attachment"><button type="button" class="ticket-wallet-notes-attachment-main" data-ticket-wallet-original="' + id + '" aria-label="' + escapeHtml(english ? 'View original ticket' : '查看原始票据') + '">'
       + (source?.src
@@ -6364,9 +6402,9 @@ function ticketWalletDetailInfoMarkup(record) {
       + '<span class="ticket-wallet-notes-attachment-copy"><strong>' + escapeHtml(english ? 'Original ticket' : '原始票据') + '</strong><small>' + escapeHtml(record.sourceImageName || (english ? 'Tap to view' : '点击查看原件')) + '</small></span><span class="ticket-wallet-notes-attachment-open" aria-hidden="true">' + icon('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle>') + '</span></button><button type="button" class="ticket-wallet-notes-attachment-delete" data-ticket-wallet-attachment-delete="' + id + '" aria-label="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '" title="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '">' + icon('<path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path>') + '</button></div>'
     : '';
   const notesMarkup = editing
-    ? '<textarea class="ticket-wallet-notes-editor" data-ticket-wallet-notes-editor aria-label="' + escapeHtml(english ? 'Ticket notes' : '票据备注') + '" placeholder="' + escapeHtml(english ? 'Write a note about this ticket' : '记录这张票据的备注') + '">' + escapeHtml(record.notes || '') + '</textarea><div class="ticket-wallet-notes-edit-actions"><button type="button" class="ticket-wallet-notes-action" data-ticket-wallet-notes-cancel>' + (english ? 'Cancel' : '取消') + '</button><button type="button" class="ticket-wallet-notes-action primary" data-ticket-wallet-notes-save="' + id + '">' + (english ? 'Save' : '保存') + '</button></div>'
-    : '<div class="ticket-wallet-notes-content">' + escapeHtml(notes || (english ? 'No notes yet' : '暂无备注')) + '</div>';
-  return '<section class="ticket-wallet-detail-info ticket-wallet-detail-utilities" aria-label="' + (english ? 'Ticket details' : '票据详情') + '"><section class="ticket-wallet-notes-panel" aria-label="' + (english ? 'Notes and attachments' : '备注和附件') + '"><div class="ticket-wallet-notes-heading"><strong>' + (english ? 'Notes' : '备注') + '</strong>' + (editing ? '' : '<button type="button" data-ticket-wallet-notes="' + id + '" aria-label="' + (english ? 'Edit notes' : '编辑备注') + '">' + icon('<path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"></path>') + '<span>' + (english ? (notes ? 'Edit' : 'Add') : (notes ? '编辑' : '添加')) + '</span></button>') + '</div>' + notesMarkup + attachmentMarkup + '</section></section>';
+    ? '<div class="ticket-wallet-notes-compose"><textarea class="ticket-wallet-notes-editor" data-ticket-wallet-notes-editor aria-label="' + escapeHtml(english ? 'Ticket notes' : '票据备注') + '" placeholder="' + escapeHtml(english ? 'Write a note about this ticket' : '记录这张票据的备注') + '">' + escapeHtml(record.notes || '') + '</textarea>' + attachmentMarkup + '<div class="ticket-wallet-notes-edit-actions"><button type="button" class="ticket-wallet-notes-attach-action" data-ticket-wallet-notes-attach aria-label="' + escapeHtml(attachmentActionLabel) + '" title="' + escapeHtml(attachmentActionLabel) + '">' + icon('<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path>') + '<span>' + escapeHtml(attachmentActionLabel) + '</span></button><span class="ticket-wallet-notes-action-spacer"></span><button type="button" class="ticket-wallet-notes-action" data-ticket-wallet-notes-cancel>' + (english ? 'Cancel' : '取消') + '</button><button type="button" class="ticket-wallet-notes-action primary" data-ticket-wallet-notes-save="' + id + '">' + (english ? 'Save' : '保存') + '</button></div></div>'
+    : '<div class="ticket-wallet-notes-content">' + escapeHtml(notes || (english ? 'No notes yet' : '暂无备注')) + '</div>' + attachmentMarkup;
+  return '<section class="ticket-wallet-detail-info ticket-wallet-detail-utilities" aria-label="' + (english ? 'Ticket details' : '票据详情') + '"><section class="ticket-wallet-notes-panel' + (editing ? ' is-editing' : '') + '" aria-label="' + (english ? 'Notes and attachments' : '备注和附件') + '"><div class="ticket-wallet-notes-heading"><strong>' + (english ? 'Notes' : '备注') + '</strong>' + (editing ? '' : '<button type="button" data-ticket-wallet-notes="' + id + '" aria-label="' + (english ? 'Edit notes' : '编辑备注') + '">' + icon('<path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"></path>') + '<span>' + (english ? (notes ? 'Edit' : 'Add') : (notes ? '编辑' : '添加')) + '</span></button>') + '</div>' + notesMarkup + '</section></section>';
 }
 function ticketWalletStackDensity(count) {
   const size = Math.max(1, Number(count) || 1);
@@ -7553,7 +7591,7 @@ function renderTicketWallet() {
   const ticketWalletFilterRow = ticketWalletFilterRowMarkup();
   const ticketWalletViewSwitcher = ticketWalletJourneyTabsMarkup();
   const ticketWalletLayoutToggle = state.ticketWalletView === 'tickets' && !state.ticketWalletMemoryDraft && !state.ticketWalletSelectedId ? TicketWalletLayout.toggleButtonMarkup(ticketWalletCardLayout, state.language) : '';
-  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + ticketWalletPageBodyMarkup() + '</div></div></div>' + ticketWalletAddSheetMarkup() + '</div>';
+  return '<div class="section-page ticket-wallet-page" ' + TicketWalletLayout.pageAttribute(ticketWalletCardLayout) + '><input id="ticketWalletFileInput" type="file" accept="image/*,.pkpass" hidden><input id="ticketWalletNotesAttachmentInput" type="file" accept="image/*" hidden><input id="ticketWalletJsonInput" type="file" accept="application/json,.json" hidden><div class="settings-page-card ticket-wallet-content"><div class="ticket-wallet-page-head settings-page-head"><nav class="ticket-wallet-breadcrumb" aria-label="面包屑"><button class="ticket-wallet-back settings-page-back" data-ticket-wallet-back aria-label="' + escapeHtml(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong class="ticket-wallet-page-title">' + escapeHtml(t('journey')) + '</strong></nav>' + ticketWalletFilterRow + '<div class="ticket-wallet-head-actions">' + ticketWalletViewSwitcher + ticketWalletLayoutToggle + '</div></div><div class="ticket-wallet-page-swipe-stage" data-ticket-wallet-swipe-stage><div class="ticket-wallet-page-swipe-panel" data-ticket-wallet-swipe-panel>' + ticketWalletPageBodyMarkup() + '</div></div></div>' + ticketWalletAddSheetMarkup() + '</div>';
 }
 
 function isValidAccountEmail(value) {
@@ -17785,6 +17823,7 @@ workspace.addEventListener('click', async (event) => {
   if (event.target.closest('[data-ticket-wallet-notes-cancel]')) return cancelTicketWalletNotesEdit();
   const ticketNotes = event.target.closest('[data-ticket-wallet-notes]');
   if (ticketNotes) return editTicketWalletNotes(ticketNotes.dataset.ticketWalletNotes);
+  if (event.target.closest('[data-ticket-wallet-notes-attach]')) { $('#ticketWalletNotesAttachmentInput')?.click(); return; }
   const ticketAttachmentDelete = event.target.closest('[data-ticket-wallet-attachment-delete]');
   if (ticketAttachmentDelete) return deleteTicketWalletAttachment(ticketAttachmentDelete.dataset.ticketWalletAttachmentDelete);
   const ticketOriginal = event.target.closest('[data-ticket-wallet-original]');
@@ -18331,6 +18370,7 @@ workspace.addEventListener('change', (event) => {
   if (event.target.id === 'readerFileInput') { importReaderFiles(event.target.files); return; }
   if (event.target.id === 'readerBackupInput') { const file = event.target.files?.[0]; if (file) void importReaderBackup(file).finally(() => { event.target.value = ''; }); return; }
   if (event.target.id === 'ticketWalletFileInput') { importTicketWalletImage(event.target.files?.[0]); event.target.value = ''; return; }
+  if (event.target.id === 'ticketWalletNotesAttachmentInput') { const file = event.target.files?.[0]; event.target.value = ''; void attachTicketWalletNotesFile(file); return; }
   if (event.target.id === 'ticketWalletMemoryImageInput') { importTicketWalletImage(event.target.files?.[0]); event.target.value = ''; return; }
   if (event.target.id === 'ticketWalletJsonInput') { importTicketWalletJson(event.target.files?.[0]); event.target.value = ''; return; }
   if (event.target.matches?.('[data-conversion-unit]')) {
