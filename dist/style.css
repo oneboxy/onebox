@@ -23120,3 +23120,29 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+
+/* Anchor the ticket actions to the actual ticket row and keep the icons near
+   its corners while preserving their full transparent touch targets. */
+.ticket-wallet-detail-row {
+  position: relative;
+}
+.ticket-wallet-detail-control-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  overflow: visible;
+  pointer-events: none;
+}
+.ticket-wallet-detail-control-layer .ticket-wallet-detail-close,
+.ticket-wallet-detail-control-layer .ticket-wallet-detail-delete {
+  pointer-events: auto;
+}
+.ticket-wallet-detail-control-layer .ticket-wallet-detail-close {
+  top: 0;
+  right: 0;
+}
+.ticket-wallet-detail-control-layer .ticket-wallet-detail-delete {
+  right: 0;
+  bottom: 0;
+}
