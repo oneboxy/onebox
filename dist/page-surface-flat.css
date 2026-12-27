@@ -6747,3 +6747,9 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
     scroll-behavior: auto;
   }
 }
+
+/* Keep the train QR backing close to the darkened blue paper without dimming its marks. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue .ticket-wallet-train-template-qr > rect,
+:root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue .ticket-wallet-train-template-qr > rect {
+  fill: #98c0c5;
+}
