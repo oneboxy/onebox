@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1278';
+const APP_VERSION = '2.18.1279';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5343,6 +5343,30 @@ function saveTicketWalletNotes(id) {
   render();
 }
 
+function deleteTicketWalletAttachment(id) {
+  const index = state.ticketWallet.findIndex((item) => item.id === id);
+  const record = index >= 0 ? state.ticketWallet[index] : null;
+  if (!record?.sourceImageId) return;
+  const message = state.language === 'en'
+    ? 'Delete the original ticket attachment? The ticket and notes will remain.'
+    : '确定删除这份原始票据附件吗？票据和备注会保留。';
+  if (!window.confirm(message)) return;
+  const sourceImageId = record.sourceImageId;
+  const editor = state.ticketWalletNotesEditingId === id ? document.querySelector('[data-ticket-wallet-notes-editor]') : null;
+  state.ticketWallet[index] = normalizeTicketRecord({
+    ...record,
+    notes: String(editor?.value ?? record.notes ?? '').trim(),
+    sourceImageId: '',
+    sourceImageName: '',
+    sourceMime: '',
+    updatedAt: Date.now(),
+  });
+  saveTicketWallet();
+  if (!ticketWalletSyncImageIds().includes(sourceImageId)) void ticketWalletImageDelete(sourceImageId);
+  render();
+  if (state.ticketWalletNotesEditingId === id) requestAnimationFrame(() => document.querySelector('[data-ticket-wallet-notes-editor]')?.focus());
+}
+
 function openTicketWalletInlineField(id, field, target) {
   const record = state.ticketWallet.find((item) => item.id === id);
   if (!record || !target) return;
@@ -6330,11 +6354,11 @@ function ticketWalletDetailInfoMarkup(record) {
   const editing = state.ticketWalletNotesEditingId === record.id;
   const source = record.sourceImageId ? ticketWalletImageCache.get(record.sourceImageId) : null;
   const attachmentMarkup = record.sourceImageId
-    ? '<button type="button" class="ticket-wallet-notes-attachment" data-ticket-wallet-original="' + id + '" aria-label="' + escapeHtml(english ? 'View original ticket' : '查看原始票据') + '">'
+    ? '<div class="ticket-wallet-notes-attachment"><button type="button" class="ticket-wallet-notes-attachment-main" data-ticket-wallet-original="' + id + '" aria-label="' + escapeHtml(english ? 'View original ticket' : '查看原始票据') + '">'
       + (source?.src
         ? '<img class="ticket-wallet-notes-attachment-thumb" src="' + escapeHtml(source.src) + '" alt="">'
         : '<span class="ticket-wallet-notes-attachment-icon">' + icon('<rect x="3.5" y="4" width="17" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m4 17 4-4 3 3 2-2 7 5"></path>') + '</span>')
-      + '<span class="ticket-wallet-notes-attachment-copy"><strong>' + escapeHtml(english ? 'Original ticket' : '原始票据') + '</strong><small>' + escapeHtml(record.sourceImageName || (english ? 'Tap to view' : '点击查看原件')) + '</small></span><span class="ticket-wallet-notes-attachment-open">' + escapeHtml(english ? 'View' : '查看') + '</span></button>'
+      + '<span class="ticket-wallet-notes-attachment-copy"><strong>' + escapeHtml(english ? 'Original ticket' : '原始票据') + '</strong><small>' + escapeHtml(record.sourceImageName || (english ? 'Tap to view' : '点击查看原件')) + '</small></span><span class="ticket-wallet-notes-attachment-open">' + escapeHtml(english ? 'View' : '查看') + '</span></button><button type="button" class="ticket-wallet-notes-attachment-delete" data-ticket-wallet-attachment-delete="' + id + '" aria-label="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '" title="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '">' + icon('<path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path>') + '</button></div>'
     : '';
   const notesMarkup = editing
     ? '<textarea class="ticket-wallet-notes-editor" data-ticket-wallet-notes-editor aria-label="' + escapeHtml(english ? 'Ticket notes' : '票据备注') + '" placeholder="' + escapeHtml(english ? 'Write a note about this ticket' : '记录这张票据的备注') + '">' + escapeHtml(record.notes || '') + '</textarea><div class="ticket-wallet-notes-edit-actions"><button type="button" class="ticket-wallet-notes-action" data-ticket-wallet-notes-cancel>' + (english ? 'Cancel' : '取消') + '</button><button type="button" class="ticket-wallet-notes-action primary" data-ticket-wallet-notes-save="' + id + '">' + (english ? 'Save' : '保存') + '</button></div>'
@@ -17660,6 +17684,8 @@ workspace.addEventListener('click', async (event) => {
   if (event.target.closest('[data-ticket-wallet-notes-cancel]')) return cancelTicketWalletNotesEdit();
   const ticketNotes = event.target.closest('[data-ticket-wallet-notes]');
   if (ticketNotes) return editTicketWalletNotes(ticketNotes.dataset.ticketWalletNotes);
+  const ticketAttachmentDelete = event.target.closest('[data-ticket-wallet-attachment-delete]');
+  if (ticketAttachmentDelete) return deleteTicketWalletAttachment(ticketAttachmentDelete.dataset.ticketWalletAttachmentDelete);
   const ticketOriginal = event.target.closest('[data-ticket-wallet-original]');
   if (ticketOriginal) return openTicketWalletOriginal(ticketOriginal.dataset.ticketWalletOriginal);
   const ticketApple = event.target.closest('[data-ticket-wallet-apple]');
