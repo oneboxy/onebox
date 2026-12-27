@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1282';
+const APP_VERSION = '2.18.1283';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6044,7 +6044,7 @@ function ticketWalletPageBodyMarkup() {
         : '<div class="ticket-wallet-empty"><span class="ticket-wallet-empty-icon">✦</span><h2>' + escapeHtml(t('ticketWalletEmpty')) + '</h2><p>' + escapeHtml(t('ticketWalletDescription')) + '</p></div>';
   return body;
 }
-function applyTicketWalletFilter(type, renderPage = true) {
+function applyTicketWalletFilter(type, renderPage = true, focusActive = true) {
   if (!Object.prototype.hasOwnProperty.call(TICKET_WALLET_CATEGORIES, type)) return;
   ticketWalletMapFocusId = '';
   ticketWalletMapTypeFilter = '';
@@ -6066,7 +6066,8 @@ function applyTicketWalletFilter(type, renderPage = true) {
   }
   const nextScroll = workspace.querySelector('.ticket-wallet-filter-scroll');
   if (nextScroll) nextScroll.scrollLeft = previousFilterScrollLeft;
-  scheduleTicketWalletFilterFocus(true);
+  if (focusActive) scheduleTicketWalletFilterFocus(true);
+  syncTicketWalletTabIndicators();
 }
 function selectTicketWalletFilter(type) {
   return applyTicketWalletFilter(type, true);
@@ -6115,6 +6116,7 @@ function animateTicketWalletPanelChange(direction, applyChange, options = {}) {
     content.style.overflow = 'hidden';
   }
   applyChange();
+  if (nav) updatePageSwipeNavTarget(nav, nav.to);
   underlineAnimation = nav ? animatePageSwipeNavIndicator(nav, duration) : null;
   const nextPanel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
   const nextContent = nextPanel?.closest('.ticket-wallet-content') || content;
@@ -6181,6 +6183,7 @@ function applyTicketWalletViewInPlace(nextView) {
   const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
   if (panel) panel.innerHTML = ticketWalletPageBodyMarkup();
   else return render();
+  syncTicketWalletTabIndicators();
   renderNav();
   renderTopNav();
   if (nextView === 'tickets') {
@@ -15414,6 +15417,7 @@ function render() {
   document.querySelectorAll('body > .dev-mode-floating-nav').forEach((floatingNav) => floatingNav.remove());
   const workspaceMarkup = allModulesUnavailable ? '<div class="empty module-unavailable">' + (state.language === 'en' ? 'All OneBox modules are currently unavailable.' : 'OneBox 模块当前均不可用。') + '</div>' : state.section === 'home' ? renderHome() : state.section === 'navigation' ? renderNavigation() : state.section === 'messages' ? renderMessages() : state.section === 'mine' ? (state.settingsPageOpen ? renderSettingsPage() : state.ticketWalletOpen ? renderTicketWallet() : state.minePage === 'pet' ? renderPetDialog(true) : state.minePage === 'account' ? renderGithubDialog(true) : state.minePage === 'agreement' ? renderAgreementDialog(true) : state.minePage === 'track' ? window.OneBoxTrack.render() : renderMine()) : (renderers[state.tool] || calculator)();
   renderWorkspaceMarkup(workspaceMarkup, state.section === 'home' && !allModulesUnavailable);
+  syncTicketWalletTabIndicators();
   if (ticketWalletAddSheetScrollTop !== null) {
     const sheet = workspace.querySelector('[data-ticket-wallet-add-sheet]');
     if (sheet) sheet.scrollTop = ticketWalletAddSheetScrollTop;
@@ -15892,11 +15896,8 @@ function pageSwipeNavSelector(container) {
   if (container?.classList.contains('ticket-wallet-view-switcher')) return '[data-ticket-wallet-view]';
   return '[data-feed-source]';
 }
-function clearPageSwipeNav() {
-  if (!pageSwipeNavState) return;
-  pageSwipeNavState.container.classList.remove('page-swipe-nav-dragging');
-  pageSwipeNavState.indicator.remove();
-  pageSwipeNavState = null;
+function isTicketWalletTabRail(container) {
+  return container?.dataset.tabRail === 'ticket-filters' || container?.classList.contains('ticket-wallet-view-switcher');
 }
 function pageSwipeNavIndicatorGeometry(tab, containerRect, lineReferenceTab) {
   const tabRect = tab.getBoundingClientRect();
@@ -15913,26 +15914,49 @@ function pageSwipeNavIndicatorGeometry(tab, containerRect, lineReferenceTab) {
     height
   };
 }
-function animatePageSwipeNavIndicator(swipe, duration) {
-  if (!swipe?.indicator || typeof swipe.indicator.animate !== 'function') return null;
-  const endX = swipe.toLeft - swipe.fromLeft;
-  const endY = swipe.toTop - swipe.fromTop;
-  return swipe.indicator.animate(
-    [
-      { transform: 'translate3d(0px, 0px, 0)', width: Math.max(8, swipe.fromWidth) + 'px' },
-      { transform: 'translate3d(' + endX + 'px, ' + endY + 'px, 0)', width: Math.max(8, swipe.toWidth) + 'px' }
-    ],
-    { duration, easing: 'cubic-bezier(.22, .8, .22, 1)', fill: 'forwards' }
-  );
+function syncTicketWalletTabIndicator(container) {
+  if (!isTicketWalletTabRail(container) || pageSwipeNavState?.container === container) return;
+  const selector = pageSwipeNavSelector(container);
+  const active = container.querySelector(selector + '.active');
+  if (!active) return;
+  const containerRect = container.getBoundingClientRect();
+  const activeRect = active.getBoundingClientRect();
+  const line = pageSwipeNavIndicatorGeometry(active, containerRect, active);
+  let indicator = container.querySelector('.page-swipe-nav-indicator');
+  if (!indicator) {
+    indicator = document.createElement('i');
+    indicator.className = 'page-swipe-nav-indicator';
+    indicator.setAttribute('aria-hidden', 'true');
+    container.appendChild(indicator);
+  }
+  container.classList.add('page-swipe-nav-managed');
+  indicator.style.transition = 'none';
+  indicator.style.left = activeRect.left - containerRect.left + container.scrollLeft + 'px';
+  indicator.style.top = line.top + 'px';
+  indicator.style.bottom = 'auto';
+  indicator.style.height = line.height + 'px';
+  indicator.style.width = Math.max(8, activeRect.width) + 'px';
+  indicator.style.transform = 'translate3d(0px, 0px, 0)';
+}
+function syncTicketWalletTabIndicators(root = workspace) {
+  root?.querySelectorAll?.('.ticket-wallet-filter-scroll, .ticket-wallet-view-switcher').forEach(syncTicketWalletTabIndicator);
+}
+function clearPageSwipeNav() {
+  if (!pageSwipeNavState) return;
+  const swipe = pageSwipeNavState;
+  swipe.container.classList.remove('page-swipe-nav-dragging');
+  pageSwipeNavState = null;
+  if (swipe.indicatorAnimation) {
+    try { swipe.indicatorAnimation.cancel(); } catch {}
+    swipe.indicatorAnimation = null;
+  }
+  if (swipe.persistent) syncTicketWalletTabIndicator(swipe.container);
+  else swipe.indicator.remove();
 }
 function setPageSwipeNavProgress(progress, animated = false, duration = 280) {
   const swipe = pageSwipeNavState;
   if (!swipe) return;
   const amount = Math.max(0, Math.min(1, progress));
-  // The rail stays outside the moving page stage. Capture its geometry once
-  // when the gesture starts; reading layout on every pointermove can cause
-  // Safari to reflow the rail and make the underline wobble after direction
-  // has already been established.
   const left = swipe.fromLeft + (swipe.toLeft - swipe.fromLeft) * amount;
   const width = swipe.fromWidth + (swipe.toWidth - swipe.fromWidth) * amount;
   const top = (swipe.toTop - swipe.fromTop) * amount;
@@ -15957,22 +15981,30 @@ function beginPageSwipeNav(container, direction, targetTab = null) {
   const toLine = pageSwipeNavIndicatorGeometry(tabs[targetIndex], containerRect, tabs[currentIndex]);
   const fromTop = fromLine.top;
   const toTop = toLine.top;
-  const indicator = document.createElement('i');
-  indicator.className = 'page-swipe-nav-indicator';
-  indicator.setAttribute('aria-hidden', 'true');
+  const persistent = isTicketWalletTabRail(container);
+  let indicator = persistent ? container.querySelector('.page-swipe-nav-indicator') : null;
+  if (!indicator) {
+    indicator = document.createElement('i');
+    indicator.className = 'page-swipe-nav-indicator';
+    indicator.setAttribute('aria-hidden', 'true');
+    container.appendChild(indicator);
+  }
   indicator.style.transition = 'none';
+  indicator.style.left = fromLeft + 'px';
   indicator.style.top = fromTop + 'px';
   indicator.style.bottom = 'auto';
   indicator.style.height = fromLine.height + 'px';
-  indicator.style.left = fromLeft + 'px';
   indicator.style.width = Math.max(8, fromRect.width) + 'px';
+  indicator.style.transform = 'translate3d(0px, 0px, 0)';
+  if (persistent) container.classList.add('page-swipe-nav-managed');
   container.classList.add('page-swipe-nav-dragging');
-  container.appendChild(indicator);
   pageSwipeNavState = {
     container,
     from: tabs[currentIndex],
     to: tabs[targetIndex],
     indicator,
+    persistent,
+    indicatorAnimation: null,
     fromLeft,
     toLeft,
     fromTop,
@@ -15983,6 +16015,34 @@ function beginPageSwipeNav(container, direction, targetTab = null) {
   };
   setPageSwipeNavProgress(0);
   return pageSwipeNavState;
+}
+function updatePageSwipeNavTarget(swipe, targetTab = swipe?.to) {
+  if (!swipe || !targetTab || !swipe.container.isConnected) return;
+  const containerRect = swipe.container.getBoundingClientRect();
+  const targetRect = targetTab.getBoundingClientRect();
+  const line = pageSwipeNavIndicatorGeometry(targetTab, containerRect, targetTab);
+  swipe.to = targetTab;
+  swipe.toLeft = targetRect.left - containerRect.left + swipe.container.scrollLeft;
+  swipe.toTop = line.top;
+  swipe.toWidth = targetRect.width;
+  swipe.navDistance = Math.max(1, Math.abs(swipe.toLeft - swipe.fromLeft));
+}
+function animatePageSwipeNavIndicator(swipe, duration) {
+  if (!swipe?.indicator || typeof swipe.indicator.animate !== 'function') return null;
+  if (swipe.indicatorAnimation) {
+    try { swipe.indicatorAnimation.cancel(); } catch {}
+  }
+  const endX = swipe.toLeft - swipe.fromLeft;
+  const endY = swipe.toTop - swipe.fromTop;
+  const animation = swipe.indicator.animate(
+    [
+      { transform: 'translate3d(0px, 0px, 0)', width: Math.max(8, swipe.fromWidth) + 'px' },
+      { transform: 'translate3d(' + endX + 'px, ' + endY + 'px, 0)', width: Math.max(8, swipe.toWidth) + 'px' }
+    ],
+    { duration, easing: 'cubic-bezier(.22, .8, .22, 1)', fill: 'forwards' }
+  );
+  swipe.indicatorAnimation = animation;
+  return animation;
 }
 function settlePageSwipeNav(committed) {
   if (!pageSwipeNavState) return;
@@ -16006,6 +16066,10 @@ function updateTabSwipe(event) {
     return;
   }
   if (Math.abs(tabSwipeGesture.dx) > 12) endLongPress();
+  if (isTicketWalletTabRail(tabSwipeGesture.container)) {
+    if (Math.abs(tabSwipeGesture.dx) > 12 && event.cancelable) event.preventDefault();
+    return;
+  }
   if (Math.abs(tabSwipeGesture.dx) > 12 && !pageSwipeNavState) {
     const direction = tabSwipeGesture.dx < 0 ? 1 : -1;
     beginPageSwipeNav(tabSwipeGesture.container, direction);
@@ -16026,7 +16090,8 @@ function finishTabSwipe() {
   }
   const isToolRail = gesture.container.dataset.tabRail === 'tools';
   const isTicketFilterRail = gesture.container.dataset.tabRail === 'ticket-filters';
-  const selector = isToolRail ? '[data-tool]' : isTicketFilterRail ? '[data-ticket-wallet-filter]' : '[data-feed-source]';
+  const isTicketViewRail = gesture.container.classList.contains('ticket-wallet-view-switcher');
+  const selector = isToolRail ? '[data-tool]' : isTicketFilterRail ? '[data-ticket-wallet-filter]' : isTicketViewRail ? '[data-ticket-wallet-view]' : '[data-feed-source]';
   const tabs = [...gesture.container.querySelectorAll(selector)];
   const currentIndex = tabs.findIndex((tab) => tab.classList.contains('active'));
   const nextIndex = currentIndex + (gesture.dx < 0 ? 1 : -1);
@@ -16037,12 +16102,17 @@ function finishTabSwipe() {
   }
   const nextTab = tabs[nextIndex];
   tabSwipeSuppressClickUntil = Date.now() + 420;
+  if (isTicketFilterRail || isTicketViewRail) {
+    clearPageSwipeNav();
+    if (isTicketFilterRail) transitionTicketWalletFilter(nextTab.dataset.ticketWalletFilter);
+    else selectTicketWalletView(nextTab.dataset.ticketWalletView);
+    return;
+  }
   settlePageSwipeNav(true);
   clearPageSwipeNav();
   if (isToolRail) selectTool(nextTab.dataset.tool);
-  else if (isTicketFilterRail) applyTicketWalletFilter(nextTab.dataset.ticketWalletFilter, false);
   else selectHomeFeedSource(nextTab.dataset.feedSource);
-  if (!isTicketFilterRail) requestAnimationFrame(() => gesture.container.querySelector('.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }));
+  requestAnimationFrame(() => gesture.container.querySelector('.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }));
 }
 
 function pageSwipeItems() {
@@ -17024,8 +17094,8 @@ homeSourceNav.addEventListener('dragover', (event) => { if (event.target.closest
 homeSourceNav.addEventListener('drop', (event) => { event.preventDefault(); const source = event.target.closest('[data-feed-source]'); if (source) swapHomeFeedSources(Number(event.dataTransfer.getData('text/plain')), Number(source.dataset.feedSourceIndex)); });
 
 workspace.addEventListener('pointerdown', (event) => {
-  const filterRail = event.target.closest('.ticket-wallet-filter-scroll');
-  if (filterRail) beginTabSwipe(filterRail, event);
+  const ticketWalletRail = event.target.closest('.ticket-wallet-filter-scroll, .ticket-wallet-view-switcher');
+  if (ticketWalletRail) beginTabSwipe(ticketWalletRail, event);
 });
 
 workspace.addEventListener('pointerdown', (event) => { const card = event.target.closest('[data-weather-card]'); if (card && !event.target.closest('[data-delete-weather]')) startLongPress(card, 'weather', Number(card.dataset.weatherIndex), event); });

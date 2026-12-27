@@ -5633,9 +5633,19 @@ html:not([data-theme="light"])[data-theme-mode="dark-gray"] #workspace[data-tool
   background: var(--ink);
 }
 
-#workspace[data-tool="mine"] .ticket-wallet-filter-scroll.page-swipe-nav-dragging .ticket-wallet-category.active::after,
-#workspace[data-tool="mine"] .ticket-wallet-view-switcher.page-swipe-nav-dragging button.active::after {
+#workspace[data-tool="mine"] .ticket-wallet-filter-scroll.page-swipe-nav-managed .ticket-wallet-category.active::after,
+#workspace[data-tool="mine"] .ticket-wallet-view-switcher.page-swipe-nav-managed button.active::after {
   opacity: 0 !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-filter-scroll.page-swipe-nav-managed,
+#workspace[data-tool="mine"] .ticket-wallet-view-switcher.page-swipe-nav-managed {
+  position: relative;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-filter-scroll,
+#workspace[data-tool="mine"] .ticket-wallet-view-switcher {
+  touch-action: pan-y;
 }
 
 body:has(.ticket-wallet-page) .page-swipe-nav-indicator {
