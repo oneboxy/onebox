@@ -6630,43 +6630,43 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   box-shadow: none;
 }
 
-/* Keep overlap shadows on the lower foreground ticket, just inside its top edge. */
+/* Cast the overlap shadow onto the exposed rear ticket, directly above the front card. */
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) .ticket-wallet-train-ticket,
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) .ticket-wallet-physical-ticket {
   box-shadow: none !important;
 }
 
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child) .ticket-wallet-train-ticket::after,
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child) .ticket-wallet-physical-ticket::after {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  right: 10px;
-  left: 10px;
-  display: block !important;
-  height: 1px;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: 0 3px 8px 1px rgb(20 27 35 / 20%) !important;
-  content: "" !important;
-  pointer-events: none;
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row > .ticket-wallet-card {
+  position: relative;
+  z-index: 1;
 }
 
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:first-child .ticket-wallet-train-ticket::after,
-#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:first-child .ticket-wallet-physical-ticket::after {
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row .ticket-wallet-train-ticket::after,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row .ticket-wallet-physical-ticket::after {
   display: none !important;
   content: none !important;
 }
 
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child) .ticket-wallet-train-ticket::after,
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child) .ticket-wallet-physical-ticket::after {
-  box-shadow: 0 3px 8px 1px rgb(0 0 0 / 32%) !important;
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child)::before {
+  position: absolute;
+  z-index: 0;
+  top: -10px;
+  right: 10px;
+  left: 10px;
+  height: 10px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(to bottom, transparent, rgb(20 27 35 / 28%));
+  content: "";
+  pointer-events: none;
+}
+
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child)::before {
+  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 38%));
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child) .ticket-wallet-train-ticket::after,
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child) .ticket-wallet-physical-ticket::after {
-    box-shadow: 0 3px 8px 1px rgb(0 0 0 / 32%) !important;
+  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack:not(.ticket-wallet-stack-tiled) > .ticket-wallet-swipe-row:not(:first-child)::before {
+    background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 38%));
   }
 }
 
