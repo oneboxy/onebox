@@ -2521,20 +2521,20 @@ body:has(.ticket-wallet-page) .ticket-wallet-stack-section > .ticket-wallet-add-
   z-index: 12;
   display: grid;
   width: 28px;
-  height: 34px;
+  height: 28px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--muted);
   box-shadow: none;
   cursor: pointer;
-  transition: background .16s ease, color .16s ease, transform .16s ease;
+  transition: color .16s ease, transform .16s ease;
 }
 .ticket-wallet-detail-close:hover,
 .ticket-wallet-detail-close:focus-visible {
-  background: var(--panel-2);
+  background: transparent;
   color: var(--ink);
 }
 .ticket-wallet-detail-close:active { transform: scale(.96); }
@@ -14302,16 +14302,17 @@ html[data-theme-mode="dark-gray"] body:has(.ticket-wallet-page) .ticket-wallet-v
   width: 27px;
   height: 27px;
   border: 0;
-  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  border-radius: 0;
+  background: transparent;
   color: var(--muted);
-  opacity: .78;
-  box-shadow: 0 1px 5px color-mix(in srgb, var(--ink) 8%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  opacity: 1;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close:hover,
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close:focus-visible {
-  background: color-mix(in srgb, var(--panel-2) 82%, transparent);
+  background: transparent;
   color: var(--ink);
   opacity: 1;
 }
