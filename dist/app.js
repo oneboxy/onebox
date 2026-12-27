@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1280';
+const APP_VERSION = '2.18.1281';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6103,12 +6103,13 @@ function animateTicketWalletPanelChange(direction, applyChange, options = {}) {
   const token = ticketWalletPanelTransitionGeneration;
   const content = panel.closest('.ticket-wallet-content');
   const oldHeight = content?.getBoundingClientRect().height || 0;
+  const duration = 190;
   let nav = null;
   if (options.navContainer && options.targetTab) {
     nav = beginPageSwipeNav(options.navContainer, direction, options.targetTab);
     if (nav) {
       void nav.indicator.offsetWidth;
-      setPageSwipeNavProgress(1, true);
+      setPageSwipeNavProgress(1, true, duration);
     }
   }
   if (content && oldHeight > 0) {
@@ -6121,11 +6122,11 @@ function animateTicketWalletPanelChange(direction, applyChange, options = {}) {
   const nextHeight = nextContent?.scrollHeight || nextContent?.getBoundingClientRect().height || oldHeight;
   const enterX = direction > 0 ? 10 : -10;
   const heightAnimation = nextContent && oldHeight > 0 && Math.abs(nextHeight - oldHeight) > 1
-    ? nextContent.animate([{ height: oldHeight + 'px' }, { height: nextHeight + 'px' }], { duration: 190, easing: 'cubic-bezier(.22, .8, .22, 1)' })
+    ? nextContent.animate([{ height: oldHeight + 'px' }, { height: nextHeight + 'px' }], { duration, easing: 'cubic-bezier(.22, .8, .22, 1)' })
     : null;
   const incoming = nextPanel?.animate(
     [{ transform: 'translate3d(' + enterX + 'px, 0, 0)', opacity: .9 }, { transform: 'translate3d(0, 0, 0)', opacity: 1 }],
-    { duration: 190, easing: 'cubic-bezier(.22, .8, .22, 1)' }
+    { duration, easing: 'cubic-bezier(.22, .8, .22, 1)' }
   ) || null;
   ticketWalletPanelTransitionAnimations = [heightAnimation, incoming].filter(Boolean);
   Promise.all(ticketWalletPanelTransitionAnimations.map((animation) => animation.finished.catch(() => null))).then(() => {
@@ -15898,7 +15899,7 @@ function clearPageSwipeNav() {
   pageSwipeNavState.indicator.remove();
   pageSwipeNavState = null;
 }
-function setPageSwipeNavProgress(progress, animated = false) {
+function setPageSwipeNavProgress(progress, animated = false, duration = 280) {
   const swipe = pageSwipeNavState;
   if (!swipe) return;
   const amount = Math.max(0, Math.min(1, progress));
@@ -15908,9 +15909,10 @@ function setPageSwipeNavProgress(progress, animated = false) {
   // has already been established.
   const left = swipe.fromLeft + (swipe.toLeft - swipe.fromLeft) * amount;
   const width = swipe.fromWidth + (swipe.toWidth - swipe.fromWidth) * amount;
-  const top = swipe.vertical ? (swipe.toTop - swipe.fromTop) * amount : 0;
-  swipe.indicator.style.setProperty('transition', animated ? 'transform .28s cubic-bezier(.22, .8, .22, 1), width .28s cubic-bezier(.22, .8, .22, 1)' : 'none', 'important');
-  swipe.indicator.style.transform = `translate3d(${left - swipe.fromLeft}px, ${top}px, 0)`;
+  const top = (swipe.toTop - swipe.fromTop) * amount;
+  const transition = 'transform ' + duration + 'ms cubic-bezier(.22, .8, .22, 1), width ' + duration + 'ms cubic-bezier(.22, .8, .22, 1)';
+  swipe.indicator.style.setProperty('transition', animated ? transition : 'none', 'important');
+  swipe.indicator.style.transform = 'translate3d(' + (left - swipe.fromLeft) + 'px, ' + top + 'px, 0)';
   swipe.indicator.style.width = Math.max(8, width) + 'px';
 }
 function beginPageSwipeNav(container, direction, targetTab = null) {
@@ -15925,17 +15927,14 @@ function beginPageSwipeNav(container, direction, targetTab = null) {
   const toRect = tabs[targetIndex].getBoundingClientRect();
   const fromLeft = fromRect.left - containerRect.left + container.scrollLeft;
   const toLeft = toRect.left - containerRect.left + container.scrollLeft;
-  const vertical = container.dataset.tabRail === 'ticket-filters';
-  const fromTop = vertical ? fromRect.bottom - containerRect.top - 2 : 0;
-  const toTop = vertical ? toRect.bottom - containerRect.top - 2 : 0;
+  const fromTop = fromRect.bottom - containerRect.top - 2;
+  const toTop = toRect.bottom - containerRect.top - 2;
   const indicator = document.createElement('i');
   indicator.className = 'page-swipe-nav-indicator';
   indicator.setAttribute('aria-hidden', 'true');
   indicator.style.transition = 'none';
-  if (vertical) {
-    indicator.style.top = fromTop + 'px';
-    indicator.style.bottom = 'auto';
-  }
+  indicator.style.top = fromTop + 'px';
+  indicator.style.bottom = 'auto';
   indicator.style.left = fromLeft + 'px';
   indicator.style.width = Math.max(8, fromRect.width) + 'px';
   container.classList.add('page-swipe-nav-dragging');
@@ -15949,7 +15948,6 @@ function beginPageSwipeNav(container, direction, targetTab = null) {
     toLeft,
     fromTop,
     toTop,
-    vertical,
     fromWidth: fromRect.width,
     toWidth: toRect.width,
     navDistance: Math.max(1, Math.abs(toLeft - fromLeft))
