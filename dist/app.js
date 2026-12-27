@@ -5220,7 +5220,7 @@ function openTicketWallet() {
   openMineSubpage('journey');
 }
 function closeTicketWallet() {
-  state.minePage = ''; state.ticketWalletOpen = false; state.ticketWalletSelectedId = ''; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null;
+  state.minePage = ''; state.ticketWalletOpen = false; state.ticketWalletSelectedId = ''; state.ticketWalletNotesEditingId = ''; state.ticketWalletEditorOpen = false; state.ticketWalletMemoryDraft = null;
   ticketWalletMapFocusId = '';
   ticketWalletJourneyTrackFocusId = '';
   closeTicketWalletOriginal();
@@ -6027,6 +6027,7 @@ function applyTicketWalletFilter(type, renderPage = true) {
   const previousFilterScrollLeft = document.querySelector('.ticket-wallet-filter-scroll')?.scrollLeft || 0;
   state.ticketWalletTypeFilter = type;
   saveTicketWalletTypeFilter();
+  state.ticketWalletNotesEditingId = '';
   state.ticketWalletSelectedId = '';
   const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
   if (renderPage || !panel) render();
@@ -6140,6 +6141,7 @@ function applyTicketWalletViewInPlace(nextView) {
     ticketWalletJourneyTrackFocusId = '';
   }
   state.ticketWalletMemoryDraft = null;
+  state.ticketWalletNotesEditingId = '';
   history.replaceState(null, '', '#journey');
   const pageHead = workspace.querySelector('.ticket-wallet-page-head');
   let filterRow = workspace.querySelector('.ticket-wallet-filter-row');
@@ -6178,6 +6180,7 @@ function selectTicketWalletView(nextView, animate = true) {
       ticketWalletJourneyTrackFocusId = '';
     }
     state.ticketWalletMemoryDraft = null;
+    state.ticketWalletNotesEditingId = '';
     history.replaceState(null, '', '#journey');
     renderNav();
     renderTopNav();
