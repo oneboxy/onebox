@@ -5915,18 +5915,6 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   box-shadow: 0 10px 26px rgb(0 0 0 / 24%);
 }
 
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue defs stop {
-  stop-color: #1b343c;
-}
-
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue defs stop:nth-child(2) {
-  stop-color: #172a31;
-}
-
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue defs stop:nth-child(3) {
-  stop-color: #111a20;
-}
-
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper {
   fill: #1a1d22;
 }
@@ -6097,16 +6085,9 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
     background: #14171b;
   }
 
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue defs stop {
-    stop-color: #1b343c;
-  }
-
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper {
     fill: #1a1d22;
   }
-
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue defs stop:nth-child(2) { stop-color: #172a31; }
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template-blue defs stop:nth-child(3) { stop-color: #111a20; }
 
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-template text {
     fill: #f0f2f4;
@@ -6463,18 +6444,6 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   background: transparent;
 }
 
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template-blue defs stop {
-  stop-color: #397c89;
-}
-
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template-blue defs stop:nth-child(2) {
-  stop-color: #326b79;
-}
-
-html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template-blue defs stop:nth-child(3) {
-  stop-color: #285664;
-}
-
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper {
   fill: #49363a;
 }
@@ -6567,10 +6536,6 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
     border-color: #51636a;
     background: transparent;
   }
-
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template-blue defs stop { stop-color: #397c89; }
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template-blue defs stop:nth-child(2) { stop-color: #326b79; }
-  :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template-blue defs stop:nth-child(3) { stop-color: #285664; }
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template:not(.ticket-wallet-train-template-blue) .ticket-paper { fill: #49363a; }
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template .ticket-paper-pattern path { stroke: #b8a6a5; opacity: .38; }
   :root:not([data-theme="light"]):not([data-theme-mode="dark-gray"]) #workspace[data-tool="mine"] .ticket-wallet-train-template .ticket-blue-haze { fill: #477f88; opacity: .52; }
