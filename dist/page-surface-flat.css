@@ -6781,3 +6781,40 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) #workspace[data-tool
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Selected ticket details replace the journey navigation and cover the page below the global app bar. */
+body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
+  overflow: hidden;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-head {
+  display: none !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-stage {
+  position: fixed !important;
+  inset: var(--app-header-height, 56px) 0 0 !important;
+  z-index: 1205 !important;
+  display: block !important;
+  width: auto !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 0 14px calc(24px + env(safe-area-inset-bottom)) !important;
+  background: var(--bg) !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-panel {
+  width: min(720px, 100%) !important;
+  max-width: 720px;
+  min-width: 0;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-detail-view {
+  margin: 0 0 18px;
+}
