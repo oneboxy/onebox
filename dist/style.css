@@ -22880,8 +22880,8 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
   margin-bottom: 12px;
 }
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close {
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 4px;
   z-index: 13;
   width: 32px;
   height: 32px;
@@ -22909,8 +22909,8 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
 }
 .ticket-wallet-detail-delete {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 4px;
+  bottom: 4px;
   z-index: 13;
   display: grid;
   width: 32px;
@@ -23054,8 +23054,8 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
     height: 32px;
   }
   .ticket-wallet-detail-delete {
-    right: 8px;
-    bottom: 8px;
+    right: 4px;
+    bottom: 4px;
   }
 }
 
