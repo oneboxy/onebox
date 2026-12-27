@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1279';
+const APP_VERSION = '2.18.1280';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6401,7 +6401,11 @@ function ticketWalletDetailMarkup(record, records = [record]) {
   const deleteLabel = t('ticketWalletDelete');
   const closeIcon = LUCIDE_X_MARKUP;
   const deleteIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path></svg>';
-  return '<div class="ticket-wallet-detail-view" data-ticket-wallet-detail="' + escapeHtml(record.id) + '">' + ticketWalletDetailReturnPackMarkup(records, record.id) + '<div class="ticket-wallet-detail-card-shell"><button type="button" class="ticket-wallet-detail-close" data-ticket-wallet-clear-selection aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button>' + ticketWalletCardMarkup(record, 0, 'ticket-wallet-detail-row', '--ticket-stack-index:0;') + '<button type="button" class="ticket-wallet-detail-delete" data-ticket-wallet-delete="' + escapeHtml(record.id) + '" aria-label="' + escapeHtml(deleteLabel) + '" title="' + escapeHtml(deleteLabel) + '">' + deleteIcon + '</button></div>' + ticketWalletDetailInfoMarkup(record) + '</div>';
+  const controls = '<div class="ticket-wallet-detail-control-layer"><button type="button" class="ticket-wallet-detail-close" data-ticket-wallet-clear-selection aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button><button type="button" class="ticket-wallet-detail-delete" data-ticket-wallet-delete="' + escapeHtml(record.id) + '" aria-label="' + escapeHtml(deleteLabel) + '" title="' + escapeHtml(deleteLabel) + '">' + deleteIcon + '</button></div>';
+  const cardMarkup = ticketWalletCardMarkup(record, 0, 'ticket-wallet-detail-row', '--ticket-stack-index:0;');
+  const lastCardWrapperClose = cardMarkup.lastIndexOf('</div>');
+  const cardWithControls = lastCardWrapperClose < 0 ? cardMarkup : cardMarkup.slice(0, lastCardWrapperClose) + controls + cardMarkup.slice(lastCardWrapperClose);
+  return '<div class="ticket-wallet-detail-view" data-ticket-wallet-detail="' + escapeHtml(record.id) + '">' + ticketWalletDetailReturnPackMarkup(records, record.id) + '<div class="ticket-wallet-detail-card-shell">' + cardWithControls + '</div>' + ticketWalletDetailInfoMarkup(record) + '</div>';
 }
 function ticketWalletStackMarkup(records) {
   const selectedRecord = records.find((record) => record.id === state.ticketWalletSelectedId);
