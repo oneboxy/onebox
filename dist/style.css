@@ -22880,13 +22880,15 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
   margin-bottom: 12px;
 }
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close {
+  top: 8px;
+  right: 8px;
   z-index: 13;
   width: 32px;
   height: 32px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--ink);
+  color: #111;
   opacity: 1;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -22903,6 +22905,7 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
 .ticket-wallet-detail-card-shell .ticket-wallet-detail-close svg {
   width: 16px;
   height: 16px;
+  stroke-width: 2.4;
 }
 .ticket-wallet-detail-delete {
   position: absolute;
@@ -22934,7 +22937,7 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
   height: 15px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -22975,9 +22978,9 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
   cursor: pointer;
 }
 .ticket-wallet-notes-action.primary {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--panel);
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
 }
 .ticket-wallet-notes-attachment {
   display: flex;
@@ -23054,4 +23057,66 @@ body:has(.ticket-wallet-page) .ticket-wallet-journey-stage.is-fullscreen .ticket
     right: 8px;
     bottom: 8px;
   }
+}
+
+
+/* Keep attachment preview and removal as separate, theme-aware actions. */
+.ticket-wallet-notes-attachment {
+  cursor: default;
+}
+.ticket-wallet-notes-attachment-main {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ticket-wallet-notes-attachment-main:hover,
+.ticket-wallet-notes-attachment-main:focus-visible {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+.ticket-wallet-notes-attachment-delete {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--danger, #d95353);
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ticket-wallet-notes-attachment-delete:hover,
+.ticket-wallet-notes-attachment-delete:focus-visible {
+  border: 0;
+  background: transparent;
+  color: var(--danger, #d95353);
+  box-shadow: none;
+}
+.ticket-wallet-notes-attachment-delete svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
