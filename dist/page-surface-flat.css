@@ -6818,3 +6818,50 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-detail-view {
   margin: 0 0 18px;
 }
+
+
+/* Original attachment preview must stack above the opaque ticket detail surface. */
+#ticketWalletOriginalDialog:not([hidden]) {
+  z-index: 1300 !important;
+}
+
+/* Notes, attachment, and edit actions share one quiet panel instead of nested cards. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-heading {
+  order: 0;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-editor,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-content {
+  order: 1;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-editor {
+  box-sizing: border-box;
+  margin: 2px 0 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment {
+  order: 2;
+  margin: 8px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-edit-actions {
+  order: 3;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
