@@ -266,13 +266,27 @@ test('app and service worker cache keys are bumped with the app version', () => 
   assert.match(app, /const APP_VERSION = '2\.18\.1275'/);
   assert.match(index, /style\.css\?v=2\.18\.979/);
   assert.match(index, /app\.js\?v=2\.18\.1275/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.297/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.298/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1594'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1595'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.979/);
   assert.match(serviceWorker, /app\.js\?v=2\.18\.1275/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.297/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.298/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
+});
+
+test('ticket overlap shadow spans and softly blends across the rear ticket edge', () => {
+  const css = read('dist/page-surface-flat.css');
+  const start = css.indexOf('/* Cast a soft, full-width overlap shadow');
+  const end = css.indexOf('/* Saved ticket faces keep their own color identity', start);
+  const rules = css.slice(start, end);
+
+  assert.ok(start >= 0 && end > start);
+  assert.match(rules, /ticket-wallet-swipe-row:not\(:first-child\)::before \{[\s\S]*?top: -14px;[\s\S]*?right: 0;[\s\S]*?left: 0;[\s\S]*?height: 14px;[\s\S]*?border-radius: 14px 14px 0 0;/);
+  assert.match(rules, /filter: blur\(1\.5px\);/);
+  assert.match(rules, /rgb\(20 27 35 \/ 18%\)/);
+  assert.match(rules, /rgb\(0 0 0 \/ 22%\)/);
+  assert.doesNotMatch(rules, /right: 10px|left: 10px/);
 });
 
 test('dark ticket wallet cards keep template colors while editable areas stay clear', () => {
@@ -488,7 +502,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.297/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1594'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.297/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.298/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1595'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.298/);
 });
