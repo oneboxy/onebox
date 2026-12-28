@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1286';
+const APP_VERSION = '2.18.1287';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -16533,6 +16533,8 @@ function ticketWalletDetailReturnMotion(shell, detail, selectedId) {
 function returnTicketWalletToPack(animate = true) {
   const selectedId = state.ticketWalletSelectedId;
   if (!selectedId) return false;
+  // Stop an in-flight tab transition before measuring the ticket return path.
+  cancelTicketWalletPanelChange();
   state.ticketWalletNotesEditingId = '';
   if (ticketWalletDetailClosingId) return true;
   const detail = document.querySelector('[data-ticket-wallet-detail]');
@@ -16604,6 +16606,8 @@ function returnTicketWalletToPack(animate = true) {
         returnStack.classList.remove('ticket-wallet-return-pack-stack');
         returnStack.style.setProperty('--ticket-stack-count', String(visibleTickets.length));
         detail.replaceWith(returnStack);
+        // Re-measure both tab rails after the list's final layout is in place.
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => syncTicketWalletTabIndicators()));
         // Restore once now and once before the next paint. This also covers
         // engines that apply their scroll-anchor adjustment after the DOM
         // mutation has completed.
@@ -16663,6 +16667,8 @@ function finishTicketWalletVerticalGesture(gesture) {
 }
 function convertTicketWalletDetailRowToPack(row) {
   if (!row) return;
+  // Detail-only close/delete controls must not travel with this row back into the list stack.
+  row.querySelector('.ticket-wallet-detail-control-layer')?.remove();
   row.classList.remove('ticket-wallet-detail-row');
   row.setAttribute('data-ticket-wallet-pack-row', 'true');
   row.querySelector('.ticket-wallet-swipe-actions')?.remove();
