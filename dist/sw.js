@@ -1,15 +1,15 @@
 // Keep the startup placeholder visible while offering retry after a stall.
-const CACHE = 'onebox-v1613';
+const CACHE = 'onebox-v1614';
 const APP_SHELL = [
   './',
   'index.html',
   'ticket-wallet-layout.js?v=2.18.768',
   'dev-json-editor.js?v=2.18.761',
   'style.css?v=2.18.986',
-  'app.js?v=2.18.1287',
+  'app.js?v=2.18.1288',
   'track-module.js?v=1.0.24',
   'track-module.css?v=1.0.21',
-  'page-surface-flat.css?v=1.0.306',
+  'page-surface-flat.css?v=1.0.307',
   'calendar-dialog-repair.css?v=1.0.12',
   'weather-surface-clean.css?v=1.0.1',
   'dev-mobile-layout.css?v=1.0.33',
@@ -152,13 +152,14 @@ self.addEventListener('fetch', (event) => {
   if (isAppShellRequest) {
     event.respondWith(fetch(event.request, { cache: 'no-store' })
       .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
-        }
+        // Treat deployment-time 404/5xx responses like network failures. This
+        // lets an exact-version cached asset serve while Pages finishes publishing.
+        if (!response.ok) throw new Error('App shell HTTP ' + response.status);
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
         return response;
       })
-      .catch(async () => {
+      .catch(async (error) => {
         const cached = await caches.match(event.request);
         if (cached) return cached;
         // Never return the cached HTML shell as JavaScript or CSS. That made
@@ -167,10 +168,13 @@ self.addEventListener('fetch', (event) => {
           const shell = await caches.match('./') || await caches.match('index.html');
           if (shell) return shell;
         }
-        return new Response('OneBox app asset is unavailable offline.', {
+        return new Response('OneBox app asset is unavailable offline: ' + error.message, {
           status: 504,
           statusText: 'Gateway Timeout',
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+          },
         });
       }));
     return;
