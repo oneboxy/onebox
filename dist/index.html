@@ -62,7 +62,7 @@
   <link rel="stylesheet" href="dev-editor-controls.css?v=2.18.904">
   <link rel="stylesheet" href="navigation-icon-refinement.css?v=2.18.3">
   <link rel="stylesheet" href="track-module.css?v=1.0.21">
-  <link rel="stylesheet" href="page-surface-flat.css?v=1.0.306">
+  <link rel="stylesheet" href="page-surface-flat.css?v=1.0.307">
   <link rel="stylesheet" href="navigation-rail-fix.css?v=1.0.1">
   <link rel="stylesheet" href="timestamp-workbench-clean.css?v=1.0.6">
   <link rel="stylesheet" href="dev-mode-picker.css?v=1.0.1">
@@ -110,13 +110,46 @@
       (() => {
         const splash = document.getElementById('appBootSplash');
         if (!splash) return;
-        window.setTimeout(() => {
-          if (!splash.isConnected) return;
+        let failed = false;
+        let watchdog = 0;
+        const fail = (message, detail) => {
+          if (failed || !splash.isConnected) return;
+          failed = true;
+          window.clearTimeout(watchdog);
           splash.classList.add('is-stalled');
-          splash.querySelector('[data-boot-status]').textContent = '页面暂时没有启动完成';
-          splash.querySelector('[data-boot-retry]').hidden = false;
-          splash.querySelector('[data-boot-retry]').addEventListener('click', () => location.reload(), { once: true });
-        }, 7000);
+          const status = splash.querySelector('[data-boot-status]');
+          const retry = splash.querySelector('[data-boot-retry]');
+          if (status) status.textContent = message;
+          if (retry) {
+            retry.hidden = false;
+            retry.addEventListener('click', () => location.reload(), { once: true });
+          }
+          console.error('[OneBox] Startup did not complete', detail || '');
+        };
+        const onStartupError = (event) => {
+          if (!splash.isConnected) return;
+          const target = event.target;
+          if (target && target.tagName === 'SCRIPT') {
+            fail('启动资源加载失败，请检查网络后重试', { url: target.src || '(inline script)' });
+            return;
+          }
+          if (target === window && event.error) {
+            fail('页面启动时发生错误，请重新加载', {
+              message: event.message,
+              filename: event.filename,
+              line: event.lineno,
+              column: event.colno,
+              error: event.error,
+            });
+          }
+        };
+        window.addEventListener('error', onStartupError, true);
+        window.addEventListener('unhandledrejection', (event) => {
+          if (splash.isConnected) fail('页面启动时发生错误，请重新加载', { reason: event.reason });
+        });
+        watchdog = window.setTimeout(() => {
+          fail('页面加载较慢，请检查网络后重试', 'startup-timeout');
+        }, 15000);
       })();
     </script>
   </div>
@@ -143,7 +176,7 @@
   <script src="reader-enhancements.js?v=2.18.825" defer></script>
   <script>window.__oneboxTrackRequested = location.hash === "#track";</script>
   <script src="track-module.js?v=1.0.24" defer></script>
-  <script src="app.js?v=2.18.1287" defer></script>
+  <script src="app.js?v=2.18.1288" defer></script>
   
   <script src="dev-pane-inline-actions.js?v=2.18.905" defer></script>
   <script src="converter-mobile-fix.js?v=2.18.810" defer></script>
