@@ -6964,3 +6964,9 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   color: var(--ink) !important;
   box-shadow: none !important;
 }
+
+/* Keep the initial loading and recovery screen to the brand and status only. */
+body:has(#workspace > .app-boot-splash) .app-header .header-actions,
+body:has(#workspace > .app-boot-splash) .app-header .desktop-page-tabs {
+  display: none !important;
+}
