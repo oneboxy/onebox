@@ -2333,10 +2333,28 @@ main:has(#workspace[data-tool="messages"]),
     margin-bottom: 0 !important;
     padding: 4px 10px !important;
   }
-  #workspace[data-tool="mine"] .mine-settings-page,
+
+  #workspace[data-tool="mine"] .mine-list,
+  #workspace[data-tool="mine"] .mine-settings-page {
+    width: min(800px, 100%) !important;
+    max-width: 800px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
   #workspace[data-tool="mine"] .ticket-wallet-page,
   #workspace[data-tool="mine"] .track-module {
-    margin-left: 0 !important;
+    width: min(1040px, 100%) !important;
+    max-width: 1040px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-stack-section,
+  #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-date-groups {
+    width: min(800px, 100%) !important;
+    max-width: 800px !important;
+    margin-left: auto !important;
     margin-right: auto !important;
   }
 }
