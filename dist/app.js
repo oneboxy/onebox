@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1299';
+const APP_VERSION = '2.18.1300';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7452,7 +7452,7 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
     maxZoom: 19,
     attributionControl: false,
     logoControl: false,
-    fadeDuration: 120,
+    fadeDuration: 0,
     renderWorldCopies: false,
     maxPitch: 0,
     dragRotate: false,
@@ -7475,7 +7475,6 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
     });
     if (token !== ticketWalletLeafletRenderToken || !element.isConnected) { map.remove(); element.classList.remove('is-map-base-loading'); return null; }
     ticketWalletApplyComicMapStyle(map, isSimplifiedMap);
-    element.classList.remove('is-map-base-loading');
     const routeGeoJson = { type: 'FeatureCollection', features: routeModels.map((model) => ({
       type: 'Feature',
       geometry: { type: 'LineString', coordinates: model.coordinates },
@@ -7671,6 +7670,17 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
     ticketWalletLeafletMapElement = element;
     element.__ticketWalletMap = map;
     element.__ticketWalletLeaflet = null;
+    await new Promise((resolve) => {
+      map.once('render', resolve);
+      map.triggerRepaint();
+    });
+    if (token !== ticketWalletLeafletRenderToken || !element.isConnected) {
+      map.remove();
+      if (ticketWalletLeafletMap === map) { ticketWalletLeafletMap = null; ticketWalletLeafletMapElement = null; }
+      element.classList.remove('is-map-base-loading');
+      return null;
+    }
+    element.classList.remove('is-map-base-loading');
     return map;
   } catch (error) {
     try { map?.remove(); } catch {}
