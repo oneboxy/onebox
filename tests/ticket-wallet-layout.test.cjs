@@ -264,14 +264,14 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1289'/);
-  assert.match(index, /style\.css\?v=2\.18\.987/);
-  assert.match(index, /app\.js\?v=2\.18\.1289/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1290'/);
+  assert.match(index, /style\.css\?v=2\.18\.988/);
+  assert.match(index, /app\.js\?v=2\.18\.1290/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1615'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.987/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1289/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1616'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.988/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1290/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
@@ -497,12 +497,16 @@ test('dark and simplified journey maps keep standard tiles as fallback until the
   assert.match(app, /const isTransportLine = layer\.type === 'line'/);
   assert.match(app, /const isTransportLabel = layer\.type === 'symbol'/);
   assert.match(app, /function ticketWalletSyncJourneyMapTheme\(\)/);
+  assert.match(app, /let waitForDarkStyle = enabled && ticketWalletMapIsDarkTheme\(\)/);
+  assert.match(app, /host\.style\.visibility = enabled && !waitForDarkStyle \? 'visible' : 'hidden'/);
+  assert.match(app, /mapElement\.classList\.add\('is-map-base-loading'\)/);
+  assert.match(app, /if \(!ticketWalletMapIsDarkTheme\(\)\) revealVectorMap\(\)/);
   assert.match(app, /const fallbackTileLayer = L\.tileLayer\(ticketWalletMapTileUrl\(\),[\s\S]*?\)\.addTo\(map\)/);
   assert.match(app, /element\.classList\.toggle\('is-map-base-fallback', needsVector\)/);
-  assert.match(app, /const preserveTileFallback = \(\) =>[\s\S]*?fallbackTileLayer\.addTo\(map\)/);
+  assert.match(app, /const preserveTileFallback = \(\) =>[\s\S]*?mapElement\.classList\.remove\('is-map-base-loading'\)[\s\S]*?fallbackTileLayer\.addTo\(map\)/);
   assert.match(app, /comicMap\.on\('error',[\s\S]*?preserveTileFallback\(\)/);
   assert.match(app, /Comic vector map timed out; using the standard tile fallback\.[\s\S]*?preserveTileFallback\(\)/);
-  assert.match(app, /if \(fallbackTileLayer && map\.hasLayer\(fallbackTileLayer\)\) map\.removeLayer\(fallbackTileLayer\);\s*mapElement\.classList\.remove\('is-map-base-fallback'\)/);
+  assert.match(app, /if \(fallbackTileLayer && map\.hasLayer\(fallbackTileLayer\)\) map\.removeLayer\(fallbackTileLayer\);\s*mapElement\.classList\.remove\('is-map-base-loading'\);\s*mapElement\.classList\.remove\('is-map-base-fallback'\)/);
   assert.match(app, /controller\.setEnabled\(needsVector\)/);
   assert.match(css, /ticket-wallet-real-map\.is-simplified-map:not\(\.is-map-base-fallback\) \.leaflet-tile-pane > \.leaflet-tile-container/);
   const darkMapStyles = css.slice(css.lastIndexOf('/* Journey map dark mode keeps the geography black'));
@@ -511,6 +515,7 @@ test('dark and simplified journey maps keep standard tiles as fallback until the
   assert.match(darkMapStyles, /\.ticket-wallet-map-route \{[\s\S]*?stroke-width: 1\.8px !important/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-marker \{[\s\S]*?background: #000 !important/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-legend-item\.is-active[\s\S]*?var\(--route-color\)/);
+  assert.match(darkMapStyles, /\.ticket-wallet-real-map\.is-map-base-loading \.leaflet-tile-pane \{\s*visibility: hidden !important/);
 });
 
 
@@ -542,6 +547,6 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1615'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1616'/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
 });

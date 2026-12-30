@@ -23069,6 +23069,14 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wal
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-fallback-map.is-simplified-map {
   background: #000;
 }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-map-base-loading,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-map-base-loading.leaflet-container {
+  background: #000 !important;
+  background-image: none !important;
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-real-map.is-map-base-loading .leaflet-tile-pane {
+  visibility: hidden !important;
+}
 html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) {
   --ticket-wallet-map-route-casing: rgba(58, 65, 74, .86);
   --ticket-wallet-map-track-line: #c8d2de;

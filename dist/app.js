@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1289';
+const APP_VERSION = '2.18.1290';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6775,13 +6775,15 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   let disposed = false;
   let settled = false;
   let enabled = ticketWalletMapNeedsVectorBase();
+  let waitForDarkStyle = enabled && ticketWalletMapIsDarkTheme();
   let failed = false;
   let comicMapRemoved = false;
   let syncFrame = 0;
   let settlementTimer = 0;
   const mapElement = map.getContainer();
   const vectorAttribution = '<a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
-  host.style.visibility = enabled ? 'visible' : 'hidden';
+  host.style.visibility = enabled && !waitForDarkStyle ? 'visible' : 'hidden';
+  if (waitForDarkStyle) mapElement.classList.add('is-map-base-loading');
   const removeComicMap = () => {
     if (comicMapRemoved) return;
     comicMapRemoved = true;
@@ -6796,6 +6798,7 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     settled = true;
     window.clearTimeout(settlementTimer);
     host.style.visibility = 'hidden';
+    mapElement.classList.remove('is-map-base-loading');
     mapElement.classList.add('is-map-base-fallback');
     if (fallbackTileLayer && !map.hasLayer(fallbackTileLayer)) fallbackTileLayer.addTo(map);
     map.attributionControl.removeAttribution(vectorAttribution);
@@ -6809,14 +6812,19 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     applyStyle();
     // The subdued base remains useful even when a region has few geographic features.
     if (fallbackTileLayer && map.hasLayer(fallbackTileLayer)) map.removeLayer(fallbackTileLayer);
+    mapElement.classList.remove('is-map-base-loading');
     mapElement.classList.remove('is-map-base-fallback');
+    host.style.visibility = 'visible';
     map.attributionControl.addAttribution(vectorAttribution);
     settled = true;
     window.clearTimeout(settlementTimer);
   };
   comicMap.on('style.load', applyStyle);
   comicMap.once('load', () => {
-    requestAnimationFrame(() => requestAnimationFrame(revealVectorMap));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      applyStyle();
+      if (!ticketWalletMapIsDarkTheme()) revealVectorMap();
+    }));
   });
   comicMap.on('idle', revealVectorMap);
   comicMap.on('error', (event) => {
@@ -6849,18 +6857,22 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   const setEnabled = (nextEnabled) => {
     if (disposed || failed) return;
     enabled = Boolean(nextEnabled);
-    host.style.visibility = enabled ? 'visible' : 'hidden';
     if (!enabled) {
+      host.style.visibility = 'hidden';
       settled = true;
       window.clearTimeout(settlementTimer);
+      mapElement.classList.remove('is-map-base-loading');
       mapElement.classList.add('is-map-base-fallback');
       if (fallbackTileLayer && !map.hasLayer(fallbackTileLayer)) fallbackTileLayer.addTo(map);
       map.attributionControl.removeAttribution(vectorAttribution);
       return;
     }
+    waitForDarkStyle = ticketWalletMapIsDarkTheme();
+    host.style.visibility = waitForDarkStyle ? 'hidden' : 'visible';
+    mapElement.classList.toggle('is-map-base-loading', waitForDarkStyle);
     settled = false;
     applyStyle();
-    if (comicMap.isStyleLoaded()) requestAnimationFrame(revealVectorMap);
+    if (!waitForDarkStyle && comicMap.isStyleLoaded()) requestAnimationFrame(revealVectorMap);
   };
   const controller = { setEnabled, map: comicMap };
   map.__ticketWalletComicMapController = controller;
@@ -7475,6 +7487,7 @@ async function hydrateTicketWalletMap() {
     map.__ticketWalletLeaflet = L;
     map.__ticketWalletFallbackTileLayer = fallbackTileLayer;
     element.classList.toggle('is-map-base-fallback', needsVector);
+    element.classList.toggle('is-map-base-loading', needsVector && ticketWalletMapIsDarkTheme());
     const mapControls = L.control({ position: 'bottomright' });
     mapControls.onAdd = () => {
       const container = L.DomUtil.create('div', 'leaflet-control ticket-wallet-map-controls-wrap');
@@ -7623,7 +7636,12 @@ async function hydrateTicketWalletMap() {
     }
     if (needsVector && comicMapLibre?.Map) {
       try { ticketWalletMountComicMap(L, map, comicMapLibre, fallbackTileLayer); }
-      catch (error) { console.warn('Journey vector map could not be mounted; keeping the raster tile fallback.', error); }
+      catch (error) {
+        element.classList.remove('is-map-base-loading');
+        console.warn('Journey vector map could not be mounted; keeping the raster tile fallback.', error);
+      }
+    } else if (needsVector) {
+      element.classList.remove('is-map-base-loading');
     }
     ticketWalletLeafletMap = map;
     ticketWalletLeafletMapElement = element;
