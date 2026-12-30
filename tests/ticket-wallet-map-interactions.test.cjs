@@ -63,7 +63,12 @@ test('route endpoint markers stay on route coordinates and render without decora
   assert.match(app, /ticketWalletMapTrackEndpointMarkup\(index === 0, trackColor\)/);
   assert.match(css, /\.ticket-wallet-map-marker\.is-route-endpoint[\s\S]*?border: 0 !important[\s\S]*?box-shadow: none !important/);
   assert.match(css, /\.ticket-wallet-map-track-endpoint-icon svg/);
-  assert.match(css, /\.ticket-wallet-journey-stage \.ticket-wallet-real-map\s*\{\s*height: 60vh !important/);
+  assert.match(css, /\.ticket-wallet-journey-stage \.ticket-wallet-real-map\s*\{\s*height: calc\(60vh \+ 72px\) !important/);
+  assert.match(css, /\.ticket-wallet-page-head:has\(\.ticket-wallet-view-switcher \[data-ticket-wallet-view="journeys"\]\.active\) \+ \.ticket-wallet-page-swipe-stage\s*\{[^}]*margin-top: -48px !important/);
+  assert.match(css, /\.ticket-wallet-map-overlay\s*\{\s*top: 54px !important/);
+  assert.match(css, /\.ticket-wallet-map-legend-item,[\s\S]*?display: flex !important;\s*justify-content: center/);
+  assert.match(app, /const bend = Math\.min\(distance \* \.06, 56\) \* side/);
+  assert.match(app, /Array\.from\(\{ length: 25 \}, \(_, index\) => \{\s*const t = index \/ 24/);
 });
 
 test('embedded journey statistics aggregate saved tracks and show the current or latest track', () => {

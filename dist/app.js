@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1296';
+const APP_VERSION = '2.18.1297';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6944,10 +6944,10 @@ function ticketWalletMapRouteCurvePoints(from, to, type) {
   if (distance < .01) return [from, to];
   const routeKey = type + '|' + [fromKey, toKey].sort().join('|');
   const side = [...routeKey].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 2 ? 1 : -1;
-  const bend = distance * .045 * side;
+  const bend = Math.min(distance * .06, 56) * side;
   const control = { x: (startPoint.x + endPoint.x) / 2 - dy / distance * bend, y: (startPoint.y + endPoint.y) / 2 + dx / distance * bend };
-  const points = Array.from({ length: 17 }, (_, index) => {
-    const t = index / 16; const inverse = 1 - t;
+  const points = Array.from({ length: 25 }, (_, index) => {
+    const t = index / 24; const inverse = 1 - t;
     return ticketWalletMapUnproject({
       x: inverse * inverse * startPoint.x + 2 * inverse * t * control.x + t * t * endPoint.x,
       y: inverse * inverse * startPoint.y + 2 * inverse * t * control.y + t * t * endPoint.y,

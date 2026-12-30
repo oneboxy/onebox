@@ -125,7 +125,7 @@ test('journey map categories use coordinated theme colors and preserve distinct 
   assert.match(app, /ticket-wallet-map-node-neutral/);
   assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.8 : 2\.3/);
   assert.match(app, /function ticketWalletMapRouteCurvePoints\(from, to, type\)/);
-  assert.match(app, /const bend = distance \* \.045 \* side/);
+  assert.match(app, /const bend = Math\.min\(distance \* \.06, 56\) \* side/);
   assert.match(app, /function ticketWalletMapRouteWeight\(count\)[\s\S]*?const maximum = 2\.15;[\s\S]*?showCount: requested > maximum/);
   assert.match(app, /routeModel\.count \+= group\.records\.length/);
   assert.match(app, /weight: weight\.weight/);
@@ -278,15 +278,15 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1296'/);
-  assert.match(index, /style\.css\?v=2\.18\.1296/);
-  assert.match(index, /app\.js\?v=2\.18\.1296/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1297'/);
+  assert.match(index, /style\.css\?v=2\.18\.1297/);
+  assert.match(index, /app\.js\?v=2\.18\.1297/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(index, /track-module\.css\?v=1\.0\.22/);
   assert.match(index, /track-module\.js\?v=1\.0\.25/);
   assert.match(serviceWorker, /const CACHE = 'onebox-v1622'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.1296/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1296/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.1297/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1297/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.22/);
   assert.match(serviceWorker, /track-module\.js\?v=1\.0\.25/);
