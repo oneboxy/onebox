@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1301';
+const APP_VERSION = '2.18.1302';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7506,6 +7506,7 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
   const viewport = ticketWalletMapViewport(pointsForBounds, element.clientWidth || 680, element.clientHeight || 360);
   ticketWalletMapViewportContext = viewport;
   const startCenter = viewport.center;
+  const mapStyleUrl = 'https://tiles.openfreemap.org/styles/bright';
   element.innerHTML = '';
   element.classList.toggle('is-simplified-map', isSimplifiedMap);
   element.classList.remove('is-map-base-fallback');
@@ -7513,8 +7514,6 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
   let map;
   const mapOptions = {
     container: element,
-    style: 'https://tiles.openfreemap.org/styles/bright',
-    transformStyle: (_previousStyle, nextStyle) => ticketWalletTransformComicMapStyle(nextStyle, isSimplifiedMap),
     center: [Number(startCenter[1]), Number(startCenter[0])],
     zoom: viewport.zoom,
     minZoom: 1,
@@ -7540,6 +7539,10 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
         if (timer && event?.error && /style|source|json/i.test(String(event.error.message || ''))) {
           window.clearTimeout(timer); timer = 0; reject(event.error);
         }
+      });
+      map.setStyle(mapStyleUrl, {
+        diff: false,
+        transformStyle: (_previousStyle, nextStyle) => ticketWalletTransformComicMapStyle(nextStyle, isSimplifiedMap),
       });
     });
     if (token !== ticketWalletLeafletRenderToken || !element.isConnected) { map.remove(); element.classList.remove('is-map-base-loading'); return null; }
