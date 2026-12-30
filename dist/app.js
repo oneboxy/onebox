@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1300';
+const APP_VERSION = '2.18.1301';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6674,6 +6674,74 @@ function ticketWalletLoadComicMapLibre() {
 function ticketWalletMapIsDarkTheme() {
   return document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.themeMode === 'dark-gray';
 }
+function ticketWalletTransformComicMapStyle(nextStyle, simplified = ticketWalletMapMode === 'simplified') {
+  if (!nextStyle || !Array.isArray(nextStyle.layers)) return nextStyle;
+  const dark = ticketWalletMapIsDarkTheme();
+  const colors = dark
+    ? { land: '#000000', water: '#04070a', waterEdge: '#111a22', waterway: '#1a2832', landcover: '#050607', label: '#77818b', waterLabel: '#536572', roadMajor: '#20262d', roadMinor: '#171c22', rail: '#242a31', boundary: '#151a20' }
+    : { land: '#faf8f2', water: '#e8eff1', waterEdge: '#cedcdf', waterway: '#b6c8cc', landcover: '#edf0e9', label: '#707d78', waterLabel: '#69828a', roadMajor: '#c0c7cb', roadMinor: '#d1d7da', rail: '#aab5ba', boundary: '#d0d6d8' };
+  const transportPattern = /rail|railway|transit|subway|tram|transport|road|street|highway|motorway|bridge|tunnel|route|aeroway|ferry|cycleway|footway|path|parking|station/i;
+  const featureNoisePattern = /poi|amenity|shop|housenumber|address|building/i;
+  return {
+    ...nextStyle,
+    layers: nextStyle.layers.map((layer) => {
+      const sourceLayer = String(layer['source-layer'] || '');
+      const key = layer.id + ' ' + sourceLayer;
+      const isBackground = layer.type === 'background' || layer.id === 'background';
+      const isWaterFill = layer.type === 'fill' && /water/i.test(key);
+      const isWaterwayLine = layer.type === 'line' && /waterway/i.test(key);
+      const isLandcover = layer.type === 'fill' && /landcover|land_cover|park|forest|wood|grass/i.test(key);
+      const isPlaceLabel = layer.type === 'symbol' && /place|settlement|city|town|village|country|state|region/i.test(key);
+      const isWaterLabel = layer.type === 'symbol' && /water_name|waterway_name|waterway_label|water_label/i.test(key);
+      const isTransportLine = layer.type === 'line' && /transport|road|street|highway|motorway|rail|transit|subway|tram|ferry/i.test(key);
+      const isTransportLabel = layer.type === 'symbol' && transportPattern.test(key);
+      const isBoundary = layer.type === 'line' && /boundary|admin/i.test(key);
+      const hasFeatureNoise = featureNoisePattern.test(key);
+      const visible = isBackground || ((!hasFeatureNoise && (isWaterFill || isWaterwayLine || isLandcover || isPlaceLabel || isWaterLabel))
+        || (!simplified && (isTransportLine || isTransportLabel || isBoundary)));
+      const layout = { ...(layer.layout || {}), visibility: visible ? 'visible' : 'none' };
+      const paint = { ...(layer.paint || {}) };
+      if (!visible) return { ...layer, layout, paint };
+      if (isBackground) paint['background-color'] = colors.land;
+      else if (isWaterFill) {
+        paint['fill-color'] = colors.water;
+        paint['fill-outline-color'] = colors.waterEdge;
+        paint['fill-opacity'] = .9;
+      } else if (isWaterwayLine) {
+        paint['line-color'] = colors.waterway;
+        paint['line-opacity'] = dark ? .34 : .3;
+        paint['line-width'] = dark ? .62 : .58;
+      } else if (isLandcover) {
+        paint['fill-color'] = colors.landcover;
+        paint['fill-opacity'] = dark ? .88 : .34;
+      } else if (isTransportLine && !simplified) {
+        const keyLower = key.toLowerCase();
+        const isRail = /rail|railway|transit|subway|tram/i.test(keyLower);
+        const isMajor = /motorway|trunk|primary|major|highway/i.test(keyLower);
+        paint['line-color'] = isRail ? colors.rail : isMajor ? colors.roadMajor : colors.roadMinor;
+        paint['line-opacity'] = dark ? (isMajor ? .36 : isRail ? .27 : .18) : (isMajor ? .4 : isRail ? .3 : .2);
+        paint['line-width'] = dark ? (isMajor ? .84 : isRail ? .58 : .46) : (isMajor ? .86 : isRail ? .6 : .48);
+      } else if (isBoundary && !simplified) {
+        paint['line-color'] = colors.boundary;
+        paint['line-opacity'] = dark ? .48 : .36;
+      } else if (isTransportLabel && !simplified) {
+        paint['text-color'] = dark ? '#626d78' : '#839096';
+        paint['text-halo-color'] = colors.land;
+        paint['text-halo-width'] = 1.1;
+        paint['text-halo-blur'] = .3;
+        paint['text-opacity'] = dark ? .58 : .64;
+      } else if (isPlaceLabel || isWaterLabel) {
+        layout['text-field'] = ticketWalletMapNameLabelField();
+        paint['text-color'] = isWaterLabel ? colors.waterLabel : colors.label;
+        paint['text-halo-color'] = colors.land;
+        paint['text-halo-width'] = 1.2;
+        paint['text-halo-blur'] = .35;
+        paint['text-opacity'] = dark ? .88 : .82;
+      }
+      return { ...layer, layout, paint };
+    }),
+  };
+}
 function ticketWalletMapNameLabelField() {
   const keys = state.language === 'en'
     ? ['name:en', 'name_en', 'name:latin', 'name']
@@ -7446,6 +7514,7 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
   const mapOptions = {
     container: element,
     style: 'https://tiles.openfreemap.org/styles/bright',
+    transformStyle: (_previousStyle, nextStyle) => ticketWalletTransformComicMapStyle(nextStyle, isSimplifiedMap),
     center: [Number(startCenter[1]), Number(startCenter[0])],
     zoom: viewport.zoom,
     minZoom: 1,
