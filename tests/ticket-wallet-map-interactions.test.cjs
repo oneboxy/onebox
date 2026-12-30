@@ -55,6 +55,7 @@ test('map controls have transient pointer feedback and suppress sticky touch hov
 test('route endpoint markers stay on route coordinates and render without decorative rings', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
+  const pageSurface = read('dist/page-surface-flat.css');
   const mount = app.match(/async function ticketWalletMountUnifiedJourneyMap\([\s\S]*?\n\}/)?.[0] || '';
 
   assert.match(mount, /endpointClusters = pointEntries\.filter\(\(item\) => item\.isRouteEndpoint\)/);
@@ -69,6 +70,13 @@ test('route endpoint markers stay on route coordinates and render without decora
   assert.match(css, /\.ticket-wallet-map-legend-item,[\s\S]*?display: flex !important;\s*justify-content: center/);
   assert.match(app, /const bend = Math\.min\(distance \* \.06, 56\) \* side/);
   assert.match(app, /Array\.from\(\{ length: 25 \}, \(_, index\) => \{\s*const t = index \/ 24/);
+  assert.match(pageSurface, /journeys"\]\.active\) main \{\s*scrollbar-width: none;[\s\S]*?-ms-overflow-style: none;/);
+  assert.match(pageSurface, /main::\-webkit-scrollbar \{\s*display: none;\s*width: 0;\s*height: 0;/);
+  assert.match(pageSurface, /\.ticket-wallet-journey-stage \.ticket-wallet-real-map \{\s*height: calc\(60vh \+ 177px\) !important/);
+  assert.match(pageSurface, /\.track-journey-recorder \{\s*position: relative;\s*z-index: 1;\s*margin-top: -58px !important/);
+  assert.match(pageSurface, /\.track-journey-recorder \.track-stats \{\s*height: 58px;\s*min-height: 58px/);
+  assert.match(pageSurface, /\.maplibregl-ctrl-bottom-right \{\s*bottom: 61px !important/);
+  assert.match(pageSurface, /\.ticket-wallet-map-attribution \{\s*bottom: 63px !important/);
 });
 
 test('embedded journey statistics aggregate saved tracks and show the current or latest track', () => {

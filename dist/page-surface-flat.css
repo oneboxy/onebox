@@ -6970,3 +6970,53 @@ body:has(#workspace > .app-boot-splash) .app-header .header-actions,
 body:has(#workspace > .app-boot-splash) .app-header .desktop-page-tabs {
   display: none !important;
 }
+
+/* Keep the compact mobile journey view scrollable without showing a scrollbar,
+   and let the recorder statistics sit over the bottom of the map. */
+@media (max-width: 760px) {
+  body:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) main {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  body:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) main::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .ticket-wallet-route-map {
+    margin-bottom: 0 !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .ticket-wallet-journey-stage .ticket-wallet-real-map {
+    height: calc(60vh + 177px) !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .track-journey-recorder {
+    position: relative;
+    z-index: 1;
+    margin-top: -58px !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .track-journey-recorder .track-stats {
+    height: 58px;
+    min-height: 58px;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .track-journey-recorder .track-stats > div {
+    min-height: 58px;
+    background: transparent !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .ticket-wallet-real-map .maplibregl-ctrl-bottom-right {
+    bottom: 61px !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .ticket-wallet-map-attribution {
+    bottom: 63px !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .ticket-wallet-fallback-controls {
+    bottom: 61px !important;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-page-head .ticket-wallet-view-switcher [data-ticket-wallet-view="journeys"].active) .ticket-wallet-fallback-attribution {
+    bottom: 63px !important;
+  }
+}
