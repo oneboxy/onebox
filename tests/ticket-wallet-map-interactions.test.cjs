@@ -6,23 +6,28 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
-test('vector map camera follows Leaflet continuously during touch gestures', () => {
+test('routes, nodes and the vector base share one MapLibre camera', () => {
   const app = read('dist/app.js');
-  const mount = app.match(/function ticketWalletMountComicMap\([\s\S]*?\n\}/)?.[0] || '';
+  const mount = app.match(/async function ticketWalletMountUnifiedJourneyMap\([\s\S]*?\n\}/)?.[0] || '';
 
-  assert.match(mount, /map\.on\('move zoom moveend zoomend', syncCamera\)/);
-  assert.match(mount, /if \(disposed \|\| syncFrame\) return/);
-  assert.match(mount, /map\.off\('move zoom moveend zoomend', syncCamera\)/);
+  assert.match(mount, /new maplibre\.Map\(mapOptions\)/);
+  assert.match(mount, /map\.addSource\('ticket-wallet-routes'/);
+  assert.match(mount, /map\.addLayer\(\{\s*id: layerId/);
+  assert.match(mount, /map\.project\(\[Number\(lng\), Number\(lat\)\]\)/);
+  assert.match(mount, /new maplibre\.Marker/);
+  assert.match(mount, /new ResizeObserver/);
+  assert.doesNotMatch(mount, /interactive:\s*false/);
 });
 
 test('locating preserves zoom and provides a route overview return action', () => {
   const app = read('dist/app.js');
   const handler = app.match(/function ticketWalletHandleMapControl\([\s\S]*?\n\}/)?.[0] || '';
 
-  assert.match(handler, /ticketWalletMapRouteOverviewView = \{ center: \[center\.lat, center\.lng\], zoom: activeMap\.getZoom\(\) \}/);
+  assert.match(handler, /ticketWalletMapRouteOverviewView = \{ center, zoom: activeMap\.getZoom\(\) \}/);
   assert.match(handler, /activeMap\.setView\(latlng, activeMap\.getZoom\(\), \{ animate: true, duration: \.38 \}\)/);
+  assert.match(handler, /ticketWalletMapSetView\(activeMap, latlng, activeMap\.getZoom\(\), true\)/);
   assert.match(handler, /if \(ticketWalletMapAtCurrentLocation\) \{ ticketWalletMapReturnToRouteOverview/);
-  assert.match(app, /function ticketWalletMapReturnToRouteOverview\([\s\S]*?map\.setView\(view\.center, view\.zoom/);
+  assert.match(app, /function ticketWalletMapReturnToRouteOverview\([\s\S]*?ticketWalletMapSetView\(map, view\.center, view\.zoom, true\)/);
   assert.doesNotMatch(handler, /Math\.max\(activeMap\.getZoom\(\),\s*13\)/);
 });
 

@@ -278,14 +278,14 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1293'/);
-  assert.match(index, /style\.css\?v=2\.18\.1293/);
-  assert.match(index, /app\.js\?v=2\.18\.1293/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1294'/);
+  assert.match(index, /style\.css\?v=2\.18\.1294/);
+  assert.match(index, /app\.js\?v=2\.18\.1294/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1619'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.1293/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1293/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1620'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.1294/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1294/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
@@ -406,16 +406,16 @@ test('dark journey maps use neutral tiles and theme-adapted route category color
   assert.match(app, /className: 'ticket-wallet-map-track'/);
   assert.match(css, /html:is\(\[data-theme=\"dark\"\], \[data-theme-mode=\"dark-gray\"\]\)/);
   assert.match(css, /filter: grayscale\(1\) saturate\(\.42\) brightness\(\.6\) contrast\(\.94\)/);
-  assert.match(css, /--ticket-wallet-map-route-train: #7f91ca/);
-  assert.match(css, /--ticket-wallet-map-route-flight: #a18ac5/);
-  assert.match(css, /--ticket-wallet-map-route-car: #d1a06f/);
-  assert.match(css, /--ticket-wallet-map-route-ferry: #70b5aa/);
+  assert.match(css, /--ticket-wallet-map-route-train: #91adff/);
+  assert.match(css, /--ticket-wallet-map-route-flight: #c39aff/);
+  assert.match(css, /--ticket-wallet-map-route-car: #f1b471/);
+  assert.match(css, /--ticket-wallet-map-route-ferry: #78d5c4/);
   assert.match(css, /--ticket-wallet-map-node-neutral: #a5afbc/);
   assert.match(css, /--ticket-wallet-map-track-line: #f1f3f5/);
   assert.match(css, /--ticket-wallet-map-route-casing: rgba\(12, 15, 18, \.92\)/);
-  assert.match(app, /waterway: '#304754'/);
-  assert.match(app, /roadMinor: '#1b2026'/);
-  assert.match(app, /line-width', dark \? \(isMajor \? 1\.05 : isRail \? \.72 : \.62\)/);
+  assert.match(app, /waterway: '#1a2832'/);
+  assert.match(app, /roadMinor: '#171c22'/);
+  assert.match(app, /line-width', dark \? \(isMajor \? \.84 : isRail \? \.58 : \.46\)/);
 });
 
 test('journey map label and layout stay quiet while legend filtering remains available', () => {
@@ -504,35 +504,29 @@ test('map controls use compact translucent surfaces and the fullscreen keeps rec
 });
 
 
-test('journey maps use theme-specific vector roads with a raster fallback', () => {
+test('journey maps use a unified MapLibre camera with a compact, theme-aware base', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
 
   assert.match(app, /function ticketWalletMapIsDarkTheme\(\)[\s\S]*?dataset\.theme === 'dark'[\s\S]*?dataset\.themeMode === 'dark-gray'/);
-  assert.match(app, /function ticketWalletMapNeedsVectorBase\(\)[\s\S]*?return true/);
-  assert.match(app, /const colors = dark[\s\S]*?land: '#000000', water: '#000000'/);
+  assert.match(app, /const colors = dark[\s\S]*?land: '#000000', water: '#04070a'/);
+  assert.match(app, /async function ticketWalletMountUnifiedJourneyMap\([\s\S]*?map\.addSource\('ticket-wallet-routes'/);
+  assert.match(app, /map\.addLayer\(\{[\s\S]*?'line-width': \['interpolate', \['linear'\], \['get', 'count'\]/);
+  assert.match(app, /new ResizeObserver\(\(\) => requestAnimationFrame\(resize\)\)/);
+  assert.match(app, /ticket-wallet-map-attribution/);
   assert.match(app, /const isTransportLine = layer\.type === 'line'/);
   assert.match(app, /const isTransportLabel = layer\.type === 'symbol'/);
   assert.match(app, /function ticketWalletSyncJourneyMapTheme\(\)/);
-  assert.match(app, /let waitForDarkStyle = enabled && ticketWalletMapIsDarkTheme\(\)/);
-  assert.match(app, /host\.style\.visibility = enabled && !waitForDarkStyle \? 'visible' : 'hidden'/);
-  assert.match(app, /mapElement\.classList\.add\('is-map-base-loading'\)/);
-  assert.match(app, /if \(!ticketWalletMapIsDarkTheme\(\)\) revealVectorMap\(\)/);
   assert.match(app, /const fallbackTileLayer = L\.tileLayer\(ticketWalletMapTileUrl\(\),[\s\S]*?\)\.addTo\(map\)/);
-  assert.match(app, /element\.classList\.toggle\('is-map-base-fallback', needsVector\)/);
-  assert.match(app, /const preserveTileFallback = \(\) =>[\s\S]*?mapElement\.classList\.remove\('is-map-base-loading'\)[\s\S]*?fallbackTileLayer\.addTo\(map\)/);
-  assert.match(app, /comicMap\.on\('error',[\s\S]*?preserveTileFallback\(\)/);
-  assert.match(app, /Comic vector map timed out; using the standard tile fallback\.[\s\S]*?preserveTileFallback\(\)/);
-  assert.match(app, /if \(fallbackTileLayer && map\.hasLayer\(fallbackTileLayer\)\) map\.removeLayer\(fallbackTileLayer\);\s*mapElement\.classList\.remove\('is-map-base-loading'\);\s*mapElement\.classList\.remove\('is-map-base-fallback'\)/);
-  assert.match(app, /controller\.setEnabled\(needsVector\)/);
-  assert.match(css, /ticket-wallet-real-map\.is-simplified-map:not\(\.is-map-base-fallback\) \.leaflet-tile-pane > \.leaflet-tile-container/);
   const darkMapStyles = css.slice(css.lastIndexOf('/* Journey map dark mode keeps the geography black'));
   assert.match(darkMapStyles, /\.ticket-wallet-real-map,[\s\S]*?background-color: #000/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-controls button,[\s\S]*?background: #000 !important/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-route \{[\s\S]*?opacity: \.74 !important[\s\S]*?filter: none !important/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-marker \{[\s\S]*?background: transparent !important[\s\S]*?box-shadow: 0 0 0 1px #050607 !important/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-legend-item\.is-active[\s\S]*?var\(--route-color\)/);
-  assert.match(darkMapStyles, /\.ticket-wallet-real-map\.is-map-base-loading \.leaflet-tile-pane \{\s*visibility: hidden !important/);
+  assert.match(css, /\.ticket-wallet-route-map \{ padding: 8px; \}/);
+  assert.match(css, /\.ticket-wallet-map-attribution[\s\S]*?font-size: 8px/);
+  assert.match(css, /--ticket-wallet-map-route-train: #91adff/);
 });
 
 
@@ -564,6 +558,6 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1619'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1620'/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
 });
