@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1288';
+const APP_VERSION = '2.18.1289';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -2135,6 +2135,7 @@ function applyTheme() {
     button.dataset.themeMode = state.theme;
     button.dataset.resolvedTheme = resolved;
   }
+  ticketWalletSyncJourneyMapTheme();
 }
 function renderHeaderControls() {
   const visibility = { notifyBtn: false, themeBtn: false, languageBtn: false, settingsBtn: false };
@@ -6667,12 +6668,18 @@ function ticketWalletLoadComicMapLibre() {
   })();
   return ticketWalletComicMapLibrePromise;
 }
-function ticketWalletApplyComicMapStyle(map) {
+function ticketWalletMapIsDarkTheme() {
+  return document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.themeMode === 'dark-gray';
+}
+function ticketWalletMapNeedsVectorBase() {
+  return ticketWalletMapMode === 'simplified' || ticketWalletMapIsDarkTheme();
+}
+function ticketWalletApplyComicMapStyle(map, simplified = ticketWalletMapMode === 'simplified') {
   if (!map || !map.isStyleLoaded()) return;
-  const dark = document.documentElement.dataset.theme === 'dark';
+  const dark = ticketWalletMapIsDarkTheme();
   const colors = dark
-    ? { land: '#202529', water: '#2b383c', waterEdge: '#3a4a4b', landcover: '#2b3731', label: '#aab8b3' }
-    : { land: '#faf8f2', water: '#deeaec', waterEdge: '#c7d8da', landcover: '#e7ece3', label: '#707d78' };
+    ? { land: '#000000', water: '#000000', waterEdge: '#15191e', landcover: '#050607', label: '#858e98', waterLabel: '#58636e', roadMajor: '#30363e', roadMinor: '#1a1f25', rail: '#252b32', boundary: '#20252b' }
+    : { land: '#faf8f2', water: '#deeaec', waterEdge: '#c7d8da', landcover: '#e7ece3', label: '#707d78', waterLabel: '#707d78', roadMajor: '#aab4bb', roadMinor: '#c5ced2', rail: '#9aa7ad', boundary: '#c3cccf' };
   const layers = map.getStyle()?.layers || [];
   const transportPattern = /rail|railway|transit|subway|tram|transport|road|street|highway|motorway|bridge|tunnel|route|aeroway|ferry|cycleway|footway|path|parking|station/i;
   const featureNoisePattern = /poi|amenity|shop|housenumber|address|building/i;
@@ -6685,9 +6692,13 @@ function ticketWalletApplyComicMapStyle(map) {
     const isLandcover = layer.type === 'fill' && /landcover|land_cover|park|forest|wood|grass/i.test(key);
     const isPlaceLabel = layer.type === 'symbol' && /place|settlement|city|town|village|country|state|region/i.test(key);
     const isWaterLabel = layer.type === 'symbol' && /water_name|waterway_name|waterway_label|water_label/i.test(key);
+    const isTransportLine = layer.type === 'line' && /transport|road|street|highway|motorway|rail|transit|subway|tram|ferry/i.test(key);
+    const isTransportLabel = layer.type === 'symbol' && transportPattern.test(key);
+    const isBoundary = layer.type === 'line' && /boundary|admin/i.test(key);
     const hasTransportNoise = transportPattern.test(key);
     const hasFeatureNoise = featureNoisePattern.test(key);
-    const visible = isBackground || ((!hasTransportNoise && !hasFeatureNoise) && (isWaterFill || isWaterwayLine || isLandcover || isPlaceLabel || isWaterLabel));
+    const visible = isBackground || ((!hasFeatureNoise && (isWaterFill || isWaterwayLine || isLandcover || isPlaceLabel || isWaterLabel))
+      || (!simplified && (isTransportLine || isTransportLabel || isBoundary)));
     try { map.setLayoutProperty(layer.id, 'visibility', visible ? 'visible' : 'none'); } catch {}
     if (!visible) continue;
     if (isBackground) {
@@ -6698,22 +6709,39 @@ function ticketWalletApplyComicMapStyle(map) {
       try { map.setPaintProperty(layer.id, 'fill-opacity', .9); } catch {}
     } else if (isWaterwayLine) {
       try { map.setPaintProperty(layer.id, 'line-color', colors.waterEdge); } catch {}
-      try { map.setPaintProperty(layer.id, 'line-opacity', .38); } catch {}
-      try { map.setPaintProperty(layer.id, 'line-width', 1); } catch {}
+      try { map.setPaintProperty(layer.id, 'line-opacity', dark ? .5 : .38); } catch {}
+      try { map.setPaintProperty(layer.id, 'line-width', dark ? 1.1 : 1); } catch {}
     } else if (isLandcover) {
       try { map.setPaintProperty(layer.id, 'fill-color', colors.landcover); } catch {}
-      try { map.setPaintProperty(layer.id, 'fill-opacity', .34); } catch {}
+      try { map.setPaintProperty(layer.id, 'fill-opacity', dark ? .88 : .34); } catch {}
+    } else if (isTransportLine && !simplified) {
+      const keyLower = key.toLowerCase();
+      const isRail = /rail|railway|transit|subway|tram/i.test(keyLower);
+      const isMajor = /motorway|trunk|primary|major|highway/i.test(keyLower);
+      try { map.setPaintProperty(layer.id, 'line-color', isRail ? colors.rail : isMajor ? colors.roadMajor : colors.roadMinor); } catch {}
+      try { map.setPaintProperty(layer.id, 'line-opacity', dark ? (isMajor ? .78 : .52) : (isMajor ? .72 : .42)); } catch {}
+      try { map.setPaintProperty(layer.id, 'line-width', dark ? (isMajor ? 1.45 : isRail ? 1.05 : .8) : (isMajor ? 1.25 : .75)); } catch {}
+    } else if (isBoundary && !simplified) {
+      try { map.setPaintProperty(layer.id, 'line-color', colors.boundary); } catch {}
+      try { map.setPaintProperty(layer.id, 'line-opacity', dark ? .48 : .36); } catch {}
+    } else if (isTransportLabel && !simplified) {
+      try { map.setPaintProperty(layer.id, 'text-color', dark ? '#68727d' : '#839096'); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-halo-color', colors.land); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-halo-width', 1.1); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-halo-blur', .3); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-opacity', dark ? .72 : .68); } catch {}
     } else if (isPlaceLabel || isWaterLabel) {
-      try { map.setPaintProperty(layer.id, 'text-color', colors.label); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-color', isWaterLabel ? colors.waterLabel : colors.label); } catch {}
       try { map.setPaintProperty(layer.id, 'text-halo-color', colors.land); } catch {}
       try { map.setPaintProperty(layer.id, 'text-halo-width', 1.2); } catch {}
       try { map.setPaintProperty(layer.id, 'text-halo-blur', .35); } catch {}
-      try { map.setPaintProperty(layer.id, 'text-opacity', .82); } catch {}
+      try { map.setPaintProperty(layer.id, 'text-opacity', dark ? .88 : .82); } catch {}
     }
   }
 }
 
 function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
+  if (map.__ticketWalletComicMapController) return map.__ticketWalletComicMapController;
   if (!maplibre?.Map) throw Error('MapLibre GL is unavailable');
   const host = L.DomUtil.create('div', 'ticket-wallet-comic-vector-layer');
   const initialSize = map.getSize();
@@ -6746,35 +6774,40 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   });
   let disposed = false;
   let settled = false;
+  let enabled = ticketWalletMapNeedsVectorBase();
+  let failed = false;
   let comicMapRemoved = false;
   let syncFrame = 0;
   let settlementTimer = 0;
   const mapElement = map.getContainer();
   const vectorAttribution = '<a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+  host.style.visibility = enabled ? 'visible' : 'hidden';
   const removeComicMap = () => {
     if (comicMapRemoved) return;
     comicMapRemoved = true;
     comicMap.remove();
   };
   const applyStyle = () => {
-    if (comicMap.isStyleLoaded()) ticketWalletApplyComicMapStyle(comicMap);
+    if (comicMap.isStyleLoaded()) ticketWalletApplyComicMapStyle(comicMap, ticketWalletMapMode === 'simplified');
   };
   const preserveTileFallback = () => {
-    if (disposed) return;
+    if (disposed || failed) return;
+    failed = true;
     settled = true;
     window.clearTimeout(settlementTimer);
+    host.style.visibility = 'hidden';
     mapElement.classList.add('is-map-base-fallback');
     if (fallbackTileLayer && !map.hasLayer(fallbackTileLayer)) fallbackTileLayer.addTo(map);
     map.attributionControl.removeAttribution(vectorAttribution);
+    if (map.__ticketWalletComicMapController === controller) delete map.__ticketWalletComicMapController;
     removeComicMap();
     host.remove();
   };
   const revealVectorMap = () => {
-    if (disposed || settled || !comicMap.isStyleLoaded()) return;
+    if (disposed || failed || !enabled || settled || !comicMap.isStyleLoaded()) return;
     if (typeof comicMap.areTilesLoaded === 'function' && !comicMap.areTilesLoaded()) return;
     applyStyle();
-    // The simplified canvas is intentionally useful even when a region has
-    // no water or city features: its quiet land color is the base map.
+    // The subdued base remains useful even when a region has few geographic features.
     if (fallbackTileLayer && map.hasLayer(fallbackTileLayer)) map.removeLayer(fallbackTileLayer);
     mapElement.classList.remove('is-map-base-fallback');
     map.attributionControl.addAttribution(vectorAttribution);
@@ -6813,6 +6846,24 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     host.style.height = Math.max(1, Math.round(size.y)) + 'px';
     comicMap.resize();
   };
+  const setEnabled = (nextEnabled) => {
+    if (disposed || failed) return;
+    enabled = Boolean(nextEnabled);
+    host.style.visibility = enabled ? 'visible' : 'hidden';
+    if (!enabled) {
+      settled = true;
+      window.clearTimeout(settlementTimer);
+      mapElement.classList.add('is-map-base-fallback');
+      if (fallbackTileLayer && !map.hasLayer(fallbackTileLayer)) fallbackTileLayer.addTo(map);
+      map.attributionControl.removeAttribution(vectorAttribution);
+      return;
+    }
+    settled = false;
+    applyStyle();
+    if (comicMap.isStyleLoaded()) requestAnimationFrame(revealVectorMap);
+  };
+  const controller = { setEnabled, map: comicMap };
+  map.__ticketWalletComicMapController = controller;
   map.on('moveend zoomend', syncCamera);
   map.on('resize', resize);
   requestAnimationFrame(resize);
@@ -6822,8 +6873,11 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     console.warn('Comic vector map timed out; using the standard tile fallback.');
     preserveTileFallback();
   }, 8000);
-  const themeObserver = new MutationObserver(applyStyle);
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const themeObserver = new MutationObserver(() => {
+    applyStyle();
+    setEnabled(ticketWalletMapNeedsVectorBase());
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-theme-mode'] });
   map.once('unload', () => {
     disposed = true;
     window.clearTimeout(settlementTimer);
@@ -6831,9 +6885,31 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     themeObserver.disconnect();
     map.off('moveend zoomend', syncCamera);
     map.off('resize', resize);
+    if (map.__ticketWalletComicMapController === controller) delete map.__ticketWalletComicMapController;
     removeComicMap();
   });
-  return comicMap;
+  return controller;
+}
+function ticketWalletSyncJourneyMapTheme() {
+  const map = ticketWalletLeafletMap;
+  if (!map || !ticketWalletLeafletMapElement?.isConnected) return;
+  const needsVector = ticketWalletMapNeedsVectorBase();
+  const controller = map.__ticketWalletComicMapController;
+  if (controller) {
+    controller.setEnabled(needsVector);
+    return;
+  }
+  if (!needsVector || map.__ticketWalletComicMapPromise) return;
+  const element = ticketWalletLeafletMapElement;
+  const promise = ticketWalletLoadComicMapLibre().then((maplibre) => {
+    if (ticketWalletLeafletMap !== map || !element.isConnected || !ticketWalletMapNeedsVectorBase()) return;
+    ticketWalletMountComicMap(map.__ticketWalletLeaflet, map, maplibre, map.__ticketWalletFallbackTileLayer);
+  }).catch((error) => {
+    console.warn('Dark journey map could not load the vector base; keeping the raster tile fallback.', error);
+  }).finally(() => {
+    if (map.__ticketWalletComicMapPromise === promise) delete map.__ticketWalletComicMapPromise;
+  });
+  map.__ticketWalletComicMapPromise = promise;
 }
 function ticketWalletMapTileUrl() {
   return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -7374,6 +7450,20 @@ async function hydrateTicketWalletMap() {
     const L = await ticketWalletLoadLeaflet();
     if (token !== ticketWalletLeafletRenderToken || !element.isConnected) return;
     const isSimplifiedMap = ticketWalletMapMode === 'simplified';
+    let needsVector = ticketWalletMapNeedsVectorBase();
+    let comicMapLibre = null;
+    if (needsVector) {
+      try { comicMapLibre = await ticketWalletLoadComicMapLibre(); }
+      catch (error) { console.warn('Journey vector map is unavailable; keeping the raster tile fallback.', error); }
+      if (token !== ticketWalletLeafletRenderToken || !element.isConnected) return;
+    }
+    needsVector = ticketWalletMapNeedsVectorBase();
+    if (needsVector && !comicMapLibre) {
+      try { comicMapLibre = await ticketWalletLoadComicMapLibre(); }
+      catch (error) { console.warn('Journey vector map is unavailable; keeping the raster tile fallback.', error); }
+      if (token !== ticketWalletLeafletRenderToken || !element.isConnected) return;
+      needsVector = ticketWalletMapNeedsVectorBase();
+    }
     element.innerHTML = '';
     element.classList.toggle('is-simplified-map', isSimplifiedMap);
     const mapMaxZoom = 19;
@@ -7382,7 +7472,9 @@ async function hydrateTicketWalletMap() {
     element.__ticketWalletLeaflet = L;
     if (isSimplifiedMap) element.insertAdjacentHTML('afterbegin', ticketWalletComicFilterMarkup());
     const fallbackTileLayer = L.tileLayer(ticketWalletMapTileUrl(), { maxZoom: mapMaxZoom, detectRetina: true, attribution: ticketWalletMapTileAttribution() }).addTo(map);
-    element.classList.toggle('is-map-base-fallback', isSimplifiedMap);
+    map.__ticketWalletLeaflet = L;
+    map.__ticketWalletFallbackTileLayer = fallbackTileLayer;
+    element.classList.toggle('is-map-base-fallback', needsVector);
     const mapControls = L.control({ position: 'bottomright' });
     mapControls.onAdd = () => {
       const container = L.DomUtil.create('div', 'leaflet-control ticket-wallet-map-controls-wrap');
@@ -7529,9 +7621,9 @@ async function hydrateTicketWalletMap() {
       map.setView(pendingView?.center || viewport.center, pendingView?.zoom || viewport.zoom);
       ticketWalletMapPendingView = null;
     }
-    if (isSimplifiedMap && comicMapLibre?.Map) {
+    if (needsVector && comicMapLibre?.Map) {
       try { ticketWalletMountComicMap(L, map, comicMapLibre, fallbackTileLayer); }
-      catch (error) { console.warn('Illustrated map could not be mounted; keeping the paper background.', error); }
+      catch (error) { console.warn('Journey vector map could not be mounted; keeping the raster tile fallback.', error); }
     }
     ticketWalletLeafletMap = map;
     ticketWalletLeafletMapElement = element;

@@ -264,15 +264,15 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1277'/);
-  assert.match(index, /style\.css\?v=2\.18\.980/);
-  assert.match(index, /app\.js\?v=2\.18\.1277/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.301/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1289'/);
+  assert.match(index, /style\.css\?v=2\.18\.987/);
+  assert.match(index, /app\.js\?v=2\.18\.1289/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1598'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.980/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1277/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.301/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1615'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.987/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1289/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
 
@@ -443,7 +443,8 @@ test('journey map legend uses short labels, no count or panel, and wraps over th
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item,[\s\S]*?background: color-mix\(in srgb, var\(--panel\) 34%, transparent\) !important/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item\.is-active \{[^}]*border-color: color-mix\(in srgb, var\(--route-color\) 42%, transparent\) !important/);
   assert.match(css, /ticket-wallet-map-overlay \.ticket-wallet-map-legend-item\.is-dimmed \{[^}]*opacity: \.48 !important/);
-  const selectedStyleStart = css.lastIndexOf('body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-style-button[aria-pressed="true"]');
+  const darkMapStylesStart = css.indexOf('/* Journey map dark mode keeps the geography black');
+  const selectedStyleStart = css.lastIndexOf('body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-style-button[aria-pressed="true"]', darkMapStylesStart);
   const selectedStyleEnd = css.indexOf('}', selectedStyleStart);
   const selectedStyle = css.slice(selectedStyleStart, selectedStyleEnd);
   assert.match(selectedStyle, /border-color: var\(--line\) !important/);
@@ -486,17 +487,30 @@ test('map controls use compact translucent surfaces and the fullscreen keeps rec
 });
 
 
-test('simplified map keeps standard tiles as fallback until the vector base loads', () => {
+test('dark and simplified journey maps keep standard tiles as fallback until the vector base loads', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
 
+  assert.match(app, /function ticketWalletMapIsDarkTheme\(\)[\s\S]*?dataset\.theme === 'dark'[\s\S]*?dataset\.themeMode === 'dark-gray'/);
+  assert.match(app, /function ticketWalletMapNeedsVectorBase\(\)[\s\S]*?ticketWalletMapMode === 'simplified' \|\| ticketWalletMapIsDarkTheme\(\)/);
+  assert.match(app, /const colors = dark[\s\S]*?land: '#000000', water: '#000000'/);
+  assert.match(app, /const isTransportLine = layer\.type === 'line'/);
+  assert.match(app, /const isTransportLabel = layer\.type === 'symbol'/);
+  assert.match(app, /function ticketWalletSyncJourneyMapTheme\(\)/);
   assert.match(app, /const fallbackTileLayer = L\.tileLayer\(ticketWalletMapTileUrl\(\),[\s\S]*?\)\.addTo\(map\)/);
-  assert.match(app, /element\.classList\.toggle\('is-map-base-fallback', isSimplifiedMap\)/);
+  assert.match(app, /element\.classList\.toggle\('is-map-base-fallback', needsVector\)/);
   assert.match(app, /const preserveTileFallback = \(\) =>[\s\S]*?fallbackTileLayer\.addTo\(map\)/);
   assert.match(app, /comicMap\.on\('error',[\s\S]*?preserveTileFallback\(\)/);
   assert.match(app, /Comic vector map timed out; using the standard tile fallback\.[\s\S]*?preserveTileFallback\(\)/);
   assert.match(app, /if \(fallbackTileLayer && map\.hasLayer\(fallbackTileLayer\)\) map\.removeLayer\(fallbackTileLayer\);\s*mapElement\.classList\.remove\('is-map-base-fallback'\)/);
+  assert.match(app, /controller\.setEnabled\(needsVector\)/);
   assert.match(css, /ticket-wallet-real-map\.is-simplified-map:not\(\.is-map-base-fallback\) \.leaflet-tile-pane > \.leaflet-tile-container/);
+  const darkMapStyles = css.slice(css.lastIndexOf('/* Journey map dark mode keeps the geography black'));
+  assert.match(darkMapStyles, /\.ticket-wallet-real-map,[\s\S]*?background-color: #000/);
+  assert.match(darkMapStyles, /\.ticket-wallet-map-controls button,[\s\S]*?background: #000 !important/);
+  assert.match(darkMapStyles, /\.ticket-wallet-map-route \{[\s\S]*?stroke-width: 1\.8px !important/);
+  assert.match(darkMapStyles, /\.ticket-wallet-map-marker \{[\s\S]*?background: #000 !important/);
+  assert.match(darkMapStyles, /\.ticket-wallet-map-legend-item\.is-active[\s\S]*?var\(--route-color\)/);
 });
 
 
@@ -527,7 +541,7 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.301/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1598'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.301/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1615'/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
 });
