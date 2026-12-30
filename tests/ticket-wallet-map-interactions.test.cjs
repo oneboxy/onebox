@@ -111,16 +111,16 @@ test('journey overview is less zoomed and mobile recording stats stay legible ab
 
 test('default journey overview starts one zoom step wider while focused routes keep their zoom', () => {
   const app = read('dist/app.js');
-  const viewport = app.match(/function ticketWalletMapViewport\\(points, width, height, zoomOffset = 0\\) \\{[\\s\\S]*?\\n\\}/)?.[0] || '';
-  const fallback = app.match(/function ticketWalletFallbackMap\\([\\s\\S]*?\\n\\}/)?.[0] || '';
-  const mount = app.match(/async function ticketWalletMountUnifiedJourneyMap\\([\\s\\S]*?\\n\\}/)?.[0] || '';
+  const viewport = app.match(/function ticketWalletMapViewport\(points, width, height, zoomOffset = 0\) \{[\s\S]*?\n\}/)?.[0] || '';
+  const fallback = app.match(/function ticketWalletFallbackMap\([\s\S]*?\n\}/)?.[0] || '';
+  const mount = app.match(/async function ticketWalletMountUnifiedJourneyMap\([\s\S]*?\n\}/)?.[0] || '';
 
-  assert.match(viewport, /const baseZoom = points\\.length > 1 \\? ticketWalletMapFitZoom\\(points, width, height\\) : 9/);
-  assert.match(viewport, /const zoom = Math\\.max\\(1, baseZoom \\+ zoomOffset\\)/);
-  assert.match(fallback, /const zoomOffset = focusPoints\\.length \\? 0 : -1/);
-  assert.match(mount, /ticketWalletMapViewport\\(pointsForBounds, element\\.clientWidth \\|\\| 680, element\\.clientHeight \\|\\| 360, -1\\)/);
-  assert.match(app, /ticketWalletMapViewport\\(bounds\\.map\\(\\(point\\) => \\[point\\.lat, point\\.lng\\]\\), element\\.clientWidth \\|\\| 680, element\\.clientHeight \\|\\| 360, -1\\)/);
-});
+  assert.match(viewport, /const baseZoom = points\.length > 1 \? ticketWalletMapFitZoom\(points, width, height\) : 9/);
+  assert.match(viewport, /const zoom = Math\.max\(1, baseZoom \+ zoomOffset\)/);
+  assert.match(fallback, /const zoomOffset = focusPoints\.length \? 0 : -1/);
+  assert.match(mount, /ticketWalletMapViewport\(pointsForBounds, element\.clientWidth \|\| 680, element\.clientHeight \|\| 360, -1\)/);
+  assert.match(app, /ticketWalletMapViewport\(bounds\.map\(\(point\) => \[point\.lat, point\.lng\]\), element\.clientWidth \|\| 680, element\.clientHeight \|\| 360, -1\)/);
+});;
 
 test('dark vector map transforms the style through the pinned MapLibre setStyle API', () => {
   const app = read('dist/app.js');
