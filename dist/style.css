@@ -23347,3 +23347,97 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-map-a
   .ticket-wallet-route-map-canvas { border-radius: 14px; }
   .ticket-wallet-real-map .maplibregl-ctrl-bottom-right .ticket-wallet-map-controls-wrap { margin: 7px !important; }
 }
+
+/* The journey map is edge-to-edge; its six compact filters stay on one row. */
+body:has(.ticket-wallet-page) .ticket-wallet-route-map {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay {
+  top: 6px !important;
+  right: 6px !important;
+  left: 6px !important;
+  z-index: 650;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  flex-wrap: nowrap;
+  overflow: visible;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-item,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-item:hover,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-item.is-active {
+  display: grid !important;
+  grid-template-columns: 13px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0;
+  height: 26px !important;
+  min-height: 26px !important;
+  gap: 2px;
+  padding: 2px 3px !important;
+  border-width: 1px !important;
+  border-radius: 7px;
+  font-size: 9px !important;
+  line-height: 1.1;
+  text-align: center;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-icon,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-icon svg {
+  width: 13px !important;
+  height: 13px !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-item > span:not(.ticket-wallet-map-legend-icon) {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-item > i,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-overlay .ticket-wallet-map-legend-item > b {
+  display: none !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-real-map .maplibregl-ctrl-bottom-right .ticket-wallet-map-controls-wrap {
+  margin: 3px !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-real-map .ticket-wallet-map-controls { gap: 3px; }
+body:has(.ticket-wallet-page) .ticket-wallet-real-map .ticket-wallet-map-controls button {
+  width: 30px !important;
+  height: 30px !important;
+  flex-basis: 30px !important;
+  border-radius: 8px !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-real-map .ticket-wallet-map-controls button svg {
+  width: 16px !important;
+  height: 16px !important;
+  stroke-width: 2.1;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-real-map .ticket-wallet-fallback-controls {
+  top: auto;
+  right: 3px;
+  bottom: 3px;
+  left: auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-real-map .ticket-wallet-fallback-attribution {
+  right: auto;
+  left: 6px;
+}
