@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1302';
+const APP_VERSION = '2.18.1303';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7129,9 +7129,10 @@ function ticketWalletMapUnproject(point, zoom) {
 function ticketWalletMapFitZoom(points, width, height) {
   if (points.length < 2) return 9; for (let zoom = 8; zoom >= 4; zoom -= 1) { const projected = points.map((point) => ticketWalletMapProject(point, zoom)); const spanX = Math.max(...projected.map((point) => point.x)) - Math.min(...projected.map((point) => point.x)); const spanY = Math.max(...projected.map((point) => point.y)) - Math.min(...projected.map((point) => point.y)); if (spanX <= Math.max(180, width - 96) && spanY <= Math.max(120, height - 96)) return zoom; } return 4;
 }
-function ticketWalletMapViewport(points, width, height) {
+function ticketWalletMapViewport(points, width, height, zoomOffset = 0) {
   if (!points.length) return { center: [35.8617, 104.1954], zoom: 4 };
-  const zoom = points.length > 1 ? ticketWalletMapFitZoom(points, width, height) : 9;
+  const baseZoom = points.length > 1 ? ticketWalletMapFitZoom(points, width, height) : 9;
+  const zoom = Math.max(1, baseZoom + zoomOffset);
   const projected = points.map((point) => ticketWalletMapProject(point, zoom));
   const midpoint = { x: (Math.min(...projected.map((point) => point.x)) + Math.max(...projected.map((point) => point.x))) / 2, y: (Math.min(...projected.map((point) => point.y)) + Math.max(...projected.map((point) => point.y))) / 2 };
   return { center: ticketWalletMapUnproject(midpoint, zoom), zoom };
@@ -7187,7 +7188,8 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
       const focusedPlace = ticketWalletMapFocusId ? geocodedPlaces.find((place) => place.entry.group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
       const focusPoints = focused ? [focused.from, focused.to].filter(Boolean) : focusedPlace?.point ? [focusedPlace.point] : [];
       const viewPoints = focusPoints.length ? focusPoints : contextPoints.length ? contextPoints : allPoints;
-      const viewport = viewPoints.length ? ticketWalletMapViewport(viewPoints, width, height) : ticketWalletMapViewportContext || ticketWalletMapViewport([], width, height);
+      const zoomOffset = focusPoints.length ? 0 : -1;
+      const viewport = viewPoints.length ? ticketWalletMapViewport(viewPoints, width, height, zoomOffset) : ticketWalletMapViewportContext || ticketWalletMapViewport([], width, height);
       if (viewPoints.length) ticketWalletMapViewportContext = viewport;
       controller.zoom = viewport.zoom;
       controller.center = [...viewport.center];
@@ -7503,7 +7505,7 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
     track.coordinates.forEach(([lng, lat]) => pointsForBounds.push([lat, lng]));
     (track.waypoints || []).forEach((point) => { if (Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))) pointsForBounds.push([Number(point.lat), Number(point.lng)]); });
   });
-  const viewport = ticketWalletMapViewport(pointsForBounds, element.clientWidth || 680, element.clientHeight || 360);
+  const viewport = ticketWalletMapViewport(pointsForBounds, element.clientWidth || 680, element.clientHeight || 360, -1);
   ticketWalletMapViewportContext = viewport;
   const startCenter = viewport.center;
   const mapStyleUrl = 'https://tiles.openfreemap.org/styles/bright';
@@ -7934,7 +7936,7 @@ async function hydrateTicketWalletMap() {
       });
     });
 
-    const viewport = ticketWalletMapViewport(bounds.map((point) => [point.lat, point.lng]), element.clientWidth || 680, element.clientHeight || 360);
+    const viewport = ticketWalletMapViewport(bounds.map((point) => [point.lat, point.lng]), element.clientWidth || 680, element.clientHeight || 360, -1);
     ticketWalletMapViewportContext = viewport;
     const focused = ticketWalletMapFocusId ? geocoded.find(({ group }) => group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
     const focusedPlace = ticketWalletMapFocusId ? geocodedPlaces.find(({ entry, point }) => Boolean(point) && entry.group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
