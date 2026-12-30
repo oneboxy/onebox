@@ -18038,9 +18038,6 @@ body.dev-tools-fullscreen .dev-tools-page.dev-is-fullscreen {
 }
 
 .ticket-wallet-map-legend-item { font-family: inherit; font-size: 10px; font-weight: 700; line-height: 1.2; }
-.ticket-wallet-fallback-controls { display: block; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.ticket-wallet-fallback-attribution { background: color-mix(in srgb, var(--panel) 90%, transparent); color: var(--muted); }
-
 
 /* Single map-style switch and a deliberately sparse journey canvas */
 .ticket-wallet-map-controls { min-width: 42px; }
@@ -23233,3 +23230,36 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) .ticket-wallet-fallb
   fill: #080a0d;
   stroke: color-mix(in srgb, var(--route-color) 54%, #343a42);
 }
+
+/* Keep the final map-control styles above late theme overrides. */
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button {
+  width: 34px !important; height: 34px !important; flex-basis: 34px !important;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--line)) !important;
+  border-radius: 10px !important; background: color-mix(in srgb, var(--panel) 88%, transparent) !important;
+  color: var(--ink) !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 16%, transparent) !important;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .12s ease;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button + button { border-top-color: color-mix(in srgb, var(--ink) 22%, var(--line)) !important; }
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button svg { width: 16px !important; height: 16px !important; }
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button.is-pressed,
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button:active { border-color: color-mix(in srgb, var(--primary) 70%, var(--line)) !important; background: color-mix(in srgb, var(--primary) 20%, var(--panel)) !important; color: var(--primary) !important; transform: scale(.94); }
+body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button:focus:not(:focus-visible) { outline: none; }
+@media (hover: none) {
+  body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button:hover { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)) !important; background: color-mix(in srgb, var(--panel) 88%, transparent) !important; color: var(--ink) !important; transform: none; }
+}
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button { border-color: #46515d !important; background: rgba(12, 16, 22, .94) !important; color: #e1e7ee !important; box-shadow: 0 2px 9px rgba(0, 0, 0, .3) !important; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button + button { border-top-color: #46515d !important; }
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button.is-pressed,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-route-map-canvas .ticket-wallet-map-controls button:active { border-color: #5598ff !important; background: #18283c !important; color: #9cc5ff !important; }
+.ticket-wallet-map-current-location-icon { border: 0; background: transparent; }
+.ticket-wallet-map-current-location-marker { position: relative; display: grid; width: 22px; height: 22px; place-items: center; }
+.ticket-wallet-map-current-location-dot { position: relative; z-index: 2; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: #2678f2; box-shadow: 0 0 0 2px rgba(38, 120, 242, .72); }
+.ticket-wallet-map-current-location-direction { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; transform: rotate(var(--ticket-wallet-map-heading)); transform-origin: center; }
+.ticket-wallet-map-current-location-direction svg { width: 19px; height: 19px; overflow: visible; fill: #2678f2; stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
+.ticket-wallet-map-current-location-accuracy { stroke: #4b9bff; stroke-opacity: .68; stroke-width: 1; fill: #3182f6; fill-opacity: .1; }
+.ticket-wallet-fallback-location-accuracy { fill: rgba(49, 130, 246, .1); stroke: rgba(75, 155, 255, .68); stroke-width: 1; }
+.ticket-wallet-fallback-location-halo { fill: #2678f2; stroke: #fff; stroke-width: 2; }
+.ticket-wallet-fallback-location-dot { fill: #fff; stroke: #2678f2; stroke-width: 1.5; }
+.ticket-wallet-fallback-location-direction { fill: #2678f2; stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }

@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1292';
+const APP_VERSION = '2.18.1293';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6595,6 +6595,7 @@ function ticketWalletReadMapMode() {
   try { return localStorage.getItem('onebox.ticket-wallet-map-mode') === 'simplified' ? 'simplified' : 'standard'; } catch { return 'standard'; }
 }
 let ticketWalletMapMode = ticketWalletReadMapMode(); let ticketWalletMapPendingView = null;
+let ticketWalletMapRouteOverviewView = null; let ticketWalletMapAtCurrentLocation = false; let ticketWalletMapCurrentLocation = null;
 function ticketWalletComicFilterMarkup() {
   return '<svg class="ticket-wallet-comic-filter-defs" aria-hidden="true" focusable="false"><defs><filter id="ticket-wallet-comic-map-filter" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="saturate" values=".48" result="muted-ink"/><feTurbulence type="fractalNoise" baseFrequency=".008 .012" numOctaves="2" seed="13" result="line-wobble"/><feDisplacementMap in="muted-ink" in2="line-wobble" scale=".42" xChannelSelector="R" yChannelSelector="G" result="wobbled"/><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="2" seed="5" result="paper-grain"/><feColorMatrix in="paper-grain" type="saturate" values="0" result="mono-grain"/><feComponentTransfer in="mono-grain" result="soft-grain"><feFuncA type="table" tableValues="0 .012"/></feComponentTransfer><feBlend in="wobbled" in2="soft-grain" mode="multiply"/></filter></defs></svg>';
 }
@@ -6834,8 +6835,7 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   });
   if (comicMap.isStyleLoaded()) applyStyle();
   const syncCamera = () => {
-    if (disposed) return;
-    if (syncFrame) cancelAnimationFrame(syncFrame);
+    if (disposed || syncFrame) return;
     syncFrame = requestAnimationFrame(() => {
       syncFrame = 0;
       if (disposed) return;
@@ -6877,7 +6877,7 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
   };
   const controller = { setEnabled, map: comicMap };
   map.__ticketWalletComicMapController = controller;
-  map.on('moveend zoomend', syncCamera);
+  map.on('move zoom moveend zoomend', syncCamera);
   map.on('resize', resize);
   requestAnimationFrame(resize);
   settlementTimer = window.setTimeout(() => {
@@ -6896,7 +6896,7 @@ function ticketWalletMountComicMap(L, map, maplibre, fallbackTileLayer) {
     window.clearTimeout(settlementTimer);
     if (syncFrame) cancelAnimationFrame(syncFrame);
     themeObserver.disconnect();
-    map.off('moveend zoomend', syncCamera);
+    map.off('move zoom moveend zoomend', syncCamera);
     map.off('resize', resize);
     if (map.__ticketWalletComicMapController === controller) delete map.__ticketWalletComicMapController;
     removeComicMap();
@@ -6932,12 +6932,12 @@ function ticketWalletMapTileAttribution() {
 }
 function ticketWalletMapControlMarkup() {
   const labels = state.language === 'en'
-    ? { zoomIn: 'Zoom in', zoomOut: 'Zoom out', locate: 'Locate me', fullscreen: 'Toggle fullscreen', toStandard: 'Switch to standard map', toSimplified: 'Switch to simplified map' }
-    : { zoomIn: '放大地图', zoomOut: '缩小地图', locate: '定位到当前位置', fullscreen: '切换全屏', toStandard: '切换为标准地图', toSimplified: '切换为简化地图' };
+    ? { zoomIn: 'Zoom in', zoomOut: 'Zoom out', locate: ticketWalletMapAtCurrentLocation ? 'Return to route overview' : 'Locate me', fullscreen: 'Toggle fullscreen', toStandard: 'Switch to standard map', toSimplified: 'Switch to simplified map' }
+    : { zoomIn: '放大地图', zoomOut: '缩小地图', locate: ticketWalletMapAtCurrentLocation ? '返回路线总览' : '定位到当前位置', fullscreen: '切换全屏', toStandard: '切换为标准地图', toSimplified: '切换为简化地图' };
   const icons = {
     'zoom-in': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     'zoom-out': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
-    locate: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
+    locate: ticketWalletMapLocateControlIcon(),
     fullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5h-5v5M15.5 3.5h5v5M20.5 15.5v5h-5M8.5 20.5h-5v-5"/></svg>',
     'map-mode': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.7-9 4.8-9-4.8L12 3Z"/><path d="m4 12 8 4.2 8-4.2M4 16.5l8 4.2 8-4.2"/></svg>',
   };
@@ -6948,6 +6948,34 @@ function ticketWalletMapControlMarkup() {
   const modeLabel = ticketWalletMapMode === 'standard' ? labels.toSimplified : labels.toStandard;
   const modeButton = '<button type="button" class="ticket-wallet-map-style-button" data-ticket-wallet-map-mode="' + nextMode + '" aria-pressed="' + (ticketWalletMapMode === 'simplified' ? 'true' : 'false') + '" aria-label="' + escapeHtml(modeLabel) + '" title="' + escapeHtml(modeLabel) + '">' + icons['map-mode'] + '</button>';
   return '<div class="ticket-wallet-map-controls" role="group" aria-label="' + escapeHtml(state.language === 'en' ? 'Map controls' : '地图控件') + '">' + actions.map(([action, label]) => '<button type="button" data-ticket-wallet-map-action="' + action + '" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + icons[action] + '</button>').join('') + modeButton + '</div>';
+}
+function ticketWalletMapBindControlFeedback(container) {
+  container?.querySelectorAll('.ticket-wallet-map-controls button').forEach((button) => {
+    const clearPressed = () => button.classList.remove('is-pressed');
+    button.addEventListener('pointerdown', () => button.classList.add('is-pressed'));
+    button.addEventListener('pointerup', clearPressed);
+    button.addEventListener('pointercancel', clearPressed);
+    button.addEventListener('pointerleave', clearPressed);
+    button.addEventListener('lostpointercapture', clearPressed);
+  });
+}
+function ticketWalletMapLocateControlLabel() {
+  return state.language === 'en'
+    ? (ticketWalletMapAtCurrentLocation ? 'Return to route overview' : 'Locate me')
+    : (ticketWalletMapAtCurrentLocation ? '返回路线总览' : '定位到当前位置');
+}
+function ticketWalletMapLocateControlIcon() {
+  return ticketWalletMapAtCurrentLocation
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="1.5"/><circle cx="17" cy="8" r="1.5"/><circle cx="12" cy="17" r="1.5"/><path d="m8.3 7.4 7.2.8M7.8 8.4l3.4 7M16.3 9.3l-3.5 6.2"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>';
+}
+function ticketWalletMapSyncLocateControl(element) {
+  const button = element?.querySelector('[data-ticket-wallet-map-action="locate"]');
+  if (!button) return;
+  const label = ticketWalletMapLocateControlLabel();
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.innerHTML = ticketWalletMapLocateControlIcon();
 }
 function ticketWalletChangeMapMode(nextMode, element = $('[data-ticket-wallet-real-map]')) {
   if (nextMode !== 'standard' && nextMode !== 'simplified' || nextMode === ticketWalletMapMode) return;
@@ -6979,11 +7007,26 @@ function ticketWalletMapControlFeedback(button, message, originalLabel, duration
   if (button.__ticketWalletFeedbackTimer) window.clearTimeout(button.__ticketWalletFeedbackTimer);
   button.__ticketWalletFeedbackTimer = window.setTimeout(() => {
     if (!button.isConnected) return;
-    button.title = originalLabel;
-    button.setAttribute('aria-label', originalLabel);
+    const restoreLabel = button.dataset.ticketWalletMapAction === 'locate' ? ticketWalletMapLocateControlLabel() : originalLabel;
+    button.title = restoreLabel;
+    button.setAttribute('aria-label', restoreLabel);
     if (status) status.hidden = true;
     delete button.__ticketWalletFeedbackTimer;
   }, duration);
+}
+
+function ticketWalletMapReturnToRouteOverview(element, button) {
+  const map = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
+  const fallback = element?.__ticketWalletFallbackMap;
+  const view = ticketWalletMapRouteOverviewView;
+  if (!view) return false;
+  if (map) map.setView(view.center, view.zoom, { animate: true, duration: .38 });
+  else if (fallback?.showOverview) fallback.showOverview();
+  else return false;
+  ticketWalletMapAtCurrentLocation = false;
+  ticketWalletMapSyncLocateControl(element);
+  ticketWalletMapControlFeedback(button, state.language === 'en' ? 'Route overview restored' : '已返回路线总览', state.language === 'en' ? 'Locate me' : '定位到当前位置', 1500);
+  return true;
 }
 
 function ticketWalletSyncMapFullscreenViewport(element) {
@@ -7063,6 +7106,7 @@ function ticketWalletHandleMapControl(action, element, button) {
     return;
   }
   if (action !== 'locate') return;
+  if (ticketWalletMapAtCurrentLocation) { ticketWalletMapReturnToRouteOverview(element, button); return; }
   const label = state.language === 'en' ? 'Locate me' : '定位到当前位置';
   const unavailable = state.language === 'en' ? 'Location is unavailable in this browser' : '当前浏览器不支持定位';
   const locating = state.language === 'en' ? 'Finding your location…' : '正在获取当前位置…';
@@ -7076,19 +7120,31 @@ function ticketWalletHandleMapControl(action, element, button) {
   navigator.geolocation.getCurrentPosition((position) => {
     button?.removeAttribute('aria-busy');
     const latlng = [position.coords.latitude, position.coords.longitude];
+    const headingValue = position.coords.heading;
+    const heading = headingValue !== null && headingValue !== undefined && Number.isFinite(Number(headingValue)) && Number(headingValue) >= 0
+      ? Number(headingValue) % 360 : null;
+    const accuracyValue = Number(position.coords.accuracy);
+    const accuracy = Number.isFinite(accuracyValue) && accuracyValue > 0 ? accuracyValue : 35;
     const activeMap = element?.__ticketWalletMap || (ticketWalletLeafletMapElement === element ? ticketWalletLeafletMap : null);
     if (activeMap && element.__ticketWalletLeaflet) {
       const L = element.__ticketWalletLeaflet;
-      activeMap.setView(latlng, Math.max(activeMap.getZoom(), 13), { animate: true });
-      if (element.__ticketWalletLocationLayer) activeMap.removeLayer(element.__ticketWalletLocationLayer);
-      element.__ticketWalletLocationLayer = L.circleMarker(latlng, { radius: 8, color: 'var(--panel)', weight: 3, fillColor: 'var(--ink)', fillOpacity: 1 }).addTo(activeMap);
+      const center = activeMap.getCenter();
+      ticketWalletMapRouteOverviewView = { center: [center.lat, center.lng], zoom: activeMap.getZoom() };
+      ticketWalletMapCurrentLocation = { latlng, heading, accuracy };
+      ticketWalletMapAtCurrentLocation = true;
+      ticketWalletMapRenderCurrentLocation(L, activeMap, ticketWalletMapCurrentLocation);
+      activeMap.setView(latlng, activeMap.getZoom(), { animate: true, duration: .38 });
     } else if (fallback?.setLocation) {
-      fallback.setLocation(latlng);
+      ticketWalletMapRouteOverviewView = { center: [...fallback.center], zoom: fallback.zoom };
+      ticketWalletMapCurrentLocation = { latlng, heading, accuracy };
+      ticketWalletMapAtCurrentLocation = true;
+      fallback.setLocation(latlng, heading, accuracy);
     } else {
       ticketWalletMapControlFeedback(button, unavailableError, label);
       return;
     }
-    ticketWalletMapControlFeedback(button, located, label, 2500);
+    ticketWalletMapSyncLocateControl(element);
+    ticketWalletMapControlFeedback(button, located, state.language === 'en' ? 'Return to route overview' : '返回路线总览', 2500);
   }, (error) => {
     button?.removeAttribute('aria-busy');
     const message = error?.code === 1 ? permissionError : error?.code === 3 ? timeoutError : unavailableError;
@@ -7283,8 +7339,15 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
   if (previousController?.cleanup) previousController.cleanup();
   const interactionAbort = new AbortController();
   const controller = { zoom: null, center: null, resize: null, cleanup: () => interactionAbort.abort() };
+  if (ticketWalletMapCurrentLocation) {
+    controller.currentLocation = [...ticketWalletMapCurrentLocation.latlng];
+    controller.currentLocationHeading = ticketWalletMapCurrentLocation.heading;
+    controller.currentLocationAccuracy = ticketWalletMapCurrentLocation.accuracy;
+  }
   const mapSize = () => ({ width: Math.max(320, element.clientWidth || 680), height: Math.max(240, element.clientHeight || 360) });
+  let fallbackRenderVersion = 0;
   const render = async () => {
+    const renderVersion = ++fallbackRenderVersion;
     const { width, height } = mapSize();
     if (!controller.zoom || !controller.center) {
       const focused = ticketWalletMapFocusId ? models.find((model) => model.group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
@@ -7360,14 +7423,22 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
       return '<g class="ticket-wallet-fallback-marker' + (type === 'other' ? ' is-mixed' : '') + '" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(visibleLabel) + '"><title>' + escapeHtml(visibleLabel) + '</title><circle cx="' + screen.x.toFixed(1) + '" cy="' + screen.y.toFixed(1) + '" r="9" fill="none" stroke="var(--panel)" stroke-width="3"></circle><circle cx="' + screen.x.toFixed(1) + '" cy="' + screen.y.toFixed(1) + '" r="8" fill="none" stroke="' + typeStyle.color + '" stroke-width="1.4"></circle>' + markerContent + placeLabel + '</g>';
     }).join('');
     const currentLocation = controller.currentLocation ? projectOnScreen(controller.currentLocation) : null;
-    const locationMarkup = currentLocation ? '<g class="ticket-wallet-fallback-location" aria-label="' + escapeHtml(state.language === 'en' ? 'Current location' : '当前位置') + '"><circle cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="12"></circle><circle cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="5"></circle></g>' : '';
+    let locationMarkup = '';
+    if (currentLocation) {
+      const accuracy = Math.max(1, Number(controller.currentLocationAccuracy) || 35);
+      const accuracyEdge = projectOnScreen([controller.currentLocation[0] + accuracy / 111320, controller.currentLocation[1]]);
+      const accuracyRadius = Math.max(7, Math.min(42, Math.abs(accuracyEdge.y - currentLocation.y)));
+      const heading = Number.isFinite(controller.currentLocationHeading) ? controller.currentLocationHeading : null;
+      const direction = heading === null ? '' : '<path class="ticket-wallet-fallback-location-direction" d="M 0 -10 L 5 6 L 0 3 L -5 6 Z" transform="translate(' + currentLocation.x.toFixed(1) + ' ' + currentLocation.y.toFixed(1) + ') rotate(' + heading.toFixed(1) + ')"/>';
+      locationMarkup = '<g class="ticket-wallet-fallback-location" aria-label="' + escapeHtml(state.language === 'en' ? 'Current location' : '当前位置') + '"><circle class="ticket-wallet-fallback-location-accuracy" cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="' + accuracyRadius.toFixed(1) + '"></circle>' + direction + '<circle class="ticket-wallet-fallback-location-halo" cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="6.5"></circle><circle class="ticket-wallet-fallback-location-dot" cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="3.5"></circle></g>';
+    }
     const overlayMarkup = routes + markers + locationMarkup;
     const isSimplifiedMap = ticketWalletMapMode === 'simplified';
     let comicMapLibre = null;
     if (isSimplifiedMap) {
       try { comicMapLibre = await ticketWalletLoadComicMapLibre(); }
       catch (error) { console.warn('Comic map engine unavailable; keeping the illustrated paper background.', error); }
-      if (token !== ticketWalletLeafletRenderToken || !element.isConnected) return;
+      if (renderVersion !== fallbackRenderVersion || !element.isConnected) return;
     }
     const attribution = isSimplifiedMap ? '' : '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
     const tileMarkup = isSimplifiedMap ? '' : '<div class="ticket-wallet-fallback-tiles">' + tiles.join('') + '</div>';
@@ -7380,6 +7451,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
       if (!target) return;
       event.preventDefault(); target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
+    ticketWalletMapBindControlFeedback(element);
     element.querySelectorAll('[data-ticket-wallet-map-action]').forEach((button) => button.addEventListener('click', (event) => {
       event.preventDefault(); event.stopPropagation();
       ticketWalletHandleMapControl(button.dataset.ticketWalletMapAction, element, button);
@@ -7400,10 +7472,33 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
     render();
   };
   controller.zoomBy = (direction) => { const { width, height } = mapSize(); zoomAround(width / 2, height / 2, direction); };
-  controller.setLocation = (latlng) => { controller.center = [...latlng]; controller.zoom = 13; controller.currentLocation = [...latlng]; render(); };
+  controller.setLocation = (latlng, heading = null, accuracy = 35) => {
+    controller.center = [...latlng];
+    controller.currentLocation = [...latlng];
+    controller.currentLocationHeading = Number.isFinite(heading) ? heading : null;
+    controller.currentLocationAccuracy = accuracy;
+    render();
+  };
+  controller.showOverview = () => {
+    const view = ticketWalletMapRouteOverviewView;
+    if (!view) return;
+    controller.center = [...view.center];
+    controller.zoom = view.zoom;
+    render();
+  };
   let drag = null;
   const pointers = new Map();
   let pinch = null;
+  let fallbackRenderFrame = 0;
+  const scheduleFallbackRender = () => {
+    if (fallbackRenderFrame) return;
+    fallbackRenderFrame = requestAnimationFrame(() => { fallbackRenderFrame = 0; render(); });
+  };
+  controller.cleanup = () => {
+    interactionAbort.abort();
+    fallbackRenderVersion += 1;
+    if (fallbackRenderFrame) cancelAnimationFrame(fallbackRenderFrame);
+  };
   const mapPointFromEvent = (event) => {
     const rect = element.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -7433,7 +7528,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
     const anchorPixel = ticketWalletMapProject(pinch.anchor, nextZoom);
     controller.zoom = nextZoom;
     controller.center = ticketWalletMapUnproject({ x: anchorPixel.x - midpoint.x + width / 2, y: anchorPixel.y - midpoint.y + height / 2 }, nextZoom);
-    render();
+    scheduleFallbackRender();
   };
   element.addEventListener('wheel', (event) => {
     if (!element.querySelector('.ticket-wallet-fallback-map') || event.target.closest('button, a, [data-ticket-wallet-map-ticket]')) return;
@@ -7455,7 +7550,7 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
     if (!drag || drag.pointerId !== event.pointerId || !drag.center || !controller.zoom) return;
     const centerPixel = ticketWalletMapProject(drag.center, controller.zoom);
     controller.center = ticketWalletMapUnproject({ x: centerPixel.x - (point.x - drag.startX), y: centerPixel.y - (point.y - drag.startY) }, controller.zoom);
-    render(); event.preventDefault();
+    scheduleFallbackRender(); event.preventDefault();
   }, { passive: false, signal: interactionAbort.signal });
   const stopDragging = (event) => {
     if (!pointers.has(event.pointerId)) return;
@@ -7480,12 +7575,46 @@ function ticketWalletMapMarkerIcon(L, type, count) {
     iconAnchor: [11, 11],
   });
 }
+function ticketWalletMapCurrentLocationIcon(L, heading) {
+  const direction = Number.isFinite(heading)
+    ? '<span class="ticket-wallet-map-current-location-direction" style="--ticket-wallet-map-heading:' + heading + 'deg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 18 20l-6-4.5L6 20l6-17.5Z"/></svg></span>'
+    : '';
+  return L.divIcon({
+    className: 'ticket-wallet-map-current-location-icon',
+    html: '<span class="ticket-wallet-map-current-location-marker" aria-hidden="true">' + direction + '<span class="ticket-wallet-map-current-location-dot"></span></span>',
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+  });
+}
+function ticketWalletMapRenderCurrentLocation(L, map, location) {
+  if (!L || !map || !location?.latlng) return;
+  if (map.__ticketWalletLocationLayer) map.removeLayer(map.__ticketWalletLocationLayer);
+  const group = L.layerGroup().addTo(map);
+  L.circle(location.latlng, {
+    radius: Math.min(500, Math.max(8, Number(location.accuracy) || 35)),
+    color: '#4b9bff',
+    weight: 1,
+    opacity: .72,
+    fillColor: '#3182f6',
+    fillOpacity: .1,
+    className: 'ticket-wallet-map-current-location-accuracy',
+    interactive: false,
+  }).addTo(group);
+  L.marker(location.latlng, {
+    icon: ticketWalletMapCurrentLocationIcon(L, location.heading),
+    keyboard: false,
+    interactive: false,
+    zIndexOffset: 2000,
+  }).addTo(group);
+  map.__ticketWalletLocationLayer = group;
+}
 async function hydrateTicketWalletMap() {
   const element = $('[data-ticket-wallet-real-map]');
   if (!element) {
     ticketWalletLeafletRenderToken += 1;
     if (ticketWalletLeafletMap) { try { ticketWalletLeafletMap.remove(); } catch {} }
     ticketWalletLeafletMap = null; ticketWalletLeafletMapElement = null;
+    ticketWalletMapRouteOverviewView = null; ticketWalletMapAtCurrentLocation = false; ticketWalletMapCurrentLocation = null;
     return;
   }
   try { ticketWalletJourneyTrackRecords = await window.OneBoxTrack?.listRecords?.() || []; }
@@ -7555,6 +7684,7 @@ async function hydrateTicketWalletMap() {
       container.innerHTML = ticketWalletMapControlMarkup();
       L.DomEvent.disableClickPropagation(container);
       L.DomEvent.disableScrollPropagation(container);
+      ticketWalletMapBindControlFeedback(container);
       container.querySelectorAll('[data-ticket-wallet-map-action]').forEach((button) => {
         L.DomEvent.on(button, 'click', (event) => {
           L.DomEvent.stop(event);
@@ -7681,6 +7811,7 @@ async function hydrateTicketWalletMap() {
       map.setView(pendingView?.center || viewport.center, pendingView?.zoom || viewport.zoom);
       ticketWalletMapPendingView = null;
     }
+    if (ticketWalletMapCurrentLocation) ticketWalletMapRenderCurrentLocation(L, map, ticketWalletMapCurrentLocation);
     const renderPointMarkers = () => {
       pointLayers.forEach(({ layer }) => map.removeLayer(layer));
       pointLayers.length = 0;
