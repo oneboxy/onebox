@@ -109,17 +109,22 @@ test('journey overview is less zoomed and mobile recording stats stay legible ab
   assert.match(pageSurface, /track-record-controls \{\s*position: relative;\s*top: -14px;\s*margin-bottom: -14px !important/);
 });
 
-test('dark vector map stays covered until the final styled frame is rendered', () => {
+test('dark vector map receives its final theme before MapLibre can render the base style', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
   const mount = app.match(/async function ticketWalletMountUnifiedJourneyMap\([\s\S]*?\n\}/)?.[0] || '';
-  const styleIndex = mount.indexOf('ticketWalletApplyComicMapStyle(map, isSimplifiedMap)');
+  const transform = app.match(/function ticketWalletTransformComicMapStyle\([\s\S]*?\n\}/)?.[0] || '';
+  const transformIndex = mount.indexOf('transformStyle: (_previousStyle, nextStyle) => ticketWalletTransformComicMapStyle(nextStyle, isSimplifiedMap)');
+  const constructIndex = mount.indexOf('new maplibre.Map(mapOptions)');
   const renderIndex = mount.indexOf("map.once('render', resolve)");
   const revealIndex = mount.indexOf("element.classList.remove('is-map-base-loading')", renderIndex);
 
   assert.match(mount, /fadeDuration: 0/);
-  assert.ok(styleIndex >= 0 && renderIndex > styleIndex && revealIndex > renderIndex);
+  assert.ok(transformIndex >= 0 && constructIndex > transformIndex);
+  assert.ok(renderIndex >= 0 && revealIndex > renderIndex);
+  assert.match(transform, /paint\['background-color'\] = colors\.land/);
+  assert.match(transform, /ticketWalletMapIsDarkTheme\(\)/);
   assert.match(mount, /map\.once\('render', resolve\);\s*map\.triggerRepaint\(\)/);
-  assert.doesNotMatch(mount, /ticketWalletApplyComicMapStyle\(map, isSimplifiedMap\);\s*element\.classList\.remove\('is-map-base-loading'\)/);
+  assert.match(mount, /style: 'https:\/\/tiles\.openfreemap\.org\/styles\/bright',[\s\S]*?transformStyle:/);
   assert.match(css, /\.ticket-wallet-real-map\.is-map-base-loading \.maplibregl-canvas-container \{ visibility: hidden; \}/);
 });
