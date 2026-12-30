@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1295';
+const APP_VERSION = '2.18.1296';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7322,14 +7322,28 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
   element.__ticketWalletFallbackMap = controller;
 }
 function ticketWalletMapError(element, geocoded = [], contextGeocoded = geocoded, geocodedPlaces = [], contextGeocodedPlaces = geocodedPlaces) { ticketWalletFallbackMap(element, geocoded, contextGeocoded, geocodedPlaces, contextGeocodedPlaces); }
-function ticketWalletMapMarkerIcon(L, type, count) {
+function ticketWalletMapMarkerIcon(L, type, count, isRouteEndpoint = false) {
   const style = ticketWalletMapItemStyle(type);
-  const content = type === 'other' ? '<b>' + count + '</b>' : ticketWalletMapItemIcon(type);
+  const content = type === 'other' ? (isRouteEndpoint ? ticketWalletMapItemIcon('other') : '<b>' + count + '</b>') : ticketWalletMapItemIcon(type);
   return L.divIcon({
     className: 'ticket-wallet-map-div-icon' + (ticketWalletMapMode === 'simplified' ? ' ticket-wallet-map-div-icon-comic' : ''),
-    html: '<span class="ticket-wallet-map-marker' + (type === 'other' ? ' is-mixed' : '') + '" style="--map-point-color:' + style.color + '">' + content + '</span>',
+    html: '<span class="ticket-wallet-map-marker' + (isRouteEndpoint ? ' is-route-endpoint' : '') + (type === 'other' ? ' is-mixed' : '') + '" style="--map-point-color:' + style.color + '">' + content + '</span>',
     iconSize: [22, 22],
     iconAnchor: [11, 11],
+  });
+}
+function ticketWalletMapTrackEndpointMarkup(isStart, color) {
+  const glyph = isStart
+    ? '<path d="M6 21V4"/><path d="M6 5h12l-3 4 3 4H6"/>'
+    : '<path d="M6 21V4"/><path d="M6 5h12v9H6"/><path d="m9 9 2 2 4-4"/>';
+  return '<span class="ticket-wallet-map-track-endpoint-icon" style="--map-point-color:' + escapeHtml(color) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + glyph + '</svg></span>';
+}
+function ticketWalletMapTrackEndpointIcon(L, isStart, color) {
+  return L.divIcon({
+    className: 'ticket-wallet-map-div-icon ticket-wallet-map-track-endpoint-div-icon',
+    html: ticketWalletMapTrackEndpointMarkup(isStart, color),
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
   });
 }
 function ticketWalletMapCurrentLocationIcon(L, heading) {
@@ -7370,29 +7384,30 @@ function ticketWalletMapResolvedColor(value, fallback = '#667384') {
   const resolved = reference ? getComputedStyle(document.documentElement).getPropertyValue(reference).trim() : String(value || '').trim();
   return /^#[\da-f]{3,8}$/i.test(resolved) || /^rgba?\(/i.test(resolved) ? resolved : fallback;
 }
-function ticketWalletMapPointMarkup(type, count, color) {
-  const content = type === 'other' ? '<b>' + escapeHtml(count) + '</b>' : ticketWalletMapItemIcon(type);
-  return '<span class="ticket-wallet-map-marker' + (type === 'other' ? ' is-mixed' : '') + '" style="--map-point-color:' + escapeHtml(color) + '">' + content + '</span>';
+function ticketWalletMapPointMarkup(type, count, color, isRouteEndpoint = false) {
+  const content = type === 'other' ? (isRouteEndpoint ? ticketWalletMapItemIcon('other') : '<b>' + escapeHtml(count) + '</b>') : ticketWalletMapItemIcon(type);
+  return '<span class="ticket-wallet-map-marker' + (isRouteEndpoint ? ' is-route-endpoint' : '') + (type === 'other' ? ' is-mixed' : '') + '" style="--map-point-color:' + escapeHtml(color) + '">' + content + '</span>';
 }
 async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, geocodedPlaces, journeyTracks, token) {
   const isSimplifiedMap = ticketWalletMapMode === 'simplified';
   const routeGroups = new Map();
   const pointGroups = new Map();
   const pointsForBounds = [];
-  const addPoint = (point, label, group, type) => {
+  const addPoint = (point, label, group, type, isRouteEndpoint = false) => {
     if (!point || !Number.isFinite(Number(point[0])) || !Number.isFinite(Number(point[1]))) return;
     pointsForBounds.push(point);
-    const key = Number(point[0]).toFixed(4) + ',' + Number(point[1]).toFixed(4);
-    if (!pointGroups.has(key)) pointGroups.set(key, { point, label, type, types: new Set(), groups: [] });
+    const key = Number(point[0]).toFixed(6) + ',' + Number(point[1]).toFixed(6);
+    if (!pointGroups.has(key)) pointGroups.set(key, { point, label, type, types: new Set(), groups: [], isRouteEndpoint: false });
     const cluster = pointGroups.get(key);
+    cluster.isRouteEndpoint ||= isRouteEndpoint;
     cluster.types.add(type);
     if (!cluster.groups.some((item) => item.key === group.key)) cluster.groups.push(group);
   };
   geocoded.forEach(({ group, from, to }) => {
     if (!from && !to) return;
     const type = ticketWalletMapRouteType(group);
-    addPoint(from, group.from || (state.language === 'en' ? 'Origin' : '起点'), group, type);
-    addPoint(to, group.to || (state.language === 'en' ? 'Destination' : '终点'), group, type);
+    addPoint(from, group.from || (state.language === 'en' ? 'Origin' : '起点'), group, type, true);
+    addPoint(to, group.to || (state.language === 'en' ? 'Destination' : '终点'), group, type, true);
     if (!from || !to) return;
     const routeKey = ticketWalletMapRouteKey(from, to, type);
     const model = routeGroups.get(routeKey);
@@ -7524,10 +7539,16 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
     };
     const renderPointMarkers = () => {
       markers.splice(0).forEach((marker) => marker.remove());
-      const screenClusters = ticketWalletMapScreenClusters([...pointGroups.values()], ([lat, lng]) => {
+      const pointEntries = [...pointGroups.values()];
+      const endpointClusters = pointEntries.filter((item) => item.isRouteEndpoint).map((item) => {
+        const projected = map.project([Number(item.point[1]), Number(item.point[0])]);
+        return { items: [item], screen: { x: projected.x, y: projected.y } };
+      });
+      const placeClusters = ticketWalletMapScreenClusters(pointEntries.filter((item) => !item.isRouteEndpoint), ([lat, lng]) => {
         const projected = map.project([Number(lng), Number(lat)]);
         return { x: projected.x, y: projected.y };
       });
+      const screenClusters = [...endpointClusters, ...placeClusters];
       screenClusters.forEach((screenCluster) => {
         const sources = screenCluster.items;
         const groups = [...new Map(sources.flatMap((item) => item.groups).map((group) => [group.key, group])).values()];
@@ -7538,10 +7559,12 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
         const label = groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || source.label;
         const venueGroup = groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
         const visibleLabel = isSimplifiedMap ? venueGroup?.from || label : label;
-        const center = map.unproject([screenCluster.screen.x, screenCluster.screen.y]);
+        const center = source.isRouteEndpoint && sources.length === 1
+          ? { lng: Number(source.point[1]), lat: Number(source.point[0]) }
+          : map.unproject([screenCluster.screen.x, screenCluster.screen.y]);
         const style = ticketWalletMapItemStyle(type);
         const popup = ticketWalletMapPopupElement(groups, label);
-        const nodeHtml = ticketWalletMapPointMarkup(type, records.length, ticketWalletMapResolvedColor(style.color));
+        const nodeHtml = ticketWalletMapPointMarkup(type, records.length, ticketWalletMapResolvedColor(style.color), source.isRouteEndpoint);
         const marker = addDomMarker([center.lng, center.lat], nodeHtml, 'ticket-wallet-map-record-marker', popup, visibleLabel);
         marker.getElement().setAttribute('role', 'button');
         marker.getElement().setAttribute('aria-label', visibleLabel);
@@ -7551,11 +7574,10 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
         addDomMarker(point, '<span style="--route-color:' + escapeHtml(ticketWalletMapResolvedColor(model.style.lineColor)) + '">×' + escapeHtml(model.count) + '</span>', 'ticket-wallet-map-route-count-icon', null, String(model.count));
       });
       trackModels.forEach((track) => {
-        if (track.coordinates.length > 1) [track.coordinates[0], track.coordinates.at(-1)].forEach((coordinate) => {
-          const color = trackColor;
-          addDomMarker(coordinate, '<span class="ticket-wallet-map-marker" style="--map-point-color:' + escapeHtml(color) + '"></span>', 'ticket-wallet-map-track-endpoint');
+        if (track.coordinates.length > 1) [track.coordinates[0], track.coordinates.at(-1)].forEach((coordinate, index) => {
+          addDomMarker(coordinate, ticketWalletMapTrackEndpointMarkup(index === 0, trackColor), 'ticket-wallet-map-track-endpoint');
         });
-        else if (track.coordinates.length === 1) addDomMarker(track.coordinates[0], '<span class="ticket-wallet-map-marker" style="--map-point-color:' + escapeHtml(trackColor) + '"></span>', 'ticket-wallet-map-track-endpoint');
+        else if (track.coordinates.length === 1) addDomMarker(track.coordinates[0], ticketWalletMapTrackEndpointMarkup(true, trackColor), 'ticket-wallet-map-track-endpoint');
         (track.waypoints || []).forEach((waypoint) => {
           const lat = Number(waypoint.lat); const lng = Number(waypoint.lng);
           if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
@@ -7737,12 +7759,13 @@ async function hydrateTicketWalletMap() {
     const pointLayers = [];
     const routeLayers = [];
     const journeyTrackLayers = [];
-    const addPoint = (point, label, group, type) => {
+    const addPoint = (point, label, group, type, isRouteEndpoint = false) => {
       if (!point) return;
       bounds.push(point);
-      const key = Number(point.lat).toFixed(4) + ',' + Number(point.lng).toFixed(4);
-      if (!pointGroups.has(key)) pointGroups.set(key, { point, label, type, types: new Set(), groups: [] });
+      const key = Number(point.lat).toFixed(6) + ',' + Number(point.lng).toFixed(6);
+      if (!pointGroups.has(key)) pointGroups.set(key, { point, label, type, types: new Set(), groups: [], isRouteEndpoint: false });
       const cluster = pointGroups.get(key);
+      cluster.isRouteEndpoint ||= isRouteEndpoint;
       cluster.types.add(type);
       if (!cluster.groups.some((item) => item.key === group.key)) cluster.groups.push(group);
     };
@@ -7753,8 +7776,8 @@ async function hydrateTicketWalletMap() {
       const routeStyle = TICKET_WALLET_ROUTE_STYLES[type];
       const fromPoint = from ? L.latLng(from[0], from[1]) : null;
       const toPoint = to ? L.latLng(to[0], to[1]) : null;
-      addPoint(fromPoint, group.from || (state.language === 'en' ? 'Origin' : '起点'), group, type);
-      addPoint(toPoint, group.to || (state.language === 'en' ? 'Destination' : '终点'), group, type);
+      addPoint(fromPoint, group.from || (state.language === 'en' ? 'Origin' : '起点'), group, type, true);
+      addPoint(toPoint, group.to || (state.language === 'en' ? 'Destination' : '终点'), group, type, true);
       if (!fromPoint || !toPoint) return;
 
       const fromCoordinates = [fromPoint.lat, fromPoint.lng];
@@ -7802,11 +7825,10 @@ async function hydrateTicketWalletMap() {
       popup.append(title, document.createElement('br'), date);
       const route = points.length > 1
         ? L.polyline(points, { color: trackColor, weight: ticketWalletMapMode === 'simplified' ? 2.8 : 2.3, opacity: .96, className: 'ticket-wallet-map-track', lineCap: 'round', lineJoin: 'round' }).addTo(map).bindPopup(popup)
-        : L.circleMarker(points[0], { radius: 5, color: trackColor, weight: 1.7, fillColor: 'var(--panel)', fillOpacity: 1 }).addTo(map).bindPopup(popup);
+        : L.marker(points[0], { icon: ticketWalletMapTrackEndpointIcon(L, true, trackColor), keyboard: false, interactive: false }).addTo(map).bindPopup(popup);
       journeyTrackLayers.push({ id: track.id, layer: route, points });
-      if (points.length > 1) points.forEach((point, index) => {
-        if (index !== 0 && index !== points.length - 1) return;
-        L.circleMarker(point, { radius: 4, color: trackColor, weight: 1.6, fillColor: 'var(--panel)', fillOpacity: 1 }).addTo(map);
+      if (points.length > 1) [points[0], points.at(-1)].forEach((point, index) => {
+        L.marker(point, { icon: ticketWalletMapTrackEndpointIcon(L, index === 0, trackColor), keyboard: false, interactive: false }).addTo(map);
       });
       (track.waypoints || []).forEach((waypoint) => {
         const lat = Number(waypoint.lat); const lng = Number(waypoint.lng);
@@ -7842,10 +7864,16 @@ async function hydrateTicketWalletMap() {
     const renderPointMarkers = () => {
       pointLayers.forEach(({ layer }) => map.removeLayer(layer));
       pointLayers.length = 0;
-      const screenClusters = ticketWalletMapScreenClusters([...pointGroups.values()], (point) => {
+      const pointEntries = [...pointGroups.values()];
+      const endpointClusters = pointEntries.filter((item) => item.isRouteEndpoint).map((item) => {
+        const projected = map.project(item.point, map.getZoom());
+        return { items: [item], screen: { x: projected.x, y: projected.y } };
+      });
+      const placeClusters = ticketWalletMapScreenClusters(pointEntries.filter((item) => !item.isRouteEndpoint), (point) => {
         const projected = map.project(point, map.getZoom());
         return { x: projected.x, y: projected.y };
       });
+      const screenClusters = [...endpointClusters, ...placeClusters];
       screenClusters.forEach((screenCluster) => {
         const sourceClusters = screenCluster.items;
         const groups = [...new Map(sourceClusters.flatMap((cluster) => cluster.groups).map((group) => [group.key, group])).values()];
@@ -7856,8 +7884,10 @@ async function hydrateTicketWalletMap() {
         const label = groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || source.label;
         const venueGroup = groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
         const visibleLabel = ticketWalletMapMode === 'simplified' ? venueGroup?.from || label : label;
-        const center = map.unproject(L.point(screenCluster.screen.x, screenCluster.screen.y), map.getZoom());
-        const marker = L.marker(center, { icon: ticketWalletMapMarkerIcon(L, type, records.length), keyboard: true, riseOnHover: true })
+        const center = source.isRouteEndpoint && sourceClusters.length === 1
+          ? source.point
+          : map.unproject(L.point(screenCluster.screen.x, screenCluster.screen.y), map.getZoom());
+        const marker = L.marker(center, { icon: ticketWalletMapMarkerIcon(L, type, records.length, source.isRouteEndpoint), keyboard: true, riseOnHover: true })
           .addTo(map)
           .bindTooltip(visibleLabel, { permanent: Boolean(venueGroup), direction: 'top', offset: [0, -12], className: venueGroup ? 'ticket-wallet-place-label' : '' })
           .bindPopup(ticketWalletMapPopupElement(groups, label));

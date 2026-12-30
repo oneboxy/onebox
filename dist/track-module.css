@@ -507,3 +507,38 @@
 .ticket-wallet-journey-stage.is-fullscreen .track-toast {
   margin: 6px 0 0;
 }
+
+.track-journey-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.track-journey-summary > div {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+}
+.track-journey-summary p {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+}
+.track-journey-summary p > span {
+  display: inline;
+  flex: 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
+}
+.track-journey-summary p > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .track-journey-summary { gap: 6px; }
+  .track-journey-summary > div { padding: 8px 7px; }
+  .track-journey-summary p > span { font-size: 10px; }
+  .track-journey-summary p > strong { font-size: 12px; }
+}

@@ -23441,3 +23441,43 @@ body:has(.ticket-wallet-page) .ticket-wallet-real-map .ticket-wallet-fallback-at
   right: auto;
   left: 6px;
 }
+
+/* Keep journey endpoint glyphs aligned with route coordinates without rings. */
+body:has(.ticket-wallet-page) .ticket-wallet-map-marker.is-route-endpoint,
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) body:has(.ticket-wallet-page) .ticket-wallet-map-marker.is-route-endpoint {
+  width: 22px !important;
+  height: 22px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body:has(.ticket-wallet-page) .ticket-wallet-map-marker.is-route-endpoint svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+.ticket-wallet-map-track-endpoint-icon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  color: var(--map-point-color);
+}
+.ticket-wallet-map-track-endpoint-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.ticket-wallet-map-maplibre-marker.ticket-wallet-map-track-endpoint,
+.ticket-wallet-map-maplibre-marker.ticket-wallet-map-track-waypoint {
+  overflow: visible;
+}
+@media (max-width: 760px) {
+  body:has(.ticket-wallet-page) .ticket-wallet-journey-stage .ticket-wallet-real-map {
+    height: 60vh !important;
+  }
+}

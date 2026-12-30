@@ -121,7 +121,7 @@ test('journey map categories use coordinated theme colors and preserve distinct 
   assert.match(placeStyles, /entertainment: \{ color: 'var\(--ticket-wallet-map-place-entertainment\)'/);
   assert.match(placeStyles, /dining: \{ color: 'var\(--ticket-wallet-map-place-dining\)'/);
   assert.match(app, /const trackColor = 'var\(--ticket-wallet-map-track-line, var\(--ink\)\)'/);
-  assert.match(app, /function ticketWalletMapMarkerIcon\(L, type, count\)[\s\S]*?type === 'other' \? '<b>' \+ count/);
+  assert.match(app, /function ticketWalletMapMarkerIcon\(L, type, count, isRouteEndpoint = false\)[\s\S]*?type === 'other' \? \(isRouteEndpoint \? ticketWalletMapItemIcon\('other'\) : '<b>' \+ count/);
   assert.match(app, /ticket-wallet-map-node-neutral/);
   assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.8 : 2\.3/);
   assert.match(app, /function ticketWalletMapRouteCurvePoints\(from, to, type\)/);
@@ -278,16 +278,18 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1295'/);
-  assert.match(index, /style\.css\?v=2\.18\.1295/);
-  assert.match(index, /app\.js\?v=2\.18\.1295/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1296'/);
+  assert.match(index, /style\.css\?v=2\.18\.1296/);
+  assert.match(index, /app\.js\?v=2\.18\.1296/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
-  assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1621'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.1295/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1295/);
+  assert.match(index, /track-module\.css\?v=1\.0\.22/);
+  assert.match(index, /track-module\.js\?v=1\.0\.25/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1622'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.1296/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1296/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
-  assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
+  assert.match(serviceWorker, /track-module\.css\?v=1\.0\.22/);
+  assert.match(serviceWorker, /track-module\.js\?v=1\.0\.25/);
 });
 
 test('ticket overlap shadow spans the rear ticket edge without a blur halo', () => {
@@ -549,6 +551,6 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1621'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1622'/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
 });

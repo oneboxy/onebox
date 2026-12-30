@@ -51,3 +51,31 @@ test('map controls have transient pointer feedback and suppress sticky touch hov
   assert.match(css, /\.ticket-wallet-map-controls button\.is-pressed/);
   assert.match(css, /@media \(hover: none\)[\s\S]*?\.ticket-wallet-map-controls button:hover/);
 });
+
+test('route endpoint markers stay on route coordinates and render without decorative rings', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/style.css');
+  const mount = app.match(/async function ticketWalletMountUnifiedJourneyMap\([\s\S]*?\n\}/)?.[0] || '';
+
+  assert.match(mount, /endpointClusters = pointEntries\.filter\(\(item\) => item\.isRouteEndpoint\)/);
+  assert.match(mount, /source\.isRouteEndpoint && sources\.length === 1[\s\S]*?source\.point\[1\][\s\S]*?source\.point\[0\]/);
+  assert.match(mount, /ticketWalletMapPointMarkup\(type, records\.length,[\s\S]*?source\.isRouteEndpoint\)/);
+  assert.match(app, /ticketWalletMapTrackEndpointMarkup\(index === 0, trackColor\)/);
+  assert.match(css, /\.ticket-wallet-map-marker\.is-route-endpoint[\s\S]*?border: 0 !important[\s\S]*?box-shadow: none !important/);
+  assert.match(css, /\.ticket-wallet-map-track-endpoint-icon svg/);
+  assert.match(css, /\.ticket-wallet-journey-stage \.ticket-wallet-real-map\s*\{\s*height: 60vh !important/);
+});
+
+test('embedded journey statistics aggregate saved tracks and show the current or latest track', () => {
+  const module = read('dist/track-module.js');
+  const css = read('dist/track-module.css');
+
+  assert.match(module, /data-track-total-time/);
+  assert.match(module, /data-track-recent-time/);
+  assert.match(module, /data-track-total-distance/);
+  assert.match(module, /data-track-recent-distance/);
+  assert.match(module, /journeySavedTracks\.reduce\(\(sum,track\)\s*=>\s*sum\+Math\.max\(0,Number\(track\.duration\)\|\|0\),0\)/);
+  assert.match(module, /s\.active\?liveDuration:Math\.max\(0,Number\(recentTrack\?\.duration\)\|\|0\)/);
+  assert.match(module, /s\.active\?liveDistance:Math\.max\(0,Number\(recentTrack\?\.distance\)\|\|0\)/);
+  assert.match(css, /\.track-journey-summary\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});
