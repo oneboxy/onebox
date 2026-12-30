@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1304';
+const APP_VERSION = '2.18.1305';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5319,30 +5319,37 @@ function saveTicketWalletInlineField(id, field, value) {
   render();
   void hydrateTicketWalletImages();
 }
-function editTicketWalletNotes(id) {
-  const record = state.ticketWallet.find((item) => item.id === id);
-  if (!record) return;
-  state.ticketWalletNotesEditingId = id;
-  render();
-  requestAnimationFrame(() => document.querySelector('[data-ticket-wallet-notes-editor]')?.focus());
-}
-function cancelTicketWalletNotesEdit() {
-  state.ticketWalletNotesEditingId = '';
-  render();
-}
+let ticketWalletNotesAutosaveTimer = 0;
+let ticketWalletNotesAutosaveId = '';
 function saveTicketWalletNotes(id) {
   const index = state.ticketWallet.findIndex((item) => item.id === id);
   const editor = document.querySelector('[data-ticket-wallet-notes-editor]');
-  if (index < 0 || !editor) return;
+  if (index < 0) return;
+  if (editor?.dataset.ticketWalletNotesEditor && editor.dataset.ticketWalletNotesEditor !== id) return;
+  window.clearTimeout(ticketWalletNotesAutosaveTimer);
+  if (ticketWalletNotesAutosaveId === id) { ticketWalletNotesAutosaveTimer = 0; ticketWalletNotesAutosaveId = ''; }
+  const notes = String(editor?.value ?? state.ticketWallet[index].notes ?? '').trim();
+  if (notes === String(state.ticketWallet[index].notes || '').trim()) return;
   state.ticketWallet[index] = normalizeTicketRecord({
     ...state.ticketWallet[index],
-    notes: String(editor.value || '').trim(),
+    notes,
     updatedAt: Date.now(),
   });
   saveTicketWallet();
-  state.ticketWalletNotesEditingId = '';
-  render();
 }
+function queueTicketWalletNotesAutosave(id) {
+  if (!id) return;
+  if (ticketWalletNotesAutosaveTimer && ticketWalletNotesAutosaveId && ticketWalletNotesAutosaveId !== id) saveTicketWalletNotes(ticketWalletNotesAutosaveId);
+  window.clearTimeout(ticketWalletNotesAutosaveTimer);
+  ticketWalletNotesAutosaveId = id;
+  ticketWalletNotesAutosaveTimer = window.setTimeout(() => {
+    const pendingId = ticketWalletNotesAutosaveId;
+    ticketWalletNotesAutosaveTimer = 0;
+    ticketWalletNotesAutosaveId = '';
+    saveTicketWalletNotes(pendingId);
+  }, 480);
+}
+window.addEventListener('pagehide', () => { if (ticketWalletNotesAutosaveTimer && ticketWalletNotesAutosaveId) saveTicketWalletNotes(ticketWalletNotesAutosaveId); });
 
 function deleteTicketWalletAttachment(id) {
   const index = state.ticketWallet.findIndex((item) => item.id === id);
@@ -5353,7 +5360,7 @@ function deleteTicketWalletAttachment(id) {
     : '确定删除这份原始票据附件吗？票据和备注会保留。';
   if (!window.confirm(message)) return;
   const sourceImageId = record.sourceImageId;
-  const editor = state.ticketWalletNotesEditingId === id ? document.querySelector('[data-ticket-wallet-notes-editor]') : null;
+  const editor = state.ticketWalletSelectedId === id || state.ticketWalletNotesEditingId === id ? document.querySelector('[data-ticket-wallet-notes-editor]') : null;
   state.ticketWallet[index] = normalizeTicketRecord({
     ...record,
     notes: String(editor?.value ?? record.notes ?? '').trim(),
@@ -5532,6 +5539,7 @@ async function importTicketWalletJson(file) {
 function deleteTicketWalletRecord(id) {
   const record = state.ticketWallet.find((item) => item.id === id);
   if (!record || !window.confirm(t('ticketWalletDeleteConfirm'))) return;
+  if (ticketWalletNotesAutosaveId === id) saveTicketWalletNotes(id);
   deleteTicketWalletCalendarEvents(record);
   const deleted = parseStored(STORAGE.ticketWalletDeleted, {}) || {};
   deleted[id] = Date.now(); saveStored(STORAGE.ticketWalletDeleted, deleted);
@@ -6331,14 +6339,14 @@ function ticketWalletTrainCardMarkup(record, index, contextClass = '', contextSt
   const source = record.sourceImageId ? ticketWalletImageCache.get(record.sourceImageId) : null;
   const sourceHint = source?.src ? t('ticketWalletSourceReady') : record.sourceImageId ? t('ticketWalletSourceMissing') : '';
   const swipeButtons = ticketWalletSwipeActionButtons(record, interactive);
-  const rowAttributes = interactive ? '' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
+  const rowAttributes = interactive ? ' data-swipe-row data-ticket-wallet-detail-swipe="true"' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
   return '<div class="swipe-row ticket-wallet-swipe-row ticket-wallet-swipe-row-train' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-train ticket-wallet-train-card swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '"><span class="ticket-wallet-train-type-badge">' + TICKET_TYPES.train.icon + '<span>' + escapeHtml(ticketTypeLabel(record.type)) + '</span></span>' + ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(record), sourceHint, interactive) + '</article>' + '</div>';
 }
 function ticketWalletCardMarkup(record, index, contextClass = '', contextStyle = '') {
   const interactive = contextClass.includes('ticket-wallet-detail-row');
   if (record.type === 'train') return ticketWalletTrainCardMarkup(record, index, contextClass, contextStyle, interactive);
   const swipeButtons = ticketWalletSwipeActionButtons(record, interactive);
-  const rowAttributes = interactive ? '' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
+  const rowAttributes = interactive ? ' data-swipe-row data-ticket-wallet-detail-swipe="true"' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
   return '<div class="swipe-row ticket-wallet-swipe-row' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-' + record.type + ' ticket-wallet-card-physical swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '">' + ticketWalletPhysicalTicketMarkup(record, interactive) + '</article>' + '</div>';
 }
 function ticketWalletFocusPeekMarkup(record, index, contextClass = '', contextStyle = '') {
@@ -6353,7 +6361,7 @@ function ticketWalletFocusPeekMarkup(record, index, contextClass = '', contextSt
 }
 async function attachTicketWalletNotesFile(file) {
   if (!file) return;
-  const recordId = state.ticketWalletNotesEditingId;
+  const recordId = state.ticketWalletSelectedId || state.ticketWalletNotesEditingId;
   const index = state.ticketWallet.findIndex((item) => item.id === recordId);
   if (index < 0) return;
   if (file.type && !/^image\//i.test(file.type)) {
@@ -6390,8 +6398,6 @@ function ticketWalletDetailInfoMarkup(record) {
   const english = state.language === 'en';
   const id = escapeHtml(record.id);
   const icon = (paths) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>';
-  const notes = String(record.notes || '').trim();
-  const editing = state.ticketWalletNotesEditingId === record.id;
   const source = record.sourceImageId ? ticketWalletImageCache.get(record.sourceImageId) : null;
   const attachmentActionLabel = record.sourceImageId
     ? (english ? 'Replace attachment' : '更换附件')
@@ -6403,10 +6409,8 @@ function ticketWalletDetailInfoMarkup(record) {
         : '<span class="ticket-wallet-notes-attachment-icon">' + icon('<rect x="3.5" y="4" width="17" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m4 17 4-4 3 3 2-2 7 5"></path>') + '</span>')
       + '<span class="ticket-wallet-notes-attachment-copy"><strong>' + escapeHtml(english ? 'Original ticket' : '原始票据') + '</strong><small>' + escapeHtml(record.sourceImageName || (english ? 'Tap to view' : '点击查看原件')) + '</small></span><span class="ticket-wallet-notes-attachment-open" aria-hidden="true">' + icon('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle>') + '</span></button><button type="button" class="ticket-wallet-notes-attachment-delete" data-ticket-wallet-attachment-delete="' + id + '" aria-label="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '" title="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '">' + icon('<path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path>') + '</button></div>'
     : '';
-  const notesMarkup = editing
-    ? '<div class="ticket-wallet-notes-compose"><textarea class="ticket-wallet-notes-editor" data-ticket-wallet-notes-editor aria-label="' + escapeHtml(english ? 'Ticket notes' : '票据备注') + '" placeholder="' + escapeHtml(english ? 'Write a note about this ticket' : '记录这张票据的备注') + '">' + escapeHtml(record.notes || '') + '</textarea>' + attachmentMarkup + '<div class="ticket-wallet-notes-edit-actions"><button type="button" class="ticket-wallet-notes-attach-action" data-ticket-wallet-notes-attach aria-label="' + escapeHtml(attachmentActionLabel) + '" title="' + escapeHtml(attachmentActionLabel) + '">' + icon('<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path>') + '<span>' + escapeHtml(attachmentActionLabel) + '</span></button><span class="ticket-wallet-notes-action-spacer"></span><button type="button" class="ticket-wallet-notes-action" data-ticket-wallet-notes-cancel>' + (english ? 'Cancel' : '取消') + '</button><button type="button" class="ticket-wallet-notes-action primary" data-ticket-wallet-notes-save="' + id + '">' + (english ? 'Save' : '保存') + '</button></div></div>'
-    : '<div class="ticket-wallet-notes-content">' + escapeHtml(notes || (english ? 'No notes yet' : '暂无备注')) + '</div>' + attachmentMarkup;
-  return '<section class="ticket-wallet-detail-info ticket-wallet-detail-utilities" aria-label="' + (english ? 'Ticket details' : '票据详情') + '"><section class="ticket-wallet-notes-panel' + (editing ? ' is-editing' : '') + '" aria-label="' + (english ? 'Notes and attachments' : '备注和附件') + '"><div class="ticket-wallet-notes-heading"><strong>' + (english ? 'Notes' : '备注') + '</strong>' + (editing ? '' : '<button type="button" data-ticket-wallet-notes="' + id + '" aria-label="' + (english ? 'Edit notes' : '编辑备注') + '">' + icon('<path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"></path>') + '<span>' + (english ? (notes ? 'Edit' : 'Add') : (notes ? '编辑' : '添加')) + '</span></button>') + '</div>' + notesMarkup + '</section></section>';
+  const notesMarkup = '<div class="ticket-wallet-notes-compose"><textarea class="ticket-wallet-notes-editor" data-ticket-wallet-notes-editor="' + id + '" aria-label="' + escapeHtml(english ? 'Ticket notes' : '票据备注') + '" placeholder="' + escapeHtml(english ? 'Write a note about this ticket' : '记录这张票据的备注') + '">' + escapeHtml(record.notes || '') + '</textarea>' + attachmentMarkup + '<div class="ticket-wallet-notes-edit-actions"><button type="button" class="ticket-wallet-notes-attach-action" data-ticket-wallet-notes-attach aria-label="' + escapeHtml(attachmentActionLabel) + '" title="' + escapeHtml(attachmentActionLabel) + '">' + icon('<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path>') + '<span>' + escapeHtml(attachmentActionLabel) + '</span></button></div></div>';
+  return '<section class="ticket-wallet-detail-info ticket-wallet-detail-utilities" aria-label="' + (english ? 'Ticket details' : '票据详情') + '"><section class="ticket-wallet-notes-panel is-editing" aria-label="' + (english ? 'Notes and attachments' : '备注和附件') + '"><div class="ticket-wallet-notes-heading"><strong>' + (english ? 'Notes' : '备注') + '</strong></div>' + notesMarkup + '</section></section>';
 }
 function ticketWalletStackDensity(count) {
   const size = Math.max(1, Number(count) || 1);
@@ -6440,15 +6444,13 @@ function ticketWalletDetailReturnPackMarkup(records, selectedId) {
   return '<div class="ticket-wallet-return-pack ticket-wallet-stack-section" aria-hidden="true"><div class="ticket-wallet-stack ticket-wallet-return-pack-stack" ' + ticketWalletStackAttrs(records.length) + ' style="' + ticketWalletStackStyle(records.length) + '">' + records.map((item, index) => item.id === selectedId ? '' : ticketWalletCardMarkup(item, index)).join('') + '</div></div>';
 }
 function ticketWalletDetailMarkup(record, records = [record]) {
-  const closeLabel = state.language === 'en' ? 'Close ticket detail' : '关闭票据详情';
-  const deleteLabel = t('ticketWalletDelete');
-  const closeIcon = LUCIDE_X_MARKUP;
+  const deleteLabel = state.language === 'en' ? 'Delete ticket' : '删除票据';
   const deleteIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path></svg>';
-  const controls = '<div class="ticket-wallet-detail-control-layer"><button type="button" class="ticket-wallet-detail-close" data-ticket-wallet-clear-selection aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button><button type="button" class="ticket-wallet-detail-delete" data-ticket-wallet-delete="' + escapeHtml(record.id) + '" aria-label="' + escapeHtml(deleteLabel) + '" title="' + escapeHtml(deleteLabel) + '">' + deleteIcon + '</button></div>';
+  const deleteAction = '<div class="ticket-wallet-detail-delete-action"><button type="button" data-ticket-wallet-delete="' + escapeHtml(record.id) + '" aria-label="' + escapeHtml(deleteLabel) + '" title="' + escapeHtml(deleteLabel) + '">' + deleteIcon + '<span>' + escapeHtml(t('ticketWalletDelete')) + '</span></button></div>';
   const cardMarkup = ticketWalletCardMarkup(record, 0, 'ticket-wallet-detail-row', '--ticket-stack-index:0;');
   const lastCardWrapperClose = cardMarkup.lastIndexOf('</div>');
-  const cardWithControls = lastCardWrapperClose < 0 ? cardMarkup : cardMarkup.slice(0, lastCardWrapperClose) + controls + cardMarkup.slice(lastCardWrapperClose);
-  return '<div class="ticket-wallet-detail-view" data-ticket-wallet-detail="' + escapeHtml(record.id) + '">' + ticketWalletDetailReturnPackMarkup(records, record.id) + '<div class="ticket-wallet-detail-card-shell">' + cardWithControls + '</div>' + ticketWalletDetailInfoMarkup(record) + '</div>';
+  const cardWithDelete = lastCardWrapperClose < 0 ? cardMarkup : cardMarkup.slice(0, lastCardWrapperClose) + deleteAction + cardMarkup.slice(lastCardWrapperClose);
+  return '<div class="ticket-wallet-detail-view" data-ticket-wallet-detail="' + escapeHtml(record.id) + '">' + ticketWalletDetailReturnPackMarkup(records, record.id) + '<div class="ticket-wallet-detail-sheet"><div class="ticket-wallet-detail-card-shell">' + cardWithDelete + '</div>' + ticketWalletDetailInfoMarkup(record) + '</div></div>';
 }
 function ticketWalletStackMarkup(records) {
   const selectedRecord = records.find((record) => record.id === state.ticketWalletSelectedId);
@@ -16964,7 +16966,9 @@ workspace.addEventListener('pointerdown', (event) => {
   }
   const ticketCard = event.target.closest('[data-ticket-wallet-card]');
   const ticketWalletEditTarget = event.target.closest('button, a, [data-ticket-wallet-edit-field], [data-ticket-wallet-edit], [data-ticket-wallet-original], [data-ticket-wallet-apple], [data-ticket-wallet-delete]');
-  const ticketWalletId = ticketCard && (!ticketWalletEditTarget || state.ticketWalletSelectedId !== ticketCard.dataset.ticketWalletCard) ? ticketCard.dataset.ticketWalletCard : '';
+  const detailSwipe = row.hasAttribute('data-ticket-wallet-detail-swipe');
+  const detailControl = detailSwipe && event.target.closest('button, a, input, textarea, select, [contenteditable="true"]');
+  const ticketWalletId = ticketCard && (detailSwipe ? !detailControl : (!ticketWalletEditTarget || state.ticketWalletSelectedId !== ticketCard.dataset.ticketWalletCard)) ? ticketCard.dataset.ticketWalletCard : '';
   swipeGesture = { row, ticketWalletId, calendarEvent: row.hasAttribute('data-calendar-event-row'), startX: event.clientX, startY: event.clientY, dx: 0, dy: 0, dragging: false, ticketVertical: false, cancelled: false };
 });
 function ticketWalletDetailReturnMotion(shell, detail, selectedId) {
@@ -17003,6 +17007,7 @@ function ticketWalletDetailReturnMotion(shell, detail, selectedId) {
 function returnTicketWalletToPack(animate = true) {
   const selectedId = state.ticketWalletSelectedId;
   if (!selectedId) return false;
+  saveTicketWalletNotes(selectedId);
   // Stop an in-flight tab transition before measuring the ticket return path.
   cancelTicketWalletPanelChange();
   state.ticketWalletNotesEditingId = '';
@@ -17129,6 +17134,20 @@ function returnTicketWalletToPack(animate = true) {
 }
 function finishTicketWalletVerticalGesture(gesture) {
   if (!gesture || gesture.cancelled || !gesture.ticketWalletId || !gesture.ticketVertical) return false;
+  const detailSwipe = gesture.row?.hasAttribute('data-ticket-wallet-detail-swipe');
+  if (detailSwipe) {
+    const shouldReturn = gesture.dy > 56 && Math.abs(gesture.dy) > Math.abs(gesture.dx) + 12 && state.ticketWalletSelectedId === gesture.ticketWalletId;
+    if (shouldReturn) {
+      saveTicketWalletNotes(gesture.ticketWalletId);
+      returnTicketWalletToPack(true);
+      swipeSuppressClickUntil = Date.now() + 500;
+      return true;
+    }
+    gesture.row.style.transition = 'transform .2s cubic-bezier(.22,.61,.36,1)';
+    gesture.row.style.transform = '';
+    window.setTimeout(() => { if (gesture.row?.isConnected) gesture.row.style.removeProperty('transition'); }, 220);
+    return false;
+  }
   if (gesture.dy >= -52 || Math.abs(gesture.dy) <= Math.abs(gesture.dx) + 12) return false;
   if (state.ticketWalletSelectedId !== gesture.ticketWalletId) return false;
   returnTicketWalletToPack(true);
@@ -17139,7 +17158,12 @@ function convertTicketWalletDetailRowToPack(row) {
   if (!row) return;
   // Detail-only close/delete controls must not travel with this row back into the list stack.
   row.querySelector('.ticket-wallet-detail-control-layer')?.remove();
+  row.querySelector('.ticket-wallet-detail-delete-action')?.remove();
+  row.classList.remove('ticket-wallet-detail-delete-revealed');
+  row.style.removeProperty('transform');
+  row.style.removeProperty('transition');
   row.classList.remove('ticket-wallet-detail-row');
+  row.removeAttribute('data-ticket-wallet-detail-swipe');
   row.setAttribute('data-ticket-wallet-pack-row', 'true');
   row.querySelector('.ticket-wallet-swipe-actions')?.remove();
   row.querySelectorAll('[data-ticket-wallet-edit-field]').forEach((target) => {
@@ -17187,6 +17211,20 @@ function finishTicketWalletHorizontalGesture(gesture) {
     if (gesture.dx > 28 && Math.abs(gesture.dx) > Math.abs(gesture.dy) + 8 && isOpen) {
       gesture.row.classList.remove('swiped');
       swipeSuppressClickUntil = Date.now() + 250;
+      return true;
+    }
+    return false;
+  }
+  if (gesture?.row?.hasAttribute('data-ticket-wallet-detail-swipe')) {
+    const isOpen = gesture.row.classList.contains('ticket-wallet-detail-delete-revealed');
+    if (gesture.dx > 48 && Math.abs(gesture.dx) > Math.abs(gesture.dy) + 12) {
+      gesture.row.classList.add('ticket-wallet-detail-delete-revealed');
+      swipeSuppressClickUntil = Date.now() + 350;
+      return true;
+    }
+    if (gesture.dx < -28 && Math.abs(gesture.dx) > Math.abs(gesture.dy) + 8 && isOpen) {
+      gesture.row.classList.remove('ticket-wallet-detail-delete-revealed');
+      swipeSuppressClickUntil = Date.now() + 300;
       return true;
     }
     return false;
@@ -17246,6 +17284,10 @@ function updateTicketWalletTouchGesture(event) {
   if (!gesture.ticketWalletId) return;
   if (Math.abs(gesture.dy) > Math.abs(gesture.dx) + 10 && Math.abs(gesture.dy) > 8) {
     gesture.ticketVertical = true;
+    if (gesture.row.hasAttribute('data-ticket-wallet-detail-swipe') && gesture.dy > 0) {
+      gesture.row.style.transition = 'none';
+      gesture.row.style.transform = 'translate3d(0,' + Math.min(150, gesture.dy * .72).toFixed(1) + 'px,0)';
+    }
     // Safari may cancel the pointer stream as soon as the page claims the
     // vertical pan. Keep receiving touch events so the intended card gesture
     // can still be committed on touchend.
@@ -17518,14 +17560,14 @@ workspace.addEventListener('touchstart', (event) => {
     swipeGesture = { row: calendarEventRow, calendarEvent: true, startX: touch.clientX, startY: touch.clientY, dx: 0, dy: 0, dragging: false, ticketVertical: false, cancelled: false };
     return;
   }
-  if (!ticketCard || (ticketWalletEditTarget && state.ticketWalletSelectedId === ticketCard.dataset.ticketWalletCard)) return;
+  const detailSwipe = row.hasAttribute('data-ticket-wallet-detail-swipe');
+  const detailControl = detailSwipe && event.target.closest('button, a, input, textarea, select, [contenteditable="true"]');
+  if (!ticketCard || (detailSwipe ? Boolean(detailControl) : (ticketWalletEditTarget && state.ticketWalletSelectedId === ticketCard.dataset.ticketWalletCard))) return;
   swipeGesture = { row, ticketWalletId: ticketCard.dataset.ticketWalletCard, startX: touch.clientX, startY: touch.clientY, dx: 0, dy: 0, dragging: false, ticketVertical: false, cancelled: false };
 }, { passive: true });
 workspace.addEventListener('touchmove', updateTicketWalletTouchGesture, { passive: false });
 workspace.addEventListener('touchend', finishTicketWalletTouchGesture, { passive: true });
-workspace.addEventListener('touchcancel', () => {
-  if (swipeGesture?.ticketWalletId) swipeGesture = null;
-}, { passive: true });
+workspace.addEventListener('touchcancel', cancelTicketWalletSwipeGesture, { passive: true });
 $('#notificationPanel').addEventListener('pointerdown', (event) => {
   const row = event.target.closest('[data-swipe-row]');
   if (!row || event.target.closest('.swipe-delete')) { if (!row) $$('.swipe-row.swiped').forEach((item) => item.classList.remove('swiped')); swipeGesture = null; return; }
@@ -17534,7 +17576,14 @@ $('#notificationPanel').addEventListener('pointerdown', (event) => {
 workspace.addEventListener('pointermove', (event) => {
   if (!swipeGesture) return;
   swipeGesture.dx = event.clientX - swipeGesture.startX; swipeGesture.dy = event.clientY - swipeGesture.startY;
-  if (swipeGesture.ticketWalletId && Math.abs(swipeGesture.dy) > Math.abs(swipeGesture.dx) + 10 && Math.abs(swipeGesture.dy) > 8) { swipeGesture.ticketVertical = true; return; }
+  if (swipeGesture.ticketWalletId && Math.abs(swipeGesture.dy) > Math.abs(swipeGesture.dx) + 10 && Math.abs(swipeGesture.dy) > 8) {
+    swipeGesture.ticketVertical = true;
+    if (swipeGesture.row.hasAttribute('data-ticket-wallet-detail-swipe') && swipeGesture.dy > 0) {
+      swipeGesture.row.style.transition = 'none';
+      swipeGesture.row.style.transform = 'translate3d(0,' + Math.min(150, swipeGesture.dy * .72).toFixed(1) + 'px,0)';
+    }
+    return;
+  }
   if (Math.abs(swipeGesture.dy) > Math.abs(swipeGesture.dx) + 10 && Math.abs(swipeGesture.dy) > 8) { swipeGesture.cancelled = true; return; }
   if (Math.abs(swipeGesture.dx) > 14) swipeGesture.dragging = true;
 });
@@ -17545,6 +17594,15 @@ document.addEventListener('pointerup', () => {
   if (finishTicketWalletTapGesture(gesture)) return;
   finishTicketWalletHorizontalGesture(gesture);
 }, { passive: true });
+function cancelTicketWalletSwipeGesture() {
+  const gesture = swipeGesture;
+  swipeGesture = null;
+  if (!gesture?.row?.hasAttribute('data-ticket-wallet-detail-swipe')) return;
+  gesture.row.style.transition = 'transform .2s cubic-bezier(.22,.61,.36,1)';
+  gesture.row.style.removeProperty('transform');
+  window.setTimeout(() => { if (gesture.row?.isConnected) gesture.row.style.removeProperty('transition'); }, 220);
+}
+document.addEventListener('pointercancel', cancelTicketWalletSwipeGesture, { passive: true });
 
 nav.addEventListener('pointerdown', (event) => { const tab = event.target.closest('[data-tool]'); if (tab) { startLongPress(tab, 'tool', Number(tab.dataset.toolIndex), event); beginTabSwipe(nav.querySelector('.tool-tabs') || nav, event); } });
 nav.addEventListener('pointerup', endLongPress);
@@ -18289,11 +18347,6 @@ workspace.addEventListener('click', async (event) => {
   if (ticketEdit) { state.ticketWalletNotesEditingId = ''; state.ticketWalletSelectedId = ticketEdit.dataset.ticketWalletEdit; state.ticketWalletEditorOpen = false; return render(); }
   const ticketDelete = event.target.closest('[data-ticket-wallet-delete]');
   if (ticketDelete) return deleteTicketWalletRecord(ticketDelete.dataset.ticketWalletDelete);
-  const ticketNotesSave = event.target.closest('[data-ticket-wallet-notes-save]');
-  if (ticketNotesSave) return saveTicketWalletNotes(ticketNotesSave.dataset.ticketWalletNotesSave);
-  if (event.target.closest('[data-ticket-wallet-notes-cancel]')) return cancelTicketWalletNotesEdit();
-  const ticketNotes = event.target.closest('[data-ticket-wallet-notes]');
-  if (ticketNotes) return editTicketWalletNotes(ticketNotes.dataset.ticketWalletNotes);
   if (event.target.closest('[data-ticket-wallet-notes-attach]')) { $('#ticketWalletNotesAttachmentInput')?.click(); return; }
   const ticketAttachmentDelete = event.target.closest('[data-ticket-wallet-attachment-delete]');
   if (ticketAttachmentDelete) return deleteTicketWalletAttachment(ticketAttachmentDelete.dataset.ticketWalletAttachmentDelete);
@@ -18735,6 +18788,8 @@ workspace.addEventListener('keydown', (event) => {
   event.target.blur();
 });
 workspace.addEventListener('focusout', (event) => {
+  const notesEditor = event.target.closest('[data-ticket-wallet-notes-editor]');
+  if (notesEditor) { saveTicketWalletNotes(notesEditor.dataset.ticketWalletNotesEditor || state.ticketWalletSelectedId); return; }
   const ticketInline = event.target.closest('[data-ticket-wallet-draft-field]');
   if (ticketInline && state.ticketWalletEditorOpen && state.ticketWalletDraft) {
     const field = ticketInline.dataset.ticketWalletDraftField;
@@ -18759,6 +18814,8 @@ workspace.addEventListener('focusout', (event) => {
   updateTicketWalletCafeLabelPreview();
 });
 workspace.addEventListener('input', (event) => {
+  const notesEditor = event.target.closest('[data-ticket-wallet-notes-editor]');
+  if (notesEditor) queueTicketWalletNotesAutosave(notesEditor.dataset.ticketWalletNotesEditor || state.ticketWalletSelectedId);
   const ticketInline = event.target.closest('[data-ticket-wallet-draft-field]');
   if (ticketInline && state.ticketWalletEditorOpen && state.ticketWalletDraft) {
     const field = ticketInline.dataset.ticketWalletDraftField;

@@ -6816,7 +6816,143 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-detail-view {
-  margin: 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 0;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-stage {
+  display: flex !important;
+  align-items: stretch;
+  justify-content: center;
+  overflow-y: auto !important;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) !important;
+  background: color-mix(in srgb, var(--bg) 70%, transparent) !important;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-panel {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  width: min(720px, 100%) !important;
+  height: auto;
+  min-height: 100%;
+  max-height: none;
+  margin: 0 auto;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view {
+  isolation: isolate;
+  flex: 1 1 auto;
+  position: relative;
+  margin: 0;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view .ticket-wallet-return-pack {
+  visibility: visible;
+  opacity: .46;
+  filter: blur(1.5px);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-closing) .ticket-wallet-return-pack-stack > .ticket-wallet-swipe-row:not(.ticket-wallet-returning-row) {
+  opacity: 1;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-sheet {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin: auto 0;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-card-shell {
+  margin-bottom: 10px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row {
+  overflow: hidden !important;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-delete-action {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  width: 78px;
+  height: 100%;
+  visibility: hidden;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-delete-revealed .ticket-wallet-detail-delete-action {
+  visibility: visible;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-delete-action button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--danger, #d95353) 15%, var(--panel));
+  color: var(--danger, #d95353);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-delete-action svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row > .swipe-content {
+  z-index: 1;
+  transition: transform .2s cubic-bezier(.22,.61,.36,1);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-delete-revealed > .swipe-content {
+  transform: translateX(78px) !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-notes-edit-actions {
+  justify-content: flex-start;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-notes-edit-actions .ticket-wallet-notes-attach-action {
+  min-height: 34px;
+}
+
+@media (max-height: 620px) {
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-stage {
+    align-items: flex-start;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-panel,
+  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-detail-view {
+    min-height: 0;
+  }
+  #workspace[data-tool="mine"] .ticket-wallet-detail-sheet {
+    margin: 10px 0 auto;
+  }
 }
 
 
