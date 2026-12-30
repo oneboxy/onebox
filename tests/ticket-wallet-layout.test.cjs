@@ -278,16 +278,16 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1305'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1306'/);
   assert.match(index, /style\.css\?v=2\.18\.1305/);
-  assert.match(index, /app\.js\?v=2\.18\.1305/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.310/);
+  assert.match(index, /app\.js\?v=2\.18\.1306/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.311/);
   assert.match(index, /track-module\.css\?v=1\.0\.22/);
   assert.match(index, /track-module\.js\?v=1\.0\.25/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1630'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1631'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.1305/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1305/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.310/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1306/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.311/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.22/);
   assert.match(serviceWorker, /track-module\.js\?v=1\.0\.25/);
 });
@@ -550,22 +550,32 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.310/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1630'/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.310/);
+  assert.match(index, /app\.js\?v=2\.18\.1306/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.311/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1631'/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1306/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.311/);
 });
 
 test('ticket detail is centered and uses pull-down return with right-swipe delete', () => {
   const app = read('dist/app.js');
   const surface = read('dist/page-surface-flat.css');
   const markup = app.match(/function ticketWalletDetailMarkup\([\s\S]*?\n\}/)?.[0] || '';
+  const stack = app.match(/function ticketWalletStackMarkup\([\s\S]*?\n\}/)?.[0] || '';
+  const walletRenderer = app.match(/function renderTicketWallet\([\s\S]*?\n\}/)?.[0] || '';
   const vertical = app.match(/function finishTicketWalletVerticalGesture\([\s\S]*?\n\}/)?.[0] || '';
   const horizontal = app.match(/function finishTicketWalletHorizontalGesture\([\s\S]*?\n\}/)?.[0] || '';
   const deletion = app.match(/function deleteTicketWalletRecord\([\s\S]*?\n\}/)?.[0] || '';
 
   assert.match(markup, /ticket-wallet-detail-sheet/);
   assert.match(markup, /ticket-wallet-detail-delete-action/);
-  assert.doesNotMatch(markup, /ticket-wallet-detail-close|ticket-wallet-detail-control-layer|data-ticket-wallet-clear-selection/);
+  assert.match(markup, /ticket-wallet-detail-page-close/);
+  assert.match(markup, /data-ticket-wallet-clear-selection/);
+  assert.match(markup, /LUCIDE_X_MARKUP/);
+  assert.match(markup, /role=\"dialog\" aria-modal=\"true\"/);
+  assert.doesNotMatch(markup, /ticket-wallet-return-pack/);
+  assert.match(stack, /return ticketWalletDateGroupedPackMarkup\(records\)/);
+  assert.match(walletRenderer, /selectedTicket \? ticketWalletDetailMarkup\(selectedTicket\)/);
   assert.match(app, /data-swipe-row data-ticket-wallet-detail-swipe="true"/);
   assert.match(vertical, /gesture\.dy > 56[\s\S]*?returnTicketWalletToPack\(true\)/);
   assert.match(horizontal, /gesture\.dx > 48[\s\S]*?classList\.add\('ticket-wallet-detail-delete-revealed'\)/);
@@ -574,7 +584,13 @@ test('ticket detail is centered and uses pull-down return with right-swipe delet
   assert.match(surface, /ticket-wallet-detail-delete-action \{[\s\S]*?visibility: hidden/);
   assert.match(surface, /ticket-wallet-detail-delete-revealed \.ticket-wallet-detail-delete-action \{\s*visibility: visible/);
   assert.match(surface, /ticket-wallet-detail-delete-action button \{[\s\S]*?height: 100%/);
-  assert.match(surface, /page-swipe-stage \{[\s\S]*?display: flex !important;[\s\S]*?backdrop-filter: blur\(3px\)/);
+  assert.match(surface, /ticket-wallet-page \.ticket-wallet-detail-view \{[\s\S]*?position: fixed !important;[\s\S]*?background: var\(--bg, #fff\) !important/);
+  assert.match(surface, /ticket-wallet-detail-sheet \{[\s\S]*?width: min\(648px, calc\(100vw - 32px\)\) !important/);
+  assert.match(surface, /ticket-wallet-detail-info \{[\s\S]*?left: auto !important;[\s\S]*?width: 100%/);
+  assert.match(surface, /ticket-wallet-detail-view\.is-closing \{\s*pointer-events: none/);
+  assert.match(surface, /ticket-wallet-detail-page-close \{[\s\S]*?position: absolute/);
+  assert.match(app, /gesture\.detailSheet\.style\.transform = 'translate3d/);
+  assert.match(app, /detail\.animate\?\.\(/);
   assert.match(deletion, /window\.confirm\(t\('ticketWalletDeleteConfirm'\)\)/);
   assert.match(deletion, /state\.ticketWallet = state\.ticketWallet\.filter/);
 });

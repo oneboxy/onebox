@@ -122,6 +122,7 @@ test('default journey overview starts one zoom step wider after MapLibre fits bo
   assert.match(mount, /else if \(pointsForBounds\.length > 1\) \{[\s\S]*?fitMapBounds\([\s\S]*?\n\s*map\.setZoom\(Math\.max\(map\.getMinZoom\(\), map\.getZoom\(\) - 1\)\);/);
   assert.match(app, /ticketWalletMapViewport\(bounds\.map\(\(point\) => \[point\.lat, point\.lng\]\), element\.clientWidth \|\| 680, element\.clientHeight \|\| 360, -1\)/);
 });
+
 test('dark vector map transforms the style through the pinned MapLibre setStyle API', () => {
   const app = read('dist/app.js');
   const css = read('dist/style.css');
