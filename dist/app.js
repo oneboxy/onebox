@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1298';
+const APP_VERSION = '2.18.1299';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6674,6 +6674,12 @@ function ticketWalletLoadComicMapLibre() {
 function ticketWalletMapIsDarkTheme() {
   return document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.themeMode === 'dark-gray';
 }
+function ticketWalletMapNameLabelField() {
+  const keys = state.language === 'en'
+    ? ['name:en', 'name_en', 'name:latin', 'name']
+    : ['name:zh', 'name:zh-Hans', 'name_zh', 'name', 'name:nonlatin'];
+  return ['coalesce', ...keys.map((key) => ['get', key])];
+}
 function ticketWalletApplyComicMapStyle(map, simplified = ticketWalletMapMode === 'simplified') {
   if (!map || !map.isStyleLoaded()) return;
   const dark = ticketWalletMapIsDarkTheme();
@@ -6731,6 +6737,7 @@ function ticketWalletApplyComicMapStyle(map, simplified = ticketWalletMapMode ==
       try { map.setPaintProperty(layer.id, 'text-halo-blur', .3); } catch {}
       try { map.setPaintProperty(layer.id, 'text-opacity', dark ? .58 : .64); } catch {}
     } else if (isPlaceLabel || isWaterLabel) {
+      try { map.setLayoutProperty(layer.id, 'text-field', ticketWalletMapNameLabelField()); } catch {}
       try { map.setPaintProperty(layer.id, 'text-color', isWaterLabel ? colors.waterLabel : colors.label); } catch {}
       try { map.setPaintProperty(layer.id, 'text-halo-color', colors.land); } catch {}
       try { map.setPaintProperty(layer.id, 'text-halo-width', 1.2); } catch {}
@@ -7649,7 +7656,14 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
     if (focused && focused.from && focused.to) fitMapBounds([[focused.from[1], focused.from[0]], [focused.to[1], focused.to[0]]], 30, 8);
     else if (focusedPlace?.point) map.easeTo({ center: [focusedPlace.point[1], focusedPlace.point[0]], zoom: 10, duration: 0 });
     else if (focusedTrack?.coordinates.length) fitMapBounds(focusedTrack.coordinates, 30, 13);
-    else if (pointsForBounds.length > 1) fitMapBounds(pointsForBounds.map(([lat, lng]) => [Number(lng), Number(lat)]), { top: 58, right: 52, bottom: 40, left: 32 }, 11);
+    else if (pointsForBounds.length > 1) {
+      const compactViewport = window.matchMedia?.('(max-width: 760px)').matches;
+      fitMapBounds(
+        pointsForBounds.map(([lat, lng]) => [Number(lng), Number(lat)]),
+        compactViewport ? { top: 86, right: 68, bottom: 92, left: 68 } : { top: 72, right: 64, bottom: 72, left: 64 },
+        compactViewport ? 10 : 10.5,
+      );
+    }
     if (focused || focusedPlace) ticketWalletMapFocusId = '';
     if (focusedTrack) ticketWalletJourneyTrackFocusId = '';
     ticketWalletMapCurrentLocation && ticketWalletMapSyncLocateControl(element);

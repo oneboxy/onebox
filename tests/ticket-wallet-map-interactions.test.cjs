@@ -92,3 +92,19 @@ test('embedded journey statistics aggregate saved tracks and show the current or
   assert.match(module, /s\.active\?liveDistance:Math\.max\(0,Number\(recentTrack\?\.distance\)\|\|0\)/);
   assert.match(css, /\.track-journey-summary\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
+
+test('journey overview is less zoomed and mobile recording stats stay legible above browser chrome', () => {
+  const app = read('dist/app.js');
+  const pageSurface = read('dist/page-surface-flat.css');
+  const overview = app.match(/else if \(pointsForBounds\.length > 1\) \{[\s\S]*?\n    \}/)?.[0] || '';
+  const labelField = app.match(/function ticketWalletMapNameLabelField\(\) \{[\s\S]*?\n\}/)?.[0] || '';
+
+  assert.match(overview, /compactViewport \? \{ top: 86, right: 68, bottom: 92, left: 68 \}/);
+  assert.match(overview, /compactViewport \? 10 : 10\.5/);
+  assert.match(labelField, /state\.language === 'en'/);
+  assert.match(labelField, /'name:en'.*'name:latin'/);
+  assert.match(labelField, /'name:zh'.*'name:zh-Hans'/);
+  assert.match(app, /setLayoutProperty\(layer\.id, 'text-field', ticketWalletMapNameLabelField\(\)\)/);
+  assert.match(pageSurface, /track-stats > div \{[\s\S]*?background: color-mix\(in srgb, var\(--ink\) 6%, transparent\) !important/);
+  assert.match(pageSurface, /track-record-controls \{\s*position: relative;\s*top: -14px;\s*margin-bottom: -14px !important/);
+});
