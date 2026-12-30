@@ -120,7 +120,7 @@ test('default journey overview starts one zoom step wider while focused routes k
   assert.match(fallback, /const zoomOffset = focusPoints\.length \? 0 : -1/);
   assert.match(mount, /ticketWalletMapViewport\(pointsForBounds, element\.clientWidth \|\| 680, element\.clientHeight \|\| 360, -1\)/);
   assert.match(app, /ticketWalletMapViewport\(bounds\.map\(\(point\) => \[point\.lat, point\.lng\]\), element\.clientWidth \|\| 680, element\.clientHeight \|\| 360, -1\)/);
-});;
+});
 
 test('dark vector map transforms the style through the pinned MapLibre setStyle API', () => {
   const app = read('dist/app.js');
