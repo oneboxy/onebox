@@ -284,7 +284,7 @@ test('app and service worker cache keys are bumped with the app version', () => 
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.309/);
   assert.match(index, /track-module\.css\?v=1\.0\.22/);
   assert.match(index, /track-module\.js\?v=1\.0\.25/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1627'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1628'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.1302/);
   assert.match(serviceWorker, /app\.js\?v=2\.18\.1302/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.309/);
@@ -551,6 +551,6 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.309/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1627'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1628'/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.309/);
 });
