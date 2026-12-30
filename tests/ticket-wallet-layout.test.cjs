@@ -121,11 +121,15 @@ test('journey map categories use coordinated theme colors and preserve distinct 
   assert.match(placeStyles, /entertainment: \{ color: 'var\(--ticket-wallet-map-place-entertainment\)'/);
   assert.match(placeStyles, /dining: \{ color: 'var\(--ticket-wallet-map-place-dining\)'/);
   assert.match(app, /const trackColor = 'var\(--ticket-wallet-map-track-line, var\(--ink\)\)'/);
-  assert.match(app, /stroke="var\(--panel\)"/);
-  assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.2 : 1\.8/);
+  assert.match(app, /function ticketWalletMapMarkerIcon\(L, type, count\)[\s\S]*?type === 'other' \? '<b>' \+ count/);
+  assert.match(app, /ticket-wallet-map-node-neutral/);
+  assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 1\.75 : 1\.55/);
   assert.match(app, /weight: ticketWalletMapMode === 'simplified' \? 2\.8 : 2\.3/);
-  assert.match(app, /iconSize: \[26, 26\][\s\S]*?iconAnchor: \[13, 13\]/);
-  assert.match(app, /ticketWalletMapMode === 'simplified' \? '2\.2' : '1\.8'/);
+  assert.match(app, /iconSize: \[22, 22\][\s\S]*?iconAnchor: \[11, 11\]/);
+  assert.match(app, /ticketWalletMapMode === 'simplified' \? '1\.65' : '1\.45'/);
+  assert.match(app, /function ticketWalletMapScreenClusters\(items, project, radius = 23\)/);
+  assert.match(app, /const type = types\.length === 1 \? types\[0\] : 'other'/);
+  assert.match(app, /const renderPointMarkers = \(\) =>[\s\S]*?map\.on\('zoomend', \(\) => \{ renderPointMarkers\(\); syncRouteLayers\(\); \}\)/);
 
   for (const category of ['train', 'flight', 'car', 'ferry', 'entertainment', 'dining']) {
     const token = ['entertainment', 'dining'].includes(category)
@@ -136,9 +140,10 @@ test('journey map categories use coordinated theme colors and preserve distinct 
   assert.match(css, /ticket-wallet-map-legend-flight\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-legend-car\s*\{[^}]*--route-pattern:\s*repeating-linear-gradient/);
   assert.match(css, /ticket-wallet-map-marker\s*\{[^}]*color:\s*var\(--map-point-color\)/);
-  assert.match(css, /ticket-wallet-map-marker\s*\{[^}]*width:\s*24px; height:\s*24px/);
-  assert.match(css, /ticket-wallet-map-marker svg\s*\{\s*width:\s*13px; height:\s*13px/);
-  assert.match(css, /ticket-wallet-map-marker-badge[\s\S]*?color:\s*var\(--panel\)/);
+  assert.match(css, /ticket-wallet-map-marker\s*\{[^}]*width:\s*20px; height:\s*20px/);
+  assert.match(css, /ticket-wallet-map-marker svg\s*\{\s*width:\s*11px; height:\s*11px/);
+  assert.match(css, /ticket-wallet-map-marker\s*\{[^}]*box-shadow:\s*none/);
+  assert.match(css, /ticket-wallet-fallback-marker-icon svg\s*\{\s*width:\s*24px; height:\s*24px/);
   assert.match(css, /ticket-wallet-map-legend-item:focus-visible\s*\{\s*outline:\s*2px solid color-mix\(in srgb, var\(--ink\)/);
   assert.match(css, /ticket-wallet-fallback-location circle:last-child\s*\{\s*fill:\s*var\(--ink\); stroke:\s*var\(--panel\)/);
 });
@@ -161,6 +166,7 @@ test('journey view is labeled Track and wallet tabs use content-only click trans
   assert.match(app, /function selectTicketWalletView\(nextView, animate = true\)[\s\S]*?animateTicketWalletPanelChange\(direction, \(\) => applyTicketWalletViewInPlace\(nextView\)/);
   assert.match(app, /function ticketWalletPageBodyMarkup\(\)[\s\S]*?renderTicketWalletJourneys\(\)[\s\S]*?ticketWalletStackMarkup\(visibleTickets\)/);
   assert.match(app, /function applyTicketWalletFilter\(type, renderPage = true\)[\s\S]*?panel\.innerHTML = ticketWalletPageBodyMarkup\(\)/);
+  assert.match(app, /function applyTicketWalletViewInPlace\(nextView\)[\s\S]*?panel\.innerHTML = ticketWalletPageBodyMarkup\(\);\s*else return render\(\);\s*renderHomeSourceNav\(\)/);
   const imageHydration = app.match(/async function hydrateTicketWalletImages\(\)[\s\S]*?\n\}/)?.[0] || '';
   assert.match(imageHydration, /ticketWalletCafeJournalMarkup\(record, true\)/);
   assert.match(imageHydration, /emptyPhoto\.replaceWith\(photo\)/);
@@ -264,14 +270,14 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1290'/);
-  assert.match(index, /style\.css\?v=2\.18\.988/);
-  assert.match(index, /app\.js\?v=2\.18\.1290/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1291'/);
+  assert.match(index, /style\.css\?v=2\.18\.989/);
+  assert.match(index, /app\.js\?v=2\.18\.1291/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(index, /track-module\.css\?v=1\.0\.21/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1616'/);
-  assert.match(serviceWorker, /style\.css\?v=2\.18\.988/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1290/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1617'/);
+  assert.match(serviceWorker, /style\.css\?v=2\.18\.989/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1291/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.21/);
 });
@@ -392,13 +398,14 @@ test('dark journey maps use neutral tiles and theme-adapted route category color
   assert.match(app, /className: 'ticket-wallet-map-track'/);
   assert.match(css, /html:is\(\[data-theme=\"dark\"\], \[data-theme-mode=\"dark-gray\"\]\)/);
   assert.match(css, /filter: grayscale\(1\) saturate\(\.42\) brightness\(\.6\) contrast\(\.94\)/);
-  assert.match(css, /--ticket-wallet-map-route-train: #91a2ff/);
-  assert.match(css, /--ticket-wallet-map-route-flight: #b69bf0/);
-  assert.match(css, /--ticket-wallet-map-route-car: #f2b875/);
-  assert.match(css, /--ticket-wallet-map-route-ferry: #64c9bd/);
+  assert.match(css, /--ticket-wallet-map-route-train: #7f91ca/);
+  assert.match(css, /--ticket-wallet-map-route-flight: #a18ac5/);
+  assert.match(css, /--ticket-wallet-map-route-car: #d1a06f/);
+  assert.match(css, /--ticket-wallet-map-route-ferry: #70b5aa/);
+  assert.match(css, /--ticket-wallet-map-node-neutral: #a5afbc/);
   assert.match(css, /--ticket-wallet-map-track-line: #f1f3f5/);
   assert.match(css, /--ticket-wallet-map-route-casing: rgba\(12, 15, 18, \.92\)/);
-  assert.match(css, /ticket-wallet-map-route-comic[\s\S]*?stroke-width: 2\.5px !important/);
+  assert.match(css, /ticket-wallet-map-route-comic[\s\S]*?stroke-width: 1\.75px !important/);
 });
 
 test('journey map label and layout stay quiet while legend filtering remains available', () => {
@@ -512,8 +519,8 @@ test('dark and simplified journey maps keep standard tiles as fallback until the
   const darkMapStyles = css.slice(css.lastIndexOf('/* Journey map dark mode keeps the geography black'));
   assert.match(darkMapStyles, /\.ticket-wallet-real-map,[\s\S]*?background-color: #000/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-controls button,[\s\S]*?background: #000 !important/);
-  assert.match(darkMapStyles, /\.ticket-wallet-map-route \{[\s\S]*?stroke-width: 1\.8px !important/);
-  assert.match(darkMapStyles, /\.ticket-wallet-map-marker \{[\s\S]*?background: #000 !important/);
+  assert.match(darkMapStyles, /\.ticket-wallet-map-route \{[\s\S]*?stroke-width: 1\.55px !important[\s\S]*?filter: none !important/);
+  assert.match(darkMapStyles, /\.ticket-wallet-map-marker \{[\s\S]*?background: #080a0d !important[\s\S]*?box-shadow: none !important/);
   assert.match(darkMapStyles, /\.ticket-wallet-map-legend-item\.is-active[\s\S]*?var\(--route-color\)/);
   assert.match(darkMapStyles, /\.ticket-wallet-real-map\.is-map-base-loading \.leaflet-tile-pane \{\s*visibility: hidden !important/);
 });
@@ -547,6 +554,6 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
   assert.match(index, /page-surface-flat\.css\?v=1\.0\.307/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1616'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1617'/);
   assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.307/);
 });

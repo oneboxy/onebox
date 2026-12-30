@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1290';
+const APP_VERSION = '2.18.1291';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6184,6 +6184,7 @@ function applyTicketWalletViewInPlace(nextView) {
   const panel = workspace.querySelector('[data-ticket-wallet-swipe-panel]');
   if (panel) panel.innerHTML = ticketWalletPageBodyMarkup();
   else return render();
+  renderHomeSourceNav();
   syncTicketWalletTabIndicators();
   renderNav();
   renderTopNav();
@@ -7114,9 +7115,24 @@ const TICKET_WALLET_PLACE_STYLES = Object.freeze({
   entertainment: { color: 'var(--ticket-wallet-map-place-entertainment)', icon: TICKET_TYPES.movie.icon },
   dining: { color: 'var(--ticket-wallet-map-place-dining)', icon: TICKET_TYPES.dining.icon },
 });
-function ticketWalletMapItemStyle(type) { return TICKET_WALLET_PLACE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES.train; }
+function ticketWalletMapItemStyle(type) { return type === 'other' ? { color: 'var(--ticket-wallet-map-node-neutral)', icon: TICKET_TYPES.other.icon } : TICKET_WALLET_PLACE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES[type] || TICKET_WALLET_ROUTE_STYLES.train; }
 function ticketWalletMapItemIcon(type) { return TICKET_WALLET_PLACE_STYLES[type]?.icon || TICKET_TYPES[type]?.icon || TICKET_TYPES.other.icon; }
 function ticketWalletMapRouteType(group) { return group.records.find((record) => TICKET_WALLET_TRAVEL_TYPES.includes(record.type))?.type || 'train'; }
+function ticketWalletMapScreenClusters(items, project, radius = 23) {
+  const clusters = [];
+  items.forEach((item) => {
+    const screen = project(item.point);
+    const nearby = clusters.find((cluster) => Math.hypot(cluster.anchor.x - screen.x, cluster.anchor.y - screen.y) <= radius);
+    if (nearby) {
+      nearby.items.push(item);
+      nearby.x += screen.x;
+      nearby.y += screen.y;
+    } else {
+      clusters.push({ items: [item], anchor: screen, x: screen.x, y: screen.y });
+    }
+  });
+  return clusters.map((cluster) => ({ ...cluster, screen: { x: cluster.x / cluster.items.length, y: cluster.y / cluster.items.length } }));
+}
 function ticketWalletMapLegendMarkup() {
   const category = state.section === 'mine' && state.minePage === 'journey' && state.ticketWalletView === 'journeys' ? 'all' : normalizeTicketWalletFilter(state.ticketWalletTypeFilter);
   const entries = [];
@@ -7201,8 +7217,9 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
   const addMarker = (point, label, group, type) => {
     if (!point) return;
     const key = Number(point[0]).toFixed(4) + ',' + Number(point[1]).toFixed(4);
-    if (!markerGroups.has(key)) markerGroups.set(key, { point, label, type, groups: [] });
+    if (!markerGroups.has(key)) markerGroups.set(key, { point, label, type, types: new Set(), groups: [] });
     const marker = markerGroups.get(key);
+    marker.types.add(type);
     if (!marker.groups.some((item) => item.key === group.key)) marker.groups.push(group);
   };
   geocoded.forEach(({ group, from, to }) => {
@@ -7270,29 +7287,27 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
       const id = model.group.records[0]?.id || '';
       const title = [model.group.from, model.group.to].filter(Boolean).join(' → ');
       const dash = model.dash ? ' stroke-dasharray="' + model.dash + '"' : '';
-      return '<g class="ticket-wallet-fallback-route" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(title) + '"><title>' + escapeHtml(title) + '</title><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="var(--ticket-wallet-map-route-casing, ' + model.color + ')" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '2.2' : '1.8') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="' + model.color + '" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '1.8' : '1.5') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline></g>';
+      return '<g class="ticket-wallet-fallback-route" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(title) + '"><title>' + escapeHtml(title) + '</title><polyline points="' + route.map((point) => point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ') + '" fill="none" stroke="' + model.color + '" stroke-width="' + (ticketWalletMapMode === 'simplified' ? '1.65' : '1.45') + '" stroke-linecap="round" stroke-linejoin="round"' + dash + '></polyline></g>';
     }).join('');
-    const markers = [...markerGroups.values()].map((marker) => {
-      const screen = projectOnScreen(marker.point);
-      const records = [...new Map(marker.groups.flatMap((group) => group.records).map((record) => [record.id, record])).values()];
+    const markers = ticketWalletMapScreenClusters([...markerGroups.values()], projectOnScreen).map((screenCluster) => {
+      const sourceMarkers = screenCluster.items;
+      const groups = [...new Map(sourceMarkers.flatMap((marker) => marker.groups).map((group) => [group.key, group])).values()];
+      const types = [...new Set(sourceMarkers.flatMap((marker) => [...marker.types]))];
+      const marker = sourceMarkers[0];
+      const screen = screenCluster.screen;
+      const records = [...new Map(groups.flatMap((group) => group.records).map((record) => [record.id, record])).values()];
+      const type = types.length === 1 ? types[0] : 'other';
       const id = records[0]?.id || '';
-      const label = marker.groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || marker.label;
-      const venueGroup = marker.groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
+      const label = groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || marker.label;
+      const venueGroup = groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
       const venueLabel = venueGroup?.from || '';
       const visibleLabel = ticketWalletMapMode === 'simplified' ? venueLabel || marker.label : label;
-      const typeStyle = ticketWalletMapItemStyle(marker.type);
-      const placeTypes = [...new Set(records.map((record) => ticketWalletCategoryForType(record.type)).filter((type) => ['dining', 'entertainment'].includes(type)))];
-      const placeBadges = (records.length > 1 ? placeTypes : []).map((type, index) => {
-        const color = ticketWalletMapItemStyle(type).color;
-        const x = screen.x + 6 + index * 8;
-        const y = screen.y + 6;
-        const symbol = type === 'dining'
-          ? 'M-1.8 -2.7v2M0 -2.7v2M1.8 -2.7v2M-1.8 -.6h3.6M0 -.6v3.5'
-          : 'M0 -3l.8 2.1L3 0l-2.2.7L0 3l-.8-2.3L-3 0l2.2-.9z';
-        return '<g fill="none" stroke="var(--panel)" stroke-width="1.2"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2" fill="' + color + '"></circle><path d="' + symbol + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" stroke="var(--panel)" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"></path></g>';
-      }).join('');
+      const typeStyle = ticketWalletMapItemStyle(type);
+      const markerContent = type === 'other'
+        ? '<text class="ticket-wallet-fallback-marker-count" x="' + screen.x.toFixed(1) + '" y="' + (screen.y + 3).toFixed(1) + '" text-anchor="middle">' + records.length + '</text>'
+        : '<g class="ticket-wallet-fallback-marker-icon" style="--map-point-color:' + typeStyle.color + '" transform="translate(' + screen.x.toFixed(1) + ' ' + screen.y.toFixed(1) + ') scale(.55)">' + ticketWalletMapItemIcon(type) + '</g>';
       const placeLabel = ticketWalletMapMode === 'simplified' && venueGroup ? '<text class="ticket-wallet-fallback-place-label" x="' + (screen.x + 13).toFixed(1) + '" y="' + (screen.y - 10).toFixed(1) + '">' + escapeHtml(visibleLabel) + '</text>' : '';
-      return '<g class="ticket-wallet-fallback-marker" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(visibleLabel) + '"><title>' + escapeHtml(visibleLabel) + '</title><circle cx="' + screen.x.toFixed(1) + '" cy="' + screen.y.toFixed(1) + '" r="' + (records.length > 1 ? 9 : 7) + '" fill="var(--panel)" stroke="' + typeStyle.color + '" stroke-width="2"></circle>' + (records.length > 1 ? '<text x="' + screen.x.toFixed(1) + '" y="' + (screen.y + 3).toFixed(1) + '" text-anchor="middle">' + records.length + '</text>' : '') + placeBadges + placeLabel + '</g>';
+      return '<g class="ticket-wallet-fallback-marker' + (type === 'other' ? ' is-mixed' : '') + '" role="button" tabindex="0" data-ticket-wallet-map-ticket="' + escapeHtml(id) + '" aria-label="' + escapeHtml(visibleLabel) + '"><title>' + escapeHtml(visibleLabel) + '</title><circle cx="' + screen.x.toFixed(1) + '" cy="' + screen.y.toFixed(1) + '" r="8" fill="var(--panel)" stroke="' + typeStyle.color + '" stroke-width="1.6"></circle>' + markerContent + placeLabel + '</g>';
     }).join('');
     const currentLocation = controller.currentLocation ? projectOnScreen(controller.currentLocation) : null;
     const locationMarkup = currentLocation ? '<g class="ticket-wallet-fallback-location" aria-label="' + escapeHtml(state.language === 'en' ? 'Current location' : '当前位置') + '"><circle cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="12"></circle><circle cx="' + currentLocation.x.toFixed(1) + '" cy="' + currentLocation.y.toFixed(1) + '" r="5"></circle></g>' : '';
@@ -7405,18 +7420,14 @@ function ticketWalletFallbackMap(element, geocoded, contextGeocoded = geocoded, 
   element.__ticketWalletFallbackMap = controller;
 }
 function ticketWalletMapError(element, geocoded = [], contextGeocoded = geocoded, geocodedPlaces = [], contextGeocodedPlaces = geocodedPlaces) { ticketWalletFallbackMap(element, geocoded, contextGeocoded, geocodedPlaces, contextGeocodedPlaces); }
-function ticketWalletMapMarkerIcon(L, type, count, placeTypes = []) {
+function ticketWalletMapMarkerIcon(L, type, count) {
   const style = ticketWalletMapItemStyle(type);
-  const content = count > 1 ? '<b>' + count + '</b>' : ticketWalletMapItemIcon(type);
-  const badges = placeTypes.map((placeType) => {
-    const placeStyle = ticketWalletMapItemStyle(placeType);
-    return '<i class="ticket-wallet-map-marker-badge" style="--map-badge-color:' + placeStyle.color + '">' + ticketWalletMapItemIcon(placeType) + '</i>';
-  }).join('');
+  const content = type === 'other' ? '<b>' + count + '</b>' : ticketWalletMapItemIcon(type);
   return L.divIcon({
     className: 'ticket-wallet-map-div-icon' + (ticketWalletMapMode === 'simplified' ? ' ticket-wallet-map-div-icon-comic' : ''),
-    html: '<span class="ticket-wallet-map-marker" style="--map-point-color:' + style.color + '">' + content + badges + '</span>',
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
+    html: '<span class="ticket-wallet-map-marker' + (type === 'other' ? ' is-mixed' : '') + '" style="--map-point-color:' + style.color + '">' + content + '</span>',
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
   });
 }
 async function hydrateTicketWalletMap() {
@@ -7519,8 +7530,9 @@ async function hydrateTicketWalletMap() {
       if (!point) return;
       bounds.push(point);
       const key = Number(point.lat).toFixed(4) + ',' + Number(point.lng).toFixed(4);
-      if (!pointGroups.has(key)) pointGroups.set(key, { point, label, type, groups: [] });
+      if (!pointGroups.has(key)) pointGroups.set(key, { point, label, type, types: new Set(), groups: [] });
       const cluster = pointGroups.get(key);
+      cluster.types.add(type);
       if (!cluster.groups.some((item) => item.key === group.key)) cluster.groups.push(group);
     };
 
@@ -7542,8 +7554,8 @@ async function hydrateTicketWalletMap() {
         : [fromPoint, toPoint];
       const route = L.polyline(routePoints, {
         color: routeStyle.lineColor,
-        weight: ticketWalletMapMode === 'simplified' ? 2.2 : 1.8,
-        opacity: ticketWalletMapMode === 'simplified' ? .92 : .78,
+        weight: ticketWalletMapMode === 'simplified' ? 1.75 : 1.55,
+        opacity: ticketWalletMapMode === 'simplified' ? .88 : .84,
         className: 'ticket-wallet-map-route' + (ticketWalletMapMode === 'simplified' ? ' ticket-wallet-map-route-comic' : ''),
         dashArray: routeStyle.dash || null,
         lineCap: 'round',
@@ -7582,46 +7594,20 @@ async function hydrateTicketWalletMap() {
       });
     });
 
-    pointGroups.forEach((cluster) => {
-      const records = [...new Map(cluster.groups.flatMap((group) => group.records).map((record) => [record.id, record])).values()];
-      const type = cluster.type;
-      const label = cluster.groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || cluster.label;
-      const venueGroup = cluster.groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
-      const venueLabel = venueGroup?.from || '';
-      const hasVenueLabel = Boolean(venueGroup);
-      const usePermanentLabel = hasVenueLabel;
-      const visibleLabel = ticketWalletMapMode === 'simplified' ? venueLabel || cluster.label : label;
-      const placeTypes = [...new Set(records.map((record) => ticketWalletCategoryForType(record.type)).filter((placeType) => ['dining', 'entertainment'].includes(placeType)))];
-      const placeBadges = records.length > 1 ? placeTypes : [];
-      const marker = L.marker(cluster.point, { icon: ticketWalletMapMarkerIcon(L, type, records.length, placeBadges), keyboard: true, riseOnHover: true })
-        .addTo(map)
-        .bindTooltip(visibleLabel, { permanent: usePermanentLabel, direction: 'top', offset: [0, -12], className: usePermanentLabel ? 'ticket-wallet-place-label' : '' })
-        .bindPopup(ticketWalletMapPopupElement(cluster.groups, cluster.label));
-      pointLayers.push({ layer: marker, groups: cluster.groups });
-    });
-
-    const syncRouteLayers = () => {
-      routeLayers.forEach(({ layer, points }) => layer.setLatLngs(points));
-      pointLayers.forEach(({ layer }, index) => layer.setZIndexOffset(1000 + index));
-    };
-    syncRouteLayers();
-    map.on('zoomend moveend resize', syncRouteLayers);
-    requestAnimationFrame(() => { map.invalidateSize(); syncRouteLayers(); });
     const viewport = ticketWalletMapViewport(bounds.map((point) => [point.lat, point.lng]), element.clientWidth || 680, element.clientHeight || 360);
     ticketWalletMapViewportContext = viewport;
     const focused = ticketWalletMapFocusId ? geocoded.find(({ group }) => group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
     const focusedPlace = ticketWalletMapFocusId ? geocodedPlaces.find(({ entry, point }) => Boolean(point) && entry.group.records.some((record) => record.id === ticketWalletMapFocusId)) : null;
+    const focusedGroupKey = focused?.group.key || focusedPlace?.entry.group.key || '';
     if (focused) {
       const focusPoints = [focused.from, focused.to].filter(Boolean).map((point) => L.latLng(point[0], point[1]));
       if (focusPoints.length > 1) map.fitBounds(focusPoints, { padding: [48, 48], maxZoom: 8, animate: false });
       else if (focusPoints.length) map.setView(focusPoints[0], 10, { animate: false });
       routeLayers.find(({ group }) => group.key === focused.group.key)?.layer.openPopup();
-      pointLayers.find(({ groups }) => groups.some((group) => group.key === focused.group.key))?.layer.openPopup();
       ticketWalletMapFocusId = '';
     } else if (focusedPlace) {
       const point = focusedPlace.point;
       map.setView(L.latLng(point[0], point[1]), 10, { animate: false });
-      pointLayers.find(({ groups }) => groups.some((group) => group.key === focusedPlace.entry.group.key))?.layer.openPopup();
       ticketWalletMapFocusId = '';
     } else if (ticketWalletJourneyTrackFocusId && journeyTrackLayers.some(({ id }) => id === ticketWalletJourneyTrackFocusId)) {
       const focusedTrack = journeyTrackLayers.find(({ id }) => id === ticketWalletJourneyTrackFocusId);
@@ -7634,6 +7620,41 @@ async function hydrateTicketWalletMap() {
       map.setView(pendingView?.center || viewport.center, pendingView?.zoom || viewport.zoom);
       ticketWalletMapPendingView = null;
     }
+    const renderPointMarkers = () => {
+      pointLayers.forEach(({ layer }) => map.removeLayer(layer));
+      pointLayers.length = 0;
+      const screenClusters = ticketWalletMapScreenClusters([...pointGroups.values()], (point) => {
+        const projected = map.project(point, map.getZoom());
+        return { x: projected.x, y: projected.y };
+      });
+      screenClusters.forEach((screenCluster) => {
+        const sourceClusters = screenCluster.items;
+        const groups = [...new Map(sourceClusters.flatMap((cluster) => cluster.groups).map((group) => [group.key, group])).values()];
+        const types = [...new Set(sourceClusters.flatMap((cluster) => [...cluster.types]))];
+        const source = sourceClusters[0];
+        const records = [...new Map(groups.flatMap((group) => group.records).map((record) => [record.id, record])).values()];
+        const type = types.length === 1 ? types[0] : 'other';
+        const label = groups.map((group) => [group.from, group.to].filter(Boolean).join(' → ')).filter(Boolean).slice(0, 2).join(' · ') || source.label;
+        const venueGroup = groups.find((group) => group.records.some((record) => ['dining', 'entertainment'].includes(ticketWalletCategoryForType(record.type))));
+        const visibleLabel = ticketWalletMapMode === 'simplified' ? venueGroup?.from || label : label;
+        const center = map.unproject(L.point(screenCluster.screen.x, screenCluster.screen.y), map.getZoom());
+        const marker = L.marker(center, { icon: ticketWalletMapMarkerIcon(L, type, records.length), keyboard: true, riseOnHover: true })
+          .addTo(map)
+          .bindTooltip(visibleLabel, { permanent: Boolean(venueGroup), direction: 'top', offset: [0, -12], className: venueGroup ? 'ticket-wallet-place-label' : '' })
+          .bindPopup(ticketWalletMapPopupElement(groups, label));
+        pointLayers.push({ layer: marker, groups });
+      });
+    };
+    const syncRouteLayers = () => {
+      routeLayers.forEach(({ layer, points }) => layer.setLatLngs(points));
+      pointLayers.forEach(({ layer }, index) => layer.setZIndexOffset(1000 + index));
+    };
+    renderPointMarkers();
+    if (focusedGroupKey) pointLayers.find(({ groups }) => groups.some((group) => group.key === focusedGroupKey))?.layer.openPopup();
+    syncRouteLayers();
+    map.on('zoomend', () => { renderPointMarkers(); syncRouteLayers(); });
+    map.on('moveend resize', syncRouteLayers);
+    requestAnimationFrame(() => { map.invalidateSize(); syncRouteLayers(); });
     if (needsVector && comicMapLibre?.Map) {
       try { ticketWalletMountComicMap(L, map, comicMapLibre, fallbackTileLayer); }
       catch (error) {
