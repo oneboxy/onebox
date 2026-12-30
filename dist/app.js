@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1303';
+const APP_VERSION = '2.18.1304';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -7505,7 +7505,7 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
     track.coordinates.forEach(([lng, lat]) => pointsForBounds.push([lat, lng]));
     (track.waypoints || []).forEach((point) => { if (Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))) pointsForBounds.push([Number(point.lat), Number(point.lng)]); });
   });
-  const viewport = ticketWalletMapViewport(pointsForBounds, element.clientWidth || 680, element.clientHeight || 360, -1);
+  const viewport = ticketWalletMapViewport(pointsForBounds, element.clientWidth || 680, element.clientHeight || 360);
   ticketWalletMapViewportContext = viewport;
   const startCenter = viewport.center;
   const mapStyleUrl = 'https://tiles.openfreemap.org/styles/bright';
@@ -7736,6 +7736,7 @@ async function ticketWalletMountUnifiedJourneyMap(element, maplibre, geocoded, g
         compactViewport ? { top: 86, right: 68, bottom: 92, left: 68 } : { top: 72, right: 64, bottom: 72, left: 64 },
         compactViewport ? 10 : 10.5,
       );
+      map.setZoom(Math.max(map.getMinZoom(), map.getZoom() - 1));
     }
     if (focused || focusedPlace) ticketWalletMapFocusId = '';
     if (focusedTrack) ticketWalletJourneyTrackFocusId = '';
