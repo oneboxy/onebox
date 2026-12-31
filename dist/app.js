@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1312';
+const APP_VERSION = '2.18.1313';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -15898,10 +15898,10 @@ function renderWorkspaceMarkup(markup, preserveHomeFeedImages = false) {
   workspace.replaceChildren(template.content);
 }
 
-let ticketWalletCardFlight = null;
+let ticketWalletCardTransition = null;
 function render() {
-  if (ticketWalletCardFlight) {
-    cancelTicketWalletCardFlightForRender();
+  if (ticketWalletCardTransition) {
+    cancelTicketWalletCardTransitionForRender();
     ticketWalletDetailClosingId = '';
   }
   const ticketWalletAddSheetScrollTop = state.ticketWalletEditorOpen
@@ -16997,38 +16997,20 @@ function ticketWalletPackCardForId(id) {
   return [...workspace.querySelectorAll('.ticket-wallet-stack [data-ticket-wallet-card]')]
     .find((card) => card.dataset.ticketWalletCard === recordId) || null;
 }
-function cancelTicketWalletCardFlightForRender() {
-  const flight = ticketWalletCardFlight;
-  if (!flight) return;
-  ticketWalletCardFlight = null;
-  window.clearTimeout(flight.timer);
-  if (flight.animation) {
-    flight.animation.onfinish = null;
-    try { flight.animation.cancel(); } catch {}
+function cancelTicketWalletCardTransitionForRender() {
+  const transition = ticketWalletCardTransition;
+  if (!transition) return;
+  ticketWalletCardTransition = null;
+  window.clearTimeout(transition.timer);
+  if (transition.animation) {
+    transition.animation.onfinish = null;
+    try { transition.animation.cancel(); } catch {}
   }
-  flight.element.remove();
+  transition.element.classList.remove('ticket-wallet-card-transition');
+  if (transition.originalStyle == null) transition.element.removeAttribute('style');
+  else transition.element.setAttribute('style', transition.originalStyle);
 }
-function ticketWalletCreateCardFlight(sourceCard) {
-  if (!sourceCard?.isConnected) return null;
-  const rect = sourceCard.getBoundingClientRect();
-  if (rect.width < 1 || rect.height < 1) return null;
-  const element = sourceCard.cloneNode(true);
-  element.classList.remove('swipe-content', 'ticket-wallet-card-selected-source', 'ticket-wallet-transition-hidden', 'ticket-wallet-card-flight');
-  element.classList.add('ticket-wallet-card-flight');
-  element.removeAttribute('data-ticket-wallet-card');
-  element.setAttribute('aria-hidden', 'true');
-  element.style.position = 'fixed';
-  element.style.left = rect.left + 'px';
-  element.style.top = rect.top + 'px';
-  element.style.width = rect.width + 'px';
-  element.style.height = rect.height + 'px';
-  element.style.margin = '0';
-  element.style.transform = 'translate3d(0,0,0) scale(1,1)';
-  element.style.transformOrigin = 'top left';
-  document.body.append(element);
-  return { element, rect };
-}
-function ticketWalletCardFlightTransform(from, to) {
+function ticketWalletCardTransitionTransform(from, to) {
   if (!from || !to || from.width < 1 || from.height < 1) return 'translate3d(0,0,0) scale(1,1)';
   const dx = (to.left - from.left).toFixed(2);
   const dy = (to.top - from.top).toFixed(2);
@@ -17036,35 +17018,61 @@ function ticketWalletCardFlightTransform(from, to) {
   const sy = (to.height / from.height).toFixed(5);
   return 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + sx + ',' + sy + ')';
 }
-function ticketWalletRunCardFlight(flight, targetRect, onFinish) {
-  if (!flight?.element?.isConnected) { onFinish?.(); return; }
-  const run = { element: flight.element, animation: null, timer: 0 };
-  ticketWalletCardFlight = run;
+function ticketWalletCardTransitionLocalRect(element, rect) {
+  const fixedContainingBlock = element?.closest('.ticket-wallet-detail-swipe-content');
+  if (!fixedContainingBlock) return rect;
+  const parentRect = fixedContainingBlock.getBoundingClientRect();
+  return { left: rect.left - parentRect.left, top: rect.top - parentRect.top, width: rect.width, height: rect.height };
+}
+function ticketWalletRunCardTransition(element, fromRect, targetRect, onFinish) {
+  if (!element?.isConnected) { onFinish?.(); return; }
+  const previous = ticketWalletCardTransition;
+  const originalStyle = previous?.element === element ? previous.originalStyle : element.getAttribute('style');
+  cancelTicketWalletCardTransitionForRender();
+  const run = { element, animation: null, timer: 0, originalStyle };
+  ticketWalletCardTransition = run;
+  const from = ticketWalletCardTransitionLocalRect(element, fromRect);
+  const target = ticketWalletCardTransitionLocalRect(element, targetRect);
   let finished = false;
   const finish = () => {
-    if (finished || ticketWalletCardFlight !== run) return;
+    if (finished || ticketWalletCardTransition !== run) return;
     finished = true;
     window.clearTimeout(run.timer);
-    if (run.animation) run.animation.onfinish = null;
-    ticketWalletCardFlight = null;
-    run.element.remove();
+    if (run.animation) {
+      run.animation.onfinish = null;
+      try { run.animation.cancel(); } catch {}
+    }
+    ticketWalletCardTransition = null;
+    run.element.classList.remove('ticket-wallet-card-transition');
+    if (run.originalStyle == null) run.element.removeAttribute('style');
+    else run.element.setAttribute('style', run.originalStyle);
     onFinish?.();
   };
-  const transform = ticketWalletCardFlightTransform(flight.rect, targetRect);
-  const duration = 380;
+  const transform = ticketWalletCardTransitionTransform(from, target);
+  const duration = 320;
+  element.classList.add('ticket-wallet-card-transition');
+  element.style.position = 'fixed';
+  element.style.left = from.left + 'px';
+  element.style.top = from.top + 'px';
+  element.style.width = fromRect.width + 'px';
+  element.style.height = fromRect.height + 'px';
+  element.style.margin = '0';
+  element.style.boxSizing = 'border-box';
+  element.style.transform = 'translate3d(0,0,0) scale(1,1)';
+  element.style.transformOrigin = 'top left';
   try {
-    if (typeof run.element.animate === 'function') {
-      run.animation = run.element.animate([
+    if (typeof element.animate === 'function') {
+      run.animation = element.animate([
         { transform: 'translate3d(0,0,0) scale(1,1)' },
         { transform },
       ], { duration, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
       run.animation.onfinish = finish;
     } else {
-      run.element.style.transition = 'transform ' + duration + 'ms cubic-bezier(.2,.8,.2,1)';
-      requestAnimationFrame(() => { if (ticketWalletCardFlight === run) run.element.style.transform = transform; });
+      element.style.transition = 'transform ' + duration + 'ms cubic-bezier(.2,.8,.2,1)';
+      requestAnimationFrame(() => { if (ticketWalletCardTransition === run) element.style.transform = transform; });
     }
   } catch {
-    run.element.style.transform = transform;
+    element.style.transform = transform;
     finish();
     return;
   }
@@ -17086,30 +17094,32 @@ function openTicketWalletCardDetail(id, preferredSourceCard = null) {
   state.ticketWalletMemoryDraft = null;
   if (!canFly) { render(); return true; }
 
-  cancelTicketWalletCardFlightForRender();
-  const flight = ticketWalletCreateCardFlight(sourceCard);
-  if (!flight) { render(); return true; }
+  cancelTicketWalletCardTransitionForRender();
+  const sourceRect = sourceCard.getBoundingClientRect();
+  if (sourceRect.width < 1 || sourceRect.height < 1) { render(); return true; }
   page.insertAdjacentHTML('beforeend', ticketWalletDetailMarkup(record));
   const detail = page.querySelector('[data-ticket-wallet-detail]');
   const targetCard = detail?.querySelector('.ticket-wallet-detail-card-shell [data-ticket-wallet-card]');
-  if (!detail || !targetCard) { cancelTicketWalletCardFlightForRender(); render(); return true; }
+  if (!detail || !targetCard) { render(); return true; }
   sourceCard.classList.add('ticket-wallet-card-selected-source');
-  targetCard.classList.add('ticket-wallet-transition-hidden');
   detail.classList.add('is-card-transitioning');
-  detail.style.setProperty('--ticket-wallet-detail-backdrop-opacity', '0');
+  const targetRect = targetCard.getBoundingClientRect();
+  const cardShell = targetCard.closest('.ticket-wallet-detail-card-shell');
+  if (cardShell) {
+    cardShell.dataset.ticketWalletCardHeight = String(targetRect.height);
+    cardShell.style.height = targetRect.height + 'px';
+  }
   requestAnimationFrame(() => {
     if (!detail.isConnected || state.ticketWalletSelectedId !== recordId) {
-      cancelTicketWalletCardFlightForRender();
+      cancelTicketWalletCardTransitionForRender();
       return;
     }
-    detail.style.setProperty('--ticket-wallet-detail-backdrop-opacity', '.82');
-    const targetRect = targetCard.getBoundingClientRect();
-    ticketWalletRunCardFlight(flight, targetRect, () => {
+    detail.classList.add('is-card-info-opening');
+    ticketWalletRunCardTransition(targetCard, sourceRect, targetRect, () => {
       if (!detail.isConnected || state.ticketWalletSelectedId !== recordId) return;
-      targetCard.classList.remove('ticket-wallet-transition-hidden');
-      detail.classList.remove('is-card-transitioning');
-      detail.classList.add('is-card-settled');
-      requestAnimationFrame(() => detail.classList.add('is-card-info-visible'));
+      cardShell?.style.removeProperty('height');
+      detail.classList.remove('is-card-transitioning', 'is-card-info-opening');
+      detail.classList.add('is-card-settled', 'is-card-info-visible');
     });
   });
   return true;
@@ -17125,7 +17135,7 @@ function returnTicketWalletToPack(animate = true) {
   const sourceCard = ticketWalletPackCardForId(selectedId);
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (!animate || !detail || !sourceCard || reducedMotion) {
-    cancelTicketWalletCardFlightForRender();
+    cancelTicketWalletCardTransitionForRender();
     state.ticketWalletSelectedId = '';
     render();
     return true;
@@ -17134,41 +17144,35 @@ function returnTicketWalletToPack(animate = true) {
   ticketWalletDetailClosingId = selectedId;
   detail.setAttribute('aria-busy', 'true');
   const detailCard = detail.querySelector('.ticket-wallet-detail-card-shell [data-ticket-wallet-card]');
-  const currentCard = ticketWalletCardFlight?.element?.isConnected
-    ? ticketWalletCardFlight.element
-    : detailCard;
-  const flight = ticketWalletCreateCardFlight(currentCard);
-  if (!detailCard || !flight) {
+  if (!detailCard) {
     ticketWalletDetailClosingId = '';
     state.ticketWalletSelectedId = '';
     render();
     return true;
   }
-  cancelTicketWalletCardFlightForRender();
-
-  // Measure the card in its true list layout while keeping the active editor
-  // in the same paint. This avoids guessing an offset from the modal layout.
-  const parent = detail.parentNode;
-  const nextSibling = detail.nextSibling;
-  detail.remove();
+  const currentRect = detailCard.getBoundingClientRect();
   const targetRect = sourceCard.getBoundingClientRect();
-  parent?.insertBefore(detail, nextSibling?.parentNode === parent ? nextSibling : null);
-  sourceCard.classList.add('ticket-wallet-card-selected-source', 'ticket-wallet-transition-hidden');
-  detailCard.classList.add('ticket-wallet-transition-hidden');
-  detail.classList.remove('is-card-transitioning', 'is-card-settled', 'is-card-info-visible', 'is-card-dragging');
+  if (currentRect.width < 1 || currentRect.height < 1 || targetRect.width < 1 || targetRect.height < 1) {
+    ticketWalletDetailClosingId = '';
+    state.ticketWalletSelectedId = '';
+    render();
+    return true;
+  }
+  const cardShell = detailCard.closest('.ticket-wallet-detail-card-shell');
+  if (cardShell) cardShell.style.height = (cardShell.dataset.ticketWalletCardHeight || currentRect.height) + 'px';
+  sourceCard.classList.add('ticket-wallet-card-selected-source');
+  detail.classList.remove('is-card-transitioning', 'is-card-info-opening', 'is-card-settled', 'is-card-info-visible', 'is-card-dragging');
   detail.classList.add('is-card-closing');
-  detail.style.setProperty('--ticket-wallet-detail-backdrop-opacity', '0');
   state.ticketWalletSelectedId = '';
 
   const finish = () => {
     if (detail.isConnected) detail.remove();
-    sourceCard.classList.remove('ticket-wallet-transition-hidden', 'ticket-wallet-card-selected-source');
-    detailCard.classList.remove('ticket-wallet-transition-hidden');
+    sourceCard.classList.remove('ticket-wallet-card-selected-source');
+    cardShell?.style.removeProperty('height');
     detail.classList.remove('is-card-closing');
-    detail.style.removeProperty('--ticket-wallet-detail-backdrop-opacity');
     ticketWalletDetailClosingId = '';
   };
-  requestAnimationFrame(() => ticketWalletRunCardFlight(flight, targetRect, finish));
+  ticketWalletRunCardTransition(detailCard, currentRect, targetRect, finish);
   return true;
 }
 function finishTicketWalletVerticalGesture(gesture) {
@@ -17185,7 +17189,6 @@ function finishTicketWalletVerticalGesture(gesture) {
     const sheet = gesture.detailSheet;
     const detail = sheet?.closest('[data-ticket-wallet-detail]') || (gesture.detailBlank ? gesture.row : null);
     detail?.classList.remove('is-card-dragging');
-    detail?.style.removeProperty('--ticket-wallet-detail-backdrop-opacity');
     if (sheet) {
       sheet.style.transition = 'transform .24s cubic-bezier(.22,.61,.36,1)';
       sheet.style.transform = '';
@@ -17207,7 +17210,6 @@ function updateTicketWalletDetailPullGesture(gesture) {
   sheet.style.transition = 'none';
   sheet.style.transform = 'translate3d(0,' + distance.toFixed(1) + 'px,0)';
   detail.classList.add('is-card-dragging');
-  detail.style.setProperty('--ticket-wallet-detail-backdrop-opacity', Math.max(.12, .82 - distance / 260 * .68).toFixed(3));
   return true;
 }
 function finishTicketWalletTapGesture(gesture) {
@@ -17660,7 +17662,6 @@ function cancelTicketWalletSwipeGesture() {
   if (!sheet) return;
   const detail = sheet.closest('[data-ticket-wallet-detail]');
   detail?.classList.remove('is-card-dragging');
-  detail?.style.removeProperty('--ticket-wallet-detail-backdrop-opacity');
   sheet.style.transition = 'transform .24s cubic-bezier(.22,.61,.36,1)';
   sheet.style.removeProperty('transform');
   window.setTimeout(() => { if (sheet.isConnected) sheet.style.removeProperty('transition'); }, 260);
