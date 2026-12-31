@@ -7112,9 +7112,29 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  background: var(--bg, #000) !important;
+  background: transparent !important;
   isolation: isolate;
   animation: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--bg, #000);
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 320ms cubic-bezier(.2,.8,.2,1);
+  will-change: opacity;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-backdrop,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view.is-card-closing .ticket-wallet-detail-backdrop {
+  opacity: 0;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view.is-card-transitioning.is-card-backdrop-visible .ticket-wallet-detail-backdrop {
+  opacity: 1;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-sheet {
@@ -7421,7 +7441,7 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Keep the ticket pack mounted and animate one ticket between its two bounds. */
+/* Keep the ticket pack mounted and move an independent ticket layer between its two bounds. */
 #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-stack [data-ticket-wallet-card].ticket-wallet-card-selected-source {
   visibility: hidden !important;
 }
@@ -7436,12 +7456,67 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   -webkit-backface-visibility: hidden;
 }
 
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-card-transition-portal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1225 !important;
+  display: block !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  contain: none !important;
+  transform: none !important;
+  filter: none !important;
+  perspective: none !important;
+  pointer-events: none !important;
+  isolation: isolate;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-card-transition-portal .ticket-wallet-card-transition-row {
+  position: static !important;
+  display: block !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  transform: none !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-card-transition-portal .ticket-wallet-detail-card-shell {
+  position: static !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
 #workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-sheet {
   animation: none !important;
   transform: none !important;
   opacity: 1 !important;
   box-shadow: none;
   background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-card-shell > [data-ticket-wallet-card],
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-closing .ticket-wallet-detail-card-shell > [data-ticket-wallet-card] {
+  visibility: hidden !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-settled .ticket-wallet-detail-sheet,
@@ -7456,23 +7531,6 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-row > .swipe-content {
   background: transparent !important;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-info-opening .ticket-wallet-detail-sheet {
-  animation: none !important;
-  transform: none !important;
-  opacity: 1 !important;
-  background: var(--panel) !important;
-  box-shadow: 0 16px 44px color-mix(in srgb, var(--ink) 16%, transparent);
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-info-opening .ticket-wallet-detail-row {
-  border-color: var(--line) !important;
-  background: var(--panel) !important;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-info-opening .ticket-wallet-detail-row > .swipe-content {
-  background: var(--panel-2) !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-info,
