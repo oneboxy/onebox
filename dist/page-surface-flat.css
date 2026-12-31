@@ -7238,10 +7238,11 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 #workspace[data-tool="mine"] .ticket-wallet-detail-row {
   width: 100%;
   margin: 0 !important;
+  box-sizing: border-box;
   overflow: hidden !important;
-  border: 0;
-  border-radius: 18px;
-  background: transparent;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  background: var(--panel) !important;
   touch-action: pan-y;
 }
 
@@ -7250,8 +7251,15 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  border-radius: 18px !important;
+  border-radius: 17px !important;
   background: var(--panel);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row .ticket-wallet-train-ticket,
+#workspace[data-tool="mine"] .ticket-wallet-detail-row .ticket-wallet-physical-ticket {
+  border: 0 !important;
+  border-radius: 17px 17px 0 0 !important;
+  box-shadow: none !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-info {
@@ -7339,10 +7347,13 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-delete-action {
-  right: 0;
+  top: -1px;
+  right: -1px;
+  bottom: -1px;
   left: auto;
   z-index: 0;
   width: 78px;
+  height: auto;
   visibility: hidden;
 }
 
@@ -7360,11 +7371,14 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-info {
-  border-radius: 0 0 18px 18px;
+  border-radius: 0 !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose {
   overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose .ticket-wallet-notes-editor {
