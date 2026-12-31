@@ -1,15 +1,15 @@
 // Keep the startup placeholder visible while offering retry after a stall.
-const CACHE = 'onebox-v1641';
+const CACHE = 'onebox-v1642';
 const APP_SHELL = [
   './',
   'index.html',
   'ticket-wallet-layout.js?v=2.18.768',
   'dev-json-editor.js?v=2.18.761',
   'style.css?v=2.18.1305',
-  'app.js?v=2.18.1316',
+  'app.js?v=2.18.1317',
   'track-module.js?v=1.0.25',
   'track-module.css?v=1.0.22',
-  'page-surface-flat.css?v=1.0.321',
+  'page-surface-flat.css?v=1.0.322',
   'calendar-dialog-repair.css?v=1.0.12',
   'weather-surface-clean.css?v=1.0.1',
   'dev-mobile-layout.css?v=1.0.33',
@@ -97,7 +97,7 @@ const APP_SHELL = [
   'ticket-wallet-grid.js?v=2.18.766',
   'mine-top-spacing.css?v=1.0.1',
 ];
-const CORE_APP_SHELL = [...APP_SHELL.slice(0, 10), 'popup-theme.css?v=1.0.13', 'calculator-visual-refinement.css?v=1.0.2', 'pet-account-levels.css?v=1.0.3', 'mine-top-spacing.css?v=1.0.1'];
+const CORE_APP_SHELL = [...APP_SHELL.slice(0, 10), 'popup-theme.css?v=1.0.14', 'calculator-visual-refinement.css?v=1.0.2', 'pet-account-levels.css?v=1.0.3', 'mine-top-spacing.css?v=1.0.1'];
 const OPTIONAL_APP_SHELL = APP_SHELL.slice(7);
 const OPEN_METEO = /(^|\.)open-meteo\.com$/;
 self.addEventListener('install', (event) => {

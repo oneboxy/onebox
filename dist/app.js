@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1316';
+const APP_VERSION = '2.18.1317';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5299,22 +5299,33 @@ function saveTicketWalletInlineField(id, field, value) {
   const index = state.ticketWallet.findIndex((item) => item.id === id);
   if (index < 0) return;
   const record = { ...state.ticketWallet[index] };
+  applyTicketWalletField(record, field, value);
+  record.updatedAt = Date.now();
+  state.ticketWallet[index] = normalizeTicketRecord(record);
+  saveTicketWallet();
+  const shell = workspace.querySelector('.ticket-wallet-detail-card-shell');
+  const source = ticketWalletPackCardForId(id);
+  if (!shell || !source) return render();
+  // Replace just the faces so that notes, focus handoff and gestures survive.
+  const template = document.createElement('template');
+  template.innerHTML = ticketWalletDetailMarkup(state.ticketWallet[index]);
+  shell.replaceChildren(template.content.querySelector('.ticket-wallet-detail-card-shell article'));
+  template.innerHTML = ticketWalletCardMarkup(state.ticketWallet[index], index);
+  source.replaceWith(template.content.querySelector('article'));
+}
+function applyTicketWalletField(record, field, value) {
   let nextValue = String(value || '').trim();
   if (field === 'departAt' && nextValue && !/^\d{4}-\d{2}-\d{2}T/.test(nextValue)) nextValue = ticketWalletDateFromText(nextValue, nextValue) || nextValue;
   if (field === 'from' && nextValue !== record.from) record.fromLatin = '';
   if (field === 'to' && nextValue !== record.to) record.toLatin = '';
   record[field] = field === 'cafeRating' ? Math.min(5, Math.max(0, Math.round(Number(nextValue) || 0))) : nextValue;
+  if (field === 'cafeDrink') record.diningItem = nextValue;
   if (field === 'passengerName' || field === 'passengerId') record.passenger = [field === 'passengerId' ? nextValue : record.passengerId, field === 'passengerName' ? nextValue : record.passengerName].filter(Boolean).join(' ');
-  if (field === 'from' || field === 'to') {
-    const routeName = record.from && record.to ? record.from + '至' + record.to : '';
-    record.title = routeName || record.title || ticketTypeLabel(record.type);
-    record.journey = routeName || record.journey;
+  if ((field === 'from' || field === 'to') && TICKET_WALLET_TRAVEL_TYPES.includes(record.type)) {
+    const routeName = [record.from, record.to].filter(Boolean).join('至');
+    record.title = routeName || ticketTypeLabel(record.type);
+    record.journey = routeName;
   }
-  record.updatedAt = Date.now();
-  state.ticketWallet[index] = normalizeTicketRecord(record);
-  saveTicketWallet();
-  render();
-  void hydrateTicketWalletImages();
 }
 let ticketWalletNotesAutosaveTimer = 0;
 let ticketWalletNotesAutosaveId = '';
@@ -5372,108 +5383,98 @@ function deleteTicketWalletAttachment(id) {
   if (state.ticketWalletNotesEditingId === id) requestAnimationFrame(() => document.querySelector('[data-ticket-wallet-notes-editor]')?.focus());
 }
 
-function openTicketWalletInlineField(id, field, target) {
-  const record = state.ticketWallet.find((item) => item.id === id);
-  if (!record || !target) return;
-  const shell = target.closest('.ticket-wallet-detail-card-shell');
-  if (!shell) {
-    state.ticketWalletSelectedId = id;
-    render();
-    requestAnimationFrame(() => {
-      const nextTarget = [...document.querySelectorAll('[data-ticket-wallet-edit-field]')].find((item) => item.dataset.ticketWalletId === id && item.dataset.ticketWalletEditField === field);
-      if (nextTarget) openTicketWalletInlineField(id, field, nextTarget);
-    });
-    return;
-  }
-  if (target.querySelector('.ticket-wallet-inline-editor')) return;
+function ticketWalletDraftFace(draft) {
+  if (draft.type !== 'train') return ticketWalletPhysicalTicketMarkup(draft, true, true);
+  return '<div class="ticket-wallet-train-card"><span class="ticket-wallet-train-type-badge">' +
+    TICKET_TYPES.train.icon + '<span>' + escapeHtml(ticketTypeLabel('train')) + '</span></span>' +
+    ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(draft), '', true) + '</div>';
+}
+
+// Keep the native input in HTML. SVG text only supplies the ink and geometry.
+function openTicketWalletInlineField(id, field, target, clientX) {
+  const draft = target.closest('.ticket-wallet-direct-ticket-preview');
+  const shell = draft || target.closest('.ticket-wallet-detail-card-shell');
+  if (!shell || ticketWalletDetailClosingId) return;
   document.querySelector('.ticket-wallet-inline-editor')?.blur();
-  // Saving another field renders the card again; use its current node.
-  target = [...document.querySelectorAll('[data-ticket-wallet-edit-field]')].find((item) => item.dataset.ticketWalletId === id && item.dataset.ticketWalletEditField === field);
+  const record = draft ? state.ticketWalletDraft : state.ticketWallet.find(item => item.id === id);
+  if (!record) return;
+  target = shell.querySelector('[data-ticket-wallet-edit-field="' + CSS.escape(field) + '"]');
   if (!target) return;
+  const svg = target instanceof SVGElement;
+  const text = svg && target.matches('g') ? target.querySelector('text') : target;
+  const glyph = text.querySelector('.station-main-name') || text;
+  const style = getComputedStyle(glyph);
+  const bounds = shell.getBoundingClientRect();
+  const rect = text.getBoundingClientRect();
+  const scale = svg ? (glyph.getScreenCTM()?.a || 1) : 1;
+  const font = parseFloat(style.fontSize) * scale;
+  const centered = svg ? text.getAttribute('text-anchor') === 'middle' : style.textAlign === 'center';
+  const width = Math.min(bounds.width - 8, Math.max(rect.width, font * 4, 52));
+  const height = Math.max(20, rect.height, font * 1.25);
+  const left = Math.max(4, Math.min(bounds.width - width - 4, rect.left - bounds.left - (centered ? (width - rect.width) / 2 : 0)));
+  const top = Math.max(0, Math.min(bounds.height - height, rect.top - bounds.top + (rect.height - height) / 2));
   const input = document.createElement('input');
-  const label = ticketWalletInlineFieldLabel(field);
-  const originalValue = ticketWalletInlineFieldValue(record, field);
+  const original = ticketWalletInlineFieldValue(record, field);
   input.className = 'ticket-wallet-inline-editor';
-  input.type = 'text';
-  input.value = originalValue;
-  input.setAttribute('aria-label', label);
-  input.placeholder = label;
-  const text = target instanceof SVGElement ? (target.matches('text, tspan') ? target : target.querySelector('text')) : target;
-  const style = getComputedStyle(text);
-  const hiddenNodes = [];
-  let editor;
-  if (target instanceof SVGElement) {
-    const editableText = target.matches('tspan') ? target : (text.querySelector('.station-main-name') || text);
-    const fieldText = editableText.matches('tspan') ? editableText.parentElement : editableText;
-    const box = editableText.getBBox();
-    const fontSize = parseFloat(getComputedStyle(editableText).fontSize) || parseFloat(style.fontSize);
-    const height = Math.max(box.height, fontSize * 1.2);
-    const width = Math.max(box.width + fontSize * 3, fontSize * 4);
-    const centered = fieldText.getAttribute('text-anchor') === 'middle';
-    editor = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
-    editor.setAttribute('x', centered ? box.x - (width - box.width) / 2 : box.x);
-    editor.setAttribute('y', box.y - (height - box.height) / 2);
-    editor.setAttribute('width', width);
-    editor.setAttribute('height', height);
-    input.style.fontSize = getComputedStyle(editableText).fontSize;
-    input.style.color = getComputedStyle(editableText).fill || style.fill || 'currentColor';
-    input.style.caretColor = input.style.color;
-    input.style.textAlign = centered ? 'center' : 'left';
-    input.style.appearance = 'none';
-    input.style.webkitAppearance = 'none';
-    input.style.background = 'transparent';
-    input.style.backgroundColor = 'transparent';
-    input.style.backgroundImage = 'none';
-    input.style.border = '0';
-    input.style.boxShadow = 'none';
-    input.style.colorScheme = 'light';
-    editor.style.background = 'transparent';
-    editor.style.border = '0';
-    // Hide only the value being edited; the station suffix stays template-sized.
-    editableText.style.visibility = 'hidden';
-    hiddenNodes.push(editableText);
-    editor.append(input);
-    (editableText.matches('tspan') ? (target.closest('g') || target.ownerSVGElement) : target).append(editor);
-  } else {
-    editor = input;
-    input.style.fontSize = style.fontSize;
-    input.style.color = style.color;
-    input.style.textAlign = style.textAlign;
-    const width = target.getBoundingClientRect().width;
-    [...target.childNodes].forEach((node) => { hiddenNodes.push(node); node.remove(); });
-    input.style.width = Math.max(width, 40) + 'px';
-    target.append(input);
-  }
-  input.style.fontFamily = style.fontFamily;
-  input.style.fontWeight = style.fontWeight;
-  input.style.caretColor = input.style.caretColor || style.color || style.fill || 'currentColor';
-  input.style.letterSpacing = style.letterSpacing;
+  input.value = original;
+  input.setAttribute('aria-label', target.getAttribute('aria-label') || ticketWalletInlineFieldLabel(field));
+  input.enterKeyHint = 'done';
+  input.autocomplete = 'off';
+  // A 16px native font avoids Safari viewport zoom for small printed labels.
+  const ratio = Math.min(1, font / 16);
+  Object.assign(input.style, {
+    left: left + 'px', top: top + 'px', width: width / ratio + 'px', height: height / ratio + 'px',
+    fontSize: font / ratio + 'px', fontFamily: style.fontFamily, fontWeight: style.fontWeight,
+    textAlign: centered ? 'center' : svg ? 'left' : style.textAlign,
+    transform: 'scale(' + ratio + ')', transformOrigin: 'top left'
+  });
+  input.style.setProperty('--ticket-field-ink', svg ? style.fill : style.color);
+  text.style.visibility = 'hidden';
+  shell.append(input);
   let finished = false;
-  const finish = (save) => {
+  function finish(save) {
     if (finished) return;
     finished = true;
-    editor.remove();
-    if (target instanceof SVGElement) hiddenNodes.forEach((node) => { node.style.visibility = ''; });
-    else hiddenNodes.forEach((node) => target.append(node));
-    if (save && input.value !== originalValue) saveTicketWalletInlineField(id, field, input.value);
-  };
-  input.addEventListener('keydown', (event) => {
+    text.style.removeProperty('visibility');
+    input.remove();
+    if (!save || input.value === original) return;
+    if (draft) {
+      applyTicketWalletField(record, field, input.value);
+      draft.innerHTML = ticketWalletDraftFace(record);
+    } else {
+      saveTicketWalletInlineField(id, field, input.value);
+    }
+  }
+  input.addEventListener('keydown', event => {
     event.stopPropagation();
     if (event.isComposing || event.keyCode === 229) return;
-    if (event.key === 'Enter') { event.preventDefault(); finish(true); }
-    if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      event.preventDefault();
+      finish(event.key === 'Enter');
+    }
   });
   input.addEventListener('blur', () => finish(true));
-  input.addEventListener('click', (event) => event.stopPropagation());
-  input.addEventListener('pointerdown', (event) => event.stopPropagation());
-  input.addEventListener('touchstart', (event) => event.stopPropagation(), { passive: true });
-  // Focus during the user gesture so the iOS keyboard opens reliably.
   input.focus();
-  try { input.setSelectionRange(input.value.length, input.value.length); } catch {}
-
+  if (clientX && original) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = style.fontWeight + ' ' + font + 'px ' + style.fontFamily;
+    const total = ctx.measureText(original).width;
+    const offset = centered ? (width - total) / 2 : style.textAlign === 'right' ? width - total : 0;
+    const x = clientX - bounds.left - left - Math.max(0, offset);
+    let pos = 0, prev = 0;
+    for (const char of original) {
+      const end = pos + char.length;
+      const next = ctx.measureText(original.slice(0, end)).width;
+      if (x < (prev + next) / 2) break;
+      pos = end;
+      prev = next;
+    }
+    input.setSelectionRange(pos, pos);
+  }
 }
 function ticketWalletValue(selector) { return $(selector)?.value?.trim() || ''; }
 async function saveTicketWalletRecord() {
+  workspace.querySelector('.ticket-wallet-inline-editor')?.blur();
   const draft = state.ticketWalletDraft || {};
   const selectedType = draft.type || ticketWalletDefaultTypeForFilter(state.ticketWalletTypeFilter);
   const selectedTemplate = selectedType === 'train' ? (draft.template === 'crh-blue-v1' ? 'crh-blue-v1' : 'pink-physical-v1') : draft.template;
@@ -5485,7 +5486,7 @@ async function saveTicketWalletRecord() {
     const departAt = dateText ? ticketWalletDateFromText(dateText, dateText) || dateText : '';
     next = normalizeTicketRecord({ ...draft, type: selectedType, template: selectedTemplate, title: cafeDrink || carrier || ticketTypeLabel(selectedType), carrier, cafeDrink, diningItem: cafeDrink, ticketNo: String(draft.ticketNo || '').trim(), departAt, price: String(draft.price || '').trim(), cafeLocation: String(draft.cafeLocation || '').trim(), cafeRating: Number(draft.cafeRating) || 0, cafeMood: String(draft.cafeMood || '').trim(), drinkExtras: String(draft.drinkExtras || '').trim(), drinkServiceMode: draft.drinkServiceMode || '', updatedAt: Date.now() });
   } else {
-    const from = String(draft.from || '').trim(); const to = String(draft.to || '').trim(); const routeName = from && to ? from + '至' + to : '';
+    const from = String(draft.from || '').trim(); const to = String(draft.to || '').trim(); const routeName = TICKET_WALLET_TRAVEL_TYPES.includes(selectedType) && from && to ? from + '至' + to : '';
     const passengerName = String(draft.passengerName || '');
     const passengerId = String(draft.passengerId || '');
     const departAtText = String(draft.departAt || '').trim();
@@ -5723,9 +5724,7 @@ function ticketWalletAddTemplateMarkup(draft) {
     : options.length > 1
       ? '<fieldset class="ticket-wallet-template-picker"><legend>' + escapeHtml(legend) + '</legend><div class="ticket-wallet-template-options' + layoutClass + '">' + optionCards + '</div></fieldset>'
       : '';
-  const preview = isTrain
-    ? ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(draft), '', false, true)
-    : ticketWalletPhysicalTicketMarkup(draft, true, true);
+  const preview = ticketWalletDraftFace(draft);
   return '<section class="ticket-wallet-direct-ticket-editor">' + picker + '<div class="ticket-wallet-direct-ticket-preview">' + preview + '</div></section>';
 }
 function updateTicketWalletCafeLabelPreview(activeNode = null) {
@@ -5943,31 +5942,22 @@ function ticketWalletTrainQrMarkup(seed) {
   const path = Array.from(cells).map((cell) => { const [x, y] = cell.split(','); return 'M' + x + ' ' + y + 'h1v1h-1z'; }).join('');
   return '<g class="ticket-wallet-train-template-qr" transform="translate(795 422) scale(8.4)" shape-rendering="crispEdges"><rect width="25" height="25"/><path d="' + path + '"/></g>';
 }
-function ticketWalletTrainEditAttrs(data, field, label, editable = true, draft = false) {
-  if (draft) return 'contenteditable="true" role="textbox" spellcheck="false" data-ticket-wallet-draft-field="' + escapeHtml(field) + '" aria-label="' + escapeHtml((state.language === 'en' ? 'Edit ' : '编辑') + label) + '"';
+function ticketWalletTrainEditAttrs(data, field, label, editable = true) {
   if (!editable) return '';
   return 'class="ticket-edit-target" role="button" tabindex="0" data-ticket-wallet-id="' + escapeHtml(data.id) + '" data-ticket-wallet-edit-field="' + escapeHtml(field) + '" aria-label="' + escapeHtml((state.language === 'en' ? 'Edit ' : '编辑') + label) + '"';
 }
-function ticketWalletTrainPassengerMarkup(data, editable = true, draft = false) {
+function ticketWalletTrainPassengerMarkup(data, editable = true) {
   const maskedId = ticketWalletMaskedPassengerId(data.passengerId || '');
   const visibleId = maskedId || (state.language === 'en' ? 'Document number' : '证件号待补充');
   const visibleName = data.passengerName || (state.language === 'en' ? 'Passenger name' : '姓名待补充');
-  const draftClass = draft ? ' class="ticket-wallet-draft-inline"' : '';
-  return '<text class="ticket-passenger" x="20" y="474"><tspan' + draftClass + ' ' + ticketWalletTrainEditAttrs(data, 'passengerId', t('ticketWalletPassengerId'), editable, draft) + '>' + escapeHtml(visibleId) + '</tspan><tspan> </tspan><tspan' + draftClass + ' ' + ticketWalletTrainEditAttrs(data, 'passengerName', t('ticketWalletPassengerName'), editable, draft) + '>' + escapeHtml(visibleName) + '</tspan></text>';
+  return '<text class="ticket-passenger" x="20" y="474"><tspan ' + ticketWalletTrainEditAttrs(data, 'passengerId', t('ticketWalletPassengerId'), editable) + '>' + escapeHtml(visibleId) + '</tspan><tspan> </tspan><tspan ' + ticketWalletTrainEditAttrs(data, 'passengerName', t('ticketWalletPassengerName'), editable) + '>' + escapeHtml(visibleName) + '</tspan></text>';
 }
-function ticketWalletTrainBlueTemplateMarkup(data, sourceHint = '', editable = true, draft = false) {
+function ticketWalletTrainBlueTemplateMarkup(data, sourceHint = '', editable = true) {
   const gradientId = 'train-ticket-blue-' + String(data.id || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(-24);
   const fromClass = data.from.length > 3 ? ' station-main is-long' : ' station-main';
   const toClass = data.to.length > 3 ? ' station-main is-long' : ' station-main';
   const editGroup = (field, label, content) => {
-    if (draft) {
-      const attrs = ticketWalletTrainEditAttrs(data, field, label, editable, true);
-      const target = content.includes('class="station-main-name"')
-        ? content.replace('class="station-main-name"', 'class="station-main-name ticket-wallet-draft-inline" ' + attrs)
-        : content.replace('<text', '<text class="ticket-wallet-draft-inline" ' + attrs);
-      return '<g class="ticket-edit-target">' + target + '</g>';
-    }
-    return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable, false) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
+    return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
   };
   const serial = editGroup('ticketSerial', t('ticketWalletSerial'), '<text class="ticket-serial" x="18" y="58">' + escapeHtml(data.serial) + '</text>');
   const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('fromLatin', state.language === 'en' ? 'Origin pinyin' : '出发地拼音', '<text class="station-latin" x="205" y="184" text-anchor="middle">' + escapeHtml(data.fromLatin) + '</text>');
@@ -5977,7 +5967,7 @@ function ticketWalletTrainBlueTemplateMarkup(data, sourceHint = '', editable = t
   const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="324">' + escapeHtml(data.price) + '</text>');
   const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="256">' + escapeHtml(data.seat) + '</text>');
   const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="324">' + escapeHtml(data.seatClass) + '</text>');
-  const passenger = ticketWalletTrainPassengerMarkup(data, editable, draft);
+  const passenger = ticketWalletTrainPassengerMarkup(data, editable);
   const ticketCode = editGroup('ticketCode', t('ticketWalletCode'), '<text class="ticket-code" x="19" y="684">' + escapeHtml(data.ticketCode) + '</text>');
   return [
     '<div class="ticket-wallet-train-ticket" data-train-ticket-template="crh-blue-v1"', sourceHint ? ' aria-label="' + escapeHtml(sourceHint) + '"' : '', '>',
@@ -5997,20 +5987,13 @@ function ticketWalletTrainBlueTemplateMarkup(data, sourceHint = '', editable = t
     ticketWalletTrainQrMarkup(data.ticketCode), ticketCode, '</svg></div>',
   ].join('');
 }
-function ticketWalletTrainTemplateMarkup(data, sourceHint = '', editable = true, draft = false) {
-  if (data.template === 'crh-blue-v1') return ticketWalletTrainBlueTemplateMarkup(data, sourceHint, editable, draft);
+function ticketWalletTrainTemplateMarkup(data, sourceHint = '', editable = true) {
+  if (data.template === 'crh-blue-v1') return ticketWalletTrainBlueTemplateMarkup(data, sourceHint, editable);
   const patternId = 'train-ticket-paper-' + String(data.id || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(-24);
   const fromClass = data.from.length > 3 ? ' station-main is-long' : ' station-main';
   const toClass = data.to.length > 3 ? ' station-main is-long' : ' station-main';
   const editGroup = (field, label, content) => {
-    if (draft) {
-      const attrs = ticketWalletTrainEditAttrs(data, field, label, editable, true);
-      const target = content.includes('class="station-main-name"')
-        ? content.replace('class="station-main-name"', 'class="station-main-name ticket-wallet-draft-inline" ' + attrs)
-        : content.replace('<text', '<text class="ticket-wallet-draft-inline" ' + attrs);
-      return '<g class="ticket-edit-target">' + target + '</g>';
-    }
-    return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable, false) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
+    return '<g ' + ticketWalletTrainEditAttrs(data, field, label, editable) + '>' + (editable ? '<title>' + escapeHtml((state.language === 'en' ? 'Edit ' : '点击编辑') + label) + '</title>' : '') + content + '</g>';
   };
   const serial = editGroup('ticketSerial', t('ticketWalletSerial'), '<text class="ticket-serial" x="18" y="58">' + escapeHtml(data.serial) + '</text>');
   const fromStation = editGroup('from', t('ticketWalletFrom'), '<text class="' + fromClass + '" x="205" y="139" text-anchor="middle"><tspan class="station-main-name">' + escapeHtml(data.from) + '</tspan><tspan class="station-suffix">站</tspan></text>') + editGroup('fromLatin', state.language === 'en' ? 'Origin pinyin' : '出发地拼音', '<text class="station-latin" x="205" y="184" text-anchor="middle">' + escapeHtml(data.fromLatin) + '</text>');
@@ -6020,7 +6003,7 @@ function ticketWalletTrainTemplateMarkup(data, sourceHint = '', editable = true,
   const price = editGroup('price', t('ticketWalletPrice'), '<text class="ticket-price" x="20" y="324">' + escapeHtml(data.price) + '</text>');
   const seat = editGroup('seat', t('ticketWalletSeat'), '<text class="ticket-seat" x="780" y="256">' + escapeHtml(data.seat) + '</text>');
   const seatClass = editGroup('seatClass', t('ticketWalletSeatClass'), '<text class="ticket-seat-class" x="858" y="324">' + escapeHtml(data.seatClass) + '</text>');
-  const passenger = ticketWalletTrainPassengerMarkup(data, editable, draft);
+  const passenger = ticketWalletTrainPassengerMarkup(data, editable);
   const ticketCode = editGroup('ticketCode', t('ticketWalletCode'), '<text class="ticket-code" x="19" y="684">' + escapeHtml(data.ticketCode) + '</text>');
   return [
     '<div class="ticket-wallet-train-ticket" data-train-ticket-template="pink-physical-v1"', sourceHint ? ' aria-label="' + escapeHtml(sourceHint) + '"' : '', '>',
@@ -6299,9 +6282,6 @@ function ticketWalletCafeJournalMarkup(record, editable = true) {
   const drinkTagsMarkup = drinkTags.length ? '<span class="ticket-wallet-cafe-tags" aria-label="' + escapeHtml(drinkTags.map(([, value]) => value).join(' · ')) + '">' + drinkTags.map(([field, value]) => '<i ' + ticketWalletPhysicalEditAttrs(record, field, ticketWalletInlineFieldLabel(field), editable) + '>' + escapeHtml(value) + '</i>').join('') + '</span>' : '';
   return '<div class="ticket-wallet-physical-ticket ticket-wallet-physical-ticket-dining ticket-wallet-cafe-journal"><div class="ticket-wallet-cafe-head"><div class="ticket-wallet-cafe-stamp" aria-hidden="true">' + kindMeta.icon + '</div><div class="ticket-wallet-cafe-heading"><small class="ticket-wallet-cafe-kind-badge"><span aria-hidden="true">' + kindMeta.icon + '</span>' + escapeHtml(kindMeta.label[english ? 1 : 0]) + '</small><strong ' + ticketWalletPhysicalEditAttrs(record, 'carrier', english ? 'Cafe / restaurant' : '店铺 / 餐厅', editable) + '>' + escapeHtml(shopName || (english ? 'Tap to add a place' : '点这里记下店铺')) + '</strong><span ' + ticketWalletPhysicalEditAttrs(record, 'departAt', english ? 'Visit date' : '到店时间', editable) + '>' + escapeHtml(dateLabel) + '</span></div><span class="ticket-wallet-cafe-source">' + sourceLabel + '</span></div><div class="ticket-wallet-cafe-body"><div class="ticket-wallet-cafe-copy"><small>' + itemLabel + '</small><strong ' + ticketWalletPhysicalEditAttrs(record, 'cafeDrink', itemLabel, editable) + '>' + escapeHtml(drink || itemPlaceholder) + '</strong>' + drinkTagsMarkup + '<span class="ticket-wallet-cafe-place" ' + ticketWalletPhysicalEditAttrs(record, 'cafeLocation', english ? 'Location' : '地点', editable) + '>' + escapeHtml(location || (english ? 'Add neighborhood' : '＋ 添加街区')) + '</span><span class="ticket-wallet-cafe-rating" aria-label="' + escapeHtml(rating ? (english ? rating + ' out of 5' : rating + ' 星') : (english ? 'Tap to rate' : '点击添加评分')) + '"><span class="ticket-wallet-cafe-rating-stars">' + ratingStars + '</span><small>' + (rating ? rating + '/5' : (english ? 'rate' : '评分')) + '</small></span></div>' + photoMarkup + '</div><div class="ticket-wallet-cafe-footer"><span ' + ticketWalletPhysicalEditAttrs(record, 'cafeMood', english ? 'Journal sticker' : '手帐贴纸', editable) + '><i aria-hidden="true">✳</i>' + escapeHtml(mood) + '</span><strong ' + ticketWalletPhysicalEditAttrs(record, 'price', english ? 'Spend' : '花费', editable) + '>' + escapeHtml(priceLabel) + '</strong></div></div>';
 }
-function ticketWalletDraftInlineMarkup(field, value, label, placeholder = '', tag = 'span', className = '') {
-  return '<' + tag + ' class="ticket-wallet-draft-inline ' + className + '" contenteditable="true" role="textbox" spellcheck="false" aria-label="' + escapeHtml(label) + '" data-placeholder="' + escapeHtml(placeholder || label) + '" data-ticket-wallet-draft-field="' + escapeHtml(field) + '">' + escapeHtml(value || '') + '</' + tag + '>';
-}
 function ticketWalletPhysicalTicketMarkup(record, editable = true, draft = false) {
   if (record.type === 'dining' && !draft) return ticketWalletCafeJournalMarkup(record, editable);
   const meta = TICKET_TYPES[record.type] || TICKET_TYPES.other;
@@ -6314,8 +6294,7 @@ function ticketWalletPhysicalTicketMarkup(record, editable = true, draft = false
   const watermark = { flight: 'BOARDING PASS', car: 'ROAD TICKET', ferry: 'FERRY PASS', movie: 'CINEMA TICKET', admission: 'ADMISSION', dining: 'DINING ORDER', other: 'ONEBOX TICKET' }[record.type] || 'ONEBOX TICKET';
   const routeStartLabel = record.type === 'movie' || record.type === 'admission' ? '项目' : '出发';
   const routeEndLabel = record.type === 'movie' || record.type === 'admission' ? '场次' : '到达';
-  const edit = (field, value, label, placeholder, tag = 'span', className = '') => {
-    if (draft) return ticketWalletDraftInlineMarkup(field, value, label, placeholder, tag, className);
+  const edit = (field, value, label, placeholder, tag = 'span') => {
     const attrs = ticketWalletPhysicalEditAttrs(record, field, label, editable);
     return '<' + tag + ' ' + attrs + (placeholder ? ' data-placeholder="' + escapeHtml(placeholder) + '"' : '') + '>' + escapeHtml(value || '') + '</' + tag + '>';
   };
@@ -6346,17 +6325,15 @@ function ticketWalletTrainCardMarkup(record, index, contextClass = '', contextSt
   const source = record.sourceImageId ? ticketWalletImageCache.get(record.sourceImageId) : null;
   const sourceHint = source?.src ? t('ticketWalletSourceReady') : record.sourceImageId ? t('ticketWalletSourceMissing') : '';
   const swipeButtons = ticketWalletSwipeActionButtons(record, interactive);
-  const selectedSourceClass = !contextClass && state.ticketWalletSelectedId === record.id ? ' ticket-wallet-card-selected-source' : '';
   const rowAttributes = interactive ? ' data-swipe-row data-ticket-wallet-detail-swipe="true"' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
-  return '<div class="swipe-row ticket-wallet-swipe-row ticket-wallet-swipe-row-train' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-train ticket-wallet-train-card swipe-content' + selectedSourceClass + '" data-ticket-wallet-card="' + escapeHtml(record.id) + '"><span class="ticket-wallet-train-type-badge">' + TICKET_TYPES.train.icon + '<span>' + escapeHtml(ticketTypeLabel(record.type)) + '</span></span>' + ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(record), sourceHint, interactive) + '</article>' + '</div>';
+  return '<div class="swipe-row ticket-wallet-swipe-row ticket-wallet-swipe-row-train' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-train ticket-wallet-train-card swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '"><span class="ticket-wallet-train-type-badge">' + TICKET_TYPES.train.icon + '<span>' + escapeHtml(ticketTypeLabel(record.type)) + '</span></span>' + ticketWalletTrainTemplateMarkup(ticketWalletTrainTemplateData(record), sourceHint, interactive) + '</article>' + '</div>';
 }
 function ticketWalletCardMarkup(record, index, contextClass = '', contextStyle = '') {
   const interactive = contextClass.includes('ticket-wallet-detail-row');
   if (record.type === 'train') return ticketWalletTrainCardMarkup(record, index, contextClass, contextStyle, interactive);
   const swipeButtons = ticketWalletSwipeActionButtons(record, interactive);
-  const selectedSourceClass = !contextClass && state.ticketWalletSelectedId === record.id ? ' ticket-wallet-card-selected-source' : '';
   const rowAttributes = interactive ? ' data-swipe-row data-ticket-wallet-detail-swipe="true"' : ' data-swipe-row data-ticket-wallet-pack-row="true"';
-  return '<div class="swipe-row ticket-wallet-swipe-row' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-' + record.type + ' ticket-wallet-card-physical swipe-content' + selectedSourceClass + '" data-ticket-wallet-card="' + escapeHtml(record.id) + '">' + ticketWalletPhysicalTicketMarkup(record, interactive) + '</article>' + '</div>';
+  return '<div class="swipe-row ticket-wallet-swipe-row' + (contextClass ? ' ' + contextClass : '') + '"' + rowAttributes + ' style="--ticket-stack-index:' + index + ';' + contextStyle + '"><article class="ticket-wallet-card ticket-wallet-card-' + record.type + ' ticket-wallet-card-physical swipe-content" data-ticket-wallet-card="' + escapeHtml(record.id) + '">' + ticketWalletPhysicalTicketMarkup(record, interactive) + '</article>' + '</div>';
 }
 function ticketWalletFocusPeekMarkup(record, index, contextClass = '', contextStyle = '') {
   const from = record.from || (record.type === 'dining' ? record.carrier || '门店' : '出发地');
@@ -16973,6 +16950,8 @@ function finishHomeFeedPull(event) {
 }
 
 workspace.addEventListener('pointerdown', (event) => {
+  // The click handler commits the old input before resolving the next field.
+  if (event.target.closest('[data-ticket-wallet-edit-field]') && document.activeElement?.matches('.ticket-wallet-inline-editor')) event.preventDefault();
   const detailView = event.target.closest('[data-ticket-wallet-detail]');
   if (detailView && event.target === detailView) {
     swipeGesture = { row: detailView, ticketWalletId: detailView.dataset.ticketWalletDetail || '', detailSheet: detailView.querySelector('.ticket-wallet-detail-sheet'), detailBlank: true, startX: event.clientX, startY: event.clientY, dx: 0, dy: 0, dragging: false, ticketVertical: false, cancelled: false };
@@ -17023,7 +17002,6 @@ function ticketWalletRunCardTransition(detail, sourceCard, opening) {
   const finish = () => {
     cancelTicketWalletCardTransitionForRender();
     if (!detail.classList.contains('is-card-closing')) return;
-    sourceCard?.classList.remove('ticket-wallet-card-selected-source');
     detail.remove();
     ticketWalletDetailClosingId = '';
   };
@@ -17034,39 +17012,43 @@ function ticketWalletRunCardTransition(detail, sourceCard, opening) {
     for (const animation of active.animations) animation.reverse();
     return;
   }
-  if (!sourceCard || !face || !sheet.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  const source = sourceCard?.getBoundingClientRect();
+  if (source?.width) sheet.style.setProperty('--ticket-editor-width', (source.width + 2) + 'px');
+  if (!source || !face || !sheet.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     finish();
     return;
   }
-  const source = sourceCard.getBoundingClientRect();
   const visible = ticketWalletVisibleCardHeight(sourceCard, source);
   // Read the pull-down position before clearing the gesture's inline transform.
   const start = getComputedStyle(sheet).transform;
   sheet.style.transition = 'none';
   sheet.style.removeProperty('transform');
-  const bounds = sheet.getBoundingClientRect();
   const card = face.getBoundingClientRect();
   if (!source.width || !source.height || !card.width || !card.height) {
     finish();
     return;
   }
-  const sx = source.width / card.width;
-  const sy = source.height / card.height;
-  const x = source.left - bounds.left - (card.left - bounds.left) * sx;
-  const y = source.top - bounds.top - (card.top - bounds.top) * sy;
-  const bottom = Math.max(0, bounds.bottom - card.top - visible / sy);
-  const packed = {
-    transform: 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + sx + ',' + sy + ')',
-    clipPath: 'inset(0px 0px ' + bottom + 'px 0px round 16px)'
-  };
-  const expanded = { transform: start, clipPath: 'inset(-100px round 16px)' };
-  const timing = { duration: opening ? 380 : 340, easing: 'cubic-bezier(.36,0,.24,1)', fill: 'both' };
+  // Match the original card at natural size. Keep the real stack in place
+  // so its foreground tickets take over as the whole sheet dissolves.
+  const x = source.left - card.left;
+  const y = source.top - card.top;
+  const packed = 'translate3d(' + x + 'px,' + y + 'px,0)';
+  const speed = Number(detail.dataset.pullSpeed || 0);
+  const duration = opening ? 360 : 320 - Math.min(85, speed * 70);
+  const timing = { duration, fill: 'both' };
+  const movement = opening ? [packed, start] : [start, packed];
+  const covered = visible < source.height - 1;
+  const fade = covered ? .44 : .34;
   const run = { detail, animations: [] };
   ticketWalletCardTransition = run;
-  sourceCard.classList.add('ticket-wallet-card-selected-source');
   try {
-    run.animations.push(sheet.animate(opening ? [packed, expanded] : [expanded, packed], timing));
-    run.animations.push(backdrop.animate({ opacity: opening ? [0, 1] : [1, 0] }, timing));
+    const easing = speed > 0 && !opening ? 'cubic-bezier(.16,.45,.25,1)' : 'cubic-bezier(.28,.08,.22,1)';
+    run.animations.push(sheet.animate({ transform: movement }, { ...timing, easing }));
+    const reveal = opening
+      ? [{opacity: 0}, {opacity: 1, offset: fade}, {opacity: 1}]
+      : [{opacity: 1}, {opacity: 1, offset: 1 - fade}, {opacity: 0}];
+    run.animations.push(sheet.animate(reveal, timing));
+    run.animations.push(backdrop.animate(reveal, timing));
     run.animations[0].onfinish = () => {
       if (ticketWalletCardTransition === run) finish();
     };
@@ -17095,6 +17077,7 @@ function openTicketWalletCardDetail(id, preferredSourceCard = null) {
 function returnTicketWalletToPack(animate = true) {
   const selectedId = state.ticketWalletSelectedId;
   if (!selectedId || ticketWalletDetailClosingId) return false;
+  workspace.querySelector('.ticket-wallet-inline-editor')?.blur();
   saveTicketWalletNotes(selectedId);
   cancelTicketWalletPanelChange();
   state.ticketWalletNotesEditingId = '';
@@ -17116,6 +17099,8 @@ function finishTicketWalletVerticalGesture(gesture) {
   if (detailSwipe) {
     const shouldReturn = gesture.dy > 56 && Math.abs(gesture.dy) > Math.abs(gesture.dx) + 12 && state.ticketWalletSelectedId === gesture.ticketWalletId;
     if (shouldReturn) {
+      const view = gesture.detailSheet?.closest('[data-ticket-wallet-detail]');
+      if (view && performance.now() - gesture.pullTime < 100) view.dataset.pullSpeed = String(gesture.pullSpeed || 0);
       returnTicketWalletToPack(true);
       swipeSuppressClickUntil = Date.now() + 500;
       return true;
@@ -17140,7 +17125,13 @@ function updateTicketWalletDetailPullGesture(gesture) {
   const sheet = gesture?.detailSheet;
   const detail = sheet?.closest('[data-ticket-wallet-detail]') || (gesture?.detailBlank ? gesture.row : null);
   if (!sheet || !detail) return false;
-  const distance = Math.min(180, Math.max(0, Number(gesture.dy) * .72));
+  const now = performance.now();
+  const distance = Math.min(180, Math.max(0, Number(gesture.dy) * .9));
+  if (gesture.pullTime && now > gesture.pullTime && distance !== gesture.pullDistance) {
+    gesture.pullSpeed = Math.max(0, (distance - gesture.pullDistance) / (now - gesture.pullTime));
+  }
+  gesture.pullTime = now;
+  gesture.pullDistance = distance;
   sheet.style.transition = 'none';
   sheet.style.transform = 'translate3d(0,' + distance.toFixed(1) + 'px,0)';
   detail.classList.add('is-card-dragging');
@@ -18244,7 +18235,8 @@ workspace.addEventListener('click', async (event) => {
   }
   const ticketWalletTemplate = event.target.closest('[data-ticket-wallet-template]');
   if (ticketWalletTemplate && state.ticketWalletEditorOpen && state.ticketWalletDraft) {
-    const railLeft = ticketWalletTemplate.closest('.ticket-wallet-airline-rail')?.querySelector('.ticket-wallet-template-options')?.scrollLeft || 0;
+    workspace.querySelector('.ticket-wallet-inline-editor')?.blur();
+    const railLeft = ticketWalletTemplate.closest('.ticket-wallet-template-options')?.scrollLeft || 0;
     const draft = state.ticketWalletDraft;
     const previousTemplate = TICKET_WALLET_FLIGHT_TEMPLATES[draft.template];
     const nextTemplateId = ticketWalletTemplate.dataset.ticketWalletTemplate || ticketWalletDefaultTemplate(draft.type);
@@ -18257,7 +18249,7 @@ workspace.addEventListener('click', async (event) => {
       item.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
     render();
-    requestAnimationFrame(() => { const rail = workspace.querySelector('.ticket-wallet-airline-rail .ticket-wallet-template-options'); if (rail) rail.scrollLeft = railLeft; });
+    requestAnimationFrame(() => { const rail = workspace.querySelector('.ticket-wallet-template-options.is-airlines'); if (rail) rail.scrollLeft = railLeft; });
     return;
   }
   const ticketWalletMapFilterButton = event.target.closest('[data-ticket-wallet-map-filter]');
@@ -18321,7 +18313,7 @@ workspace.addEventListener('click', async (event) => {
     ticketWalletSuppressSyntheticClick = false;
     ticketWalletSyntheticClickPoint = null;
     event.preventDefault();
-    return openTicketWalletInlineField(ticketFieldEdit.dataset.ticketWalletId, ticketFieldEdit.dataset.ticketWalletEditField, ticketFieldEdit);
+    return openTicketWalletInlineField(ticketFieldEdit.dataset.ticketWalletId, ticketFieldEdit.dataset.ticketWalletEditField, ticketFieldEdit, event.clientX);
   }
   const ticketOriginalDraft = event.target.closest('[data-ticket-wallet-original-draft]');
   if (ticketOriginalDraft) return openTicketWalletOriginalSource(ticketOriginalDraft.dataset.ticketWalletOriginalDraft, state.ticketWalletDraft?.sourceImageName || t('ticketWalletOriginal'));
@@ -18785,27 +18777,13 @@ workspace.addEventListener('keydown', (event) => {
     state.devTools.formatOutputFullscreen = false;
     return render();
   }
-  if (event.key !== 'Enter' || !event.target.closest('[data-ticket-wallet-cafe-inline], [data-ticket-wallet-draft-field]')) return;
+  if (event.isComposing || event.keyCode === 229 || event.key !== 'Enter' || !event.target.closest('[data-ticket-wallet-cafe-inline]')) return;
   event.preventDefault();
   event.target.blur();
 });
 workspace.addEventListener('focusout', (event) => {
   const notesEditor = event.target.closest('[data-ticket-wallet-notes-editor]');
   if (notesEditor) { saveTicketWalletNotes(notesEditor.dataset.ticketWalletNotesEditor || state.ticketWalletSelectedId); return; }
-  const ticketInline = event.target.closest('[data-ticket-wallet-draft-field]');
-  if (ticketInline && state.ticketWalletEditorOpen && state.ticketWalletDraft) {
-    const field = ticketInline.dataset.ticketWalletDraftField;
-    let value = String(ticketInline.innerText || ticketInline.textContent || '').replace(/[\r\n]+/g, ' ').replace(/\u00a0/g, ' ').trim();
-    if ((field === 'from' || field === 'to') && ticketInline instanceof SVGElement) value = value.replace(/站$/, '');
-    if (field === 'departAt' && value) value = ticketWalletDateFromText(value, value) || value;
-    state.ticketWalletDraft[field] = value;
-    if (field === 'passengerName' || field === 'passengerId') state.ticketWalletDraft.passenger = [state.ticketWalletDraft.passengerId, state.ticketWalletDraft.passengerName].filter(Boolean).join(' ');
-    if (field === 'from' || field === 'to') {
-      const routeName = [state.ticketWalletDraft.from, state.ticketWalletDraft.to].filter(Boolean).join('至');
-      if (routeName) { state.ticketWalletDraft.title = routeName; state.ticketWalletDraft.journey = routeName; }
-    }
-    return;
-  }
   const cafeInline = event.target.closest('[data-ticket-wallet-cafe-inline]');
   if (!cafeInline || !state.ticketWalletEditorOpen || state.ticketWalletDraft?.type !== 'dining') return;
   const field = cafeInline.dataset.ticketWalletCafeInline;
@@ -18818,18 +18796,6 @@ workspace.addEventListener('focusout', (event) => {
 workspace.addEventListener('input', (event) => {
   const notesEditor = event.target.closest('[data-ticket-wallet-notes-editor]');
   if (notesEditor) queueTicketWalletNotesAutosave(notesEditor.dataset.ticketWalletNotesEditor || state.ticketWalletSelectedId);
-  const ticketInline = event.target.closest('[data-ticket-wallet-draft-field]');
-  if (ticketInline && state.ticketWalletEditorOpen && state.ticketWalletDraft) {
-    const field = ticketInline.dataset.ticketWalletDraftField;
-    let value = String(ticketInline.innerText || ticketInline.textContent || '').replace(/[\r\n]+/g, ' ').replace(/\u00a0/g, ' ');
-    if ((field === 'from' || field === 'to') && ticketInline instanceof SVGElement) value = value.replace(/站$/, '');
-    state.ticketWalletDraft[field] = value.trim();
-    if (field === 'passengerName' || field === 'passengerId') state.ticketWalletDraft.passenger = [state.ticketWalletDraft.passengerId, state.ticketWalletDraft.passengerName].filter(Boolean).join(' ');
-    if (field === 'from' || field === 'to') {
-      const routeName = [state.ticketWalletDraft.from, state.ticketWalletDraft.to].filter(Boolean).join('至');
-      if (routeName) { state.ticketWalletDraft.title = routeName; state.ticketWalletDraft.journey = routeName; }
-    }
-  }
   const cafeInline = event.target.closest('[data-ticket-wallet-cafe-inline]');
   if (cafeInline && state.ticketWalletEditorOpen && state.ticketWalletDraft?.type === 'dining') {
     const field = cafeInline.dataset.ticketWalletCafeInline;

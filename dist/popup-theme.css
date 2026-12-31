@@ -204,7 +204,7 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"]) :is(
   .dev-timestamp-time-popover, .dev-timestamp-date-popover,
   .dev-timestamp-datetime-popover, .reader-extra-overlay, .weather-location-overlay,
   .onebox-announcement-overlay, .ticket-wallet-dialog-shell, .dev-history-modal,
-  [role="dialog"], .ticket-wallet-map-popup-ticket,
+  [role="dialog"]:not(.ticket-wallet-detail-view, .ticket-wallet-add-page), .ticket-wallet-map-popup-ticket,
   .leaflet-popup-content-wrapper, .leaflet-popup-tip
 ) :not(:is(
   [class*="primary"], [class*="primary"] *,
@@ -231,7 +231,7 @@ html[data-theme="light"] :is(
   .dev-timestamp-time-popover, .dev-timestamp-date-popover,
   .dev-timestamp-datetime-popover, .reader-extra-overlay, .weather-location-overlay,
   .onebox-announcement-overlay, .ticket-wallet-dialog-shell, .dev-history-modal,
-  [role="dialog"], .ticket-wallet-map-popup-ticket,
+  [role="dialog"]:not(.ticket-wallet-detail-view, .ticket-wallet-add-page), .ticket-wallet-map-popup-ticket,
   .leaflet-popup-content-wrapper, .leaflet-popup-tip
 ) :not(:is(
   [class*="primary"], [class*="primary"] *,
