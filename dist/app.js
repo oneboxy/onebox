@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1317';
+const APP_VERSION = '2.18.1318';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -16984,6 +16984,8 @@ function cancelTicketWalletCardTransitionForRender() {
     animation.onfinish = null;
     animation.cancel();
   }
+  run.sourceCard?.classList.remove('ticket-wallet-transition-source');
+  run.detail?.classList.remove('is-card-flight');
 }
 
 // The list stays mounted. Only reveal the strip not covered by the next ticket.
@@ -16999,6 +17001,7 @@ function ticketWalletRunCardTransition(detail, sourceCard, opening) {
   const sheet = detail.querySelector('.ticket-wallet-detail-sheet');
   const backdrop = detail.querySelector('.ticket-wallet-detail-backdrop');
   const face = sheet.querySelector('[data-ticket-wallet-card]');
+  const info = sheet.querySelector('.ticket-wallet-detail-info');
   const finish = () => {
     cancelTicketWalletCardTransitionForRender();
     if (!detail.classList.contains('is-card-closing')) return;
@@ -17014,7 +17017,7 @@ function ticketWalletRunCardTransition(detail, sourceCard, opening) {
   }
   const source = sourceCard?.getBoundingClientRect();
   if (source?.width) sheet.style.setProperty('--ticket-editor-width', (source.width + 2) + 'px');
-  if (!source || !face || !sheet.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (!source || !face || !info || !sheet.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     finish();
     return;
   }
@@ -17028,8 +17031,7 @@ function ticketWalletRunCardTransition(detail, sourceCard, opening) {
     finish();
     return;
   }
-  // Match the original card at natural size. Keep the real stack in place
-  // so its foreground tickets take over as the whole sheet dissolves.
+  // The list remains mounted, with the selected face hidden during flight.
   const x = source.left - card.left;
   const y = source.top - card.top;
   const packed = 'translate3d(' + x + 'px,' + y + 'px,0)';
@@ -17038,17 +17040,23 @@ function ticketWalletRunCardTransition(detail, sourceCard, opening) {
   const timing = { duration, fill: 'both' };
   const movement = opening ? [packed, start] : [start, packed];
   const covered = visible < source.height - 1;
-  const fade = covered ? .44 : .34;
-  const run = { detail, animations: [] };
+  const run = { detail, sourceCard, animations: [] };
   ticketWalletCardTransition = run;
+  sourceCard.classList.add('ticket-wallet-transition-source');
+  detail.classList.add('is-card-flight');
   try {
     const easing = speed > 0 && !opening ? 'cubic-bezier(.16,.45,.25,1)' : 'cubic-bezier(.28,.08,.22,1)';
     run.animations.push(sheet.animate({ transform: movement }, { ...timing, easing }));
-    const reveal = opening
-      ? [{opacity: 0}, {opacity: 1, offset: fade}, {opacity: 1}]
-      : [{opacity: 1}, {opacity: 1, offset: 1 - fade}, {opacity: 0}];
-    run.animations.push(sheet.animate(reveal, timing));
-    run.animations.push(backdrop.animate(reveal, timing));
+    const reverseFrames = frames => opening ? [...frames].reverse().map(frame => ({ ...frame, offset: 1 - frame.offset })) : frames;
+    const backgroundFrames = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: .62 }, { opacity: 0, offset: 1 }];
+    const noteFrames = [{ opacity: 1, transform: 'translate3d(0,0,0)', offset: 0 }, { opacity: 1, transform: 'translate3d(0,0,0)', offset: .22 }, { opacity: 0, transform: 'translate3d(0,-8px,0)', offset: .72 }, { opacity: 0, transform: 'translate3d(0,-8px,0)', offset: 1 }];
+    run.animations.push(backdrop.animate(reverseFrames(backgroundFrames), timing));
+    run.animations.push(info.animate(reverseFrames(noteFrames), timing));
+    if (covered) {
+      const cut = Math.max(0, card.height - visible);
+      const faceFrames = [{ clipPath: 'inset(0 0 0 0 round 16px)', offset: 0 }, { clipPath: 'inset(0 0 0 0 round 16px)', offset: .62 }, { clipPath: 'inset(0 0 ' + cut + 'px 0 round 16px 16px 0 0)', offset: 1 }];
+      run.animations.push(face.animate(reverseFrames(faceFrames), timing));
+    }
     run.animations[0].onfinish = () => {
       if (ticketWalletCardTransition === run) finish();
     };

@@ -7472,6 +7472,31 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 #workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-closing .ticket-wallet-detail-sheet {
   pointer-events: none;
 }
+
+/* During travel the face stays opaque while the original slot is reserved. */
+#workspace[data-tool="mine"] .ticket-wallet-stack .ticket-wallet-transition-source {
+  visibility: hidden !important;
+}
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-flight .ticket-wallet-detail-sheet,
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-flight .ticket-wallet-detail-row,
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-flight .ticket-wallet-detail-row > .swipe-content {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-flight .ticket-wallet-detail-info {
+  background: var(--panel) !important;
+  border-radius: 0 0 16px 16px !important;
+  transform-origin: top center;
+  will-change: opacity, transform;
+}
+
+/* Attachments use bare controls inside this editor in both themes. */
+html:is([data-theme="dark"], [data-theme-mode="dark-gray"], [data-theme="light"]) #workspace[data-tool="mine"] .ticket-wallet-detail-view .ticket-wallet-notes-attachment :is(.ticket-wallet-notes-attachment-main, .ticket-wallet-notes-attachment-thumb-action, .ticket-wallet-notes-attachment-replace, .ticket-wallet-notes-attach-action) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-template-options.is-multiple {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

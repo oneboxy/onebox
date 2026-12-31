@@ -278,16 +278,16 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1317'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1318'/);
   assert.match(index, /style\.css\?v=2\.18\.1305/);
-  assert.match(index, /app\.js\?v=2\.18\.1317/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.322/);
+  assert.match(index, /app\.js\?v=2\.18\.1318/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.323/);
   assert.match(index, /track-module\.css\?v=1\.0\.22/);
   assert.match(index, /track-module\.js\?v=1\.0\.25/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1642'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1643'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.1305/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1317/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.322/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1318/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.323/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.22/);
   assert.match(serviceWorker, /track-module\.js\?v=1\.0\.25/);
 });
@@ -556,11 +556,11 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /app\.js\?v=2\.18\.1317/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.322/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1642'/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1317/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.322/);
+  assert.match(index, /app\.js\?v=2\.18\.1318/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.323/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1643'/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1318/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.323/);
 });
 
 test('ticket detail is one swipeable editor, exits from blank space or pull-down, and has no close button', () => {
@@ -595,9 +595,9 @@ test('ticket detail is one swipeable editor, exits from blank space or pull-down
   assert.match(close, /ticketWalletRunCardTransition\(detail, sourceCard, false\)/);
   assert.doesNotMatch(open + close + transition, /cloneNode|replaceWith|appendChild|requestAnimationFrame/);
   assert.match(transition, /sheet\.animate\(\{ transform: movement/);
-  assert.match(transition, /sheet\.animate\(reveal, timing\)/);
-  assert.match(transition, /backdrop\.animate\(reveal, timing\)/);
-  assert.doesNotMatch(transition, /clipPath|scale\(|ticket-wallet-card-selected-source/);
+  assert.match(transition, /info\.animate\(reverseFrames\(noteFrames\), timing\)/);
+  assert.match(transition, /backdrop\.animate\(reverseFrames\(backgroundFrames\), timing\)/);
+  assert.match(transition, /sourceCard\.classList\.add\('ticket-wallet-transition-source'\)/);
   assert.match(transition, /animation\.reverse\(\)/);
   assert.match(transition, /ticketWalletVisibleCardHeight\(sourceCard, source\)/);
   assert.match(transition, /prefers-reduced-motion/);
