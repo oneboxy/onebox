@@ -6875,7 +6875,7 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-delete-action {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 0 0 auto;
   z-index: 0;
   width: 78px;
   height: 100%;
@@ -6921,7 +6921,7 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-delete-revealed > .swipe-content {
-  transform: translateX(78px) !important;
+  transform: translateX(-78px) !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-notes-edit-actions {
@@ -7341,11 +7341,41 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   overflow: visible;
 }
 
-#workspace[data-tool="mine"] .ticket-wallet-detail-card-shell > .ticket-wallet-detail-page-close {
-  top: 6px;
-  right: 7px;
+#workspace[data-tool="mine"] .ticket-wallet-detail-close-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 8px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-close-row > .ticket-wallet-detail-page-close {
+  position: static;
+  inset: auto;
+  z-index: 5;
   width: 34px;
   height: 34px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-close-row > .ticket-wallet-detail-page-close:is(:hover, :active, :focus-visible) {
+  border-color: transparent !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-close-row > .ticket-wallet-detail-page-close:focus-visible {
+  color: var(--ink);
+  outline: 2px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  outline-offset: -2px;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-sheet {
@@ -7370,10 +7400,12 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-delete-revealed > .swipe-content {
-  --ticket-wallet-detail-swipe-offset: 78px;
+  --ticket-wallet-detail-swipe-offset: -78px;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-delete-action {
+  right: 0;
+  left: auto;
   z-index: 0;
   width: 78px;
   visibility: hidden;
@@ -7386,8 +7418,10 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-delete-action button {
   border-radius: 0;
-  background: var(--danger, #d95353);
-  color: #fff;
+  border: 0 !important;
+  background: var(--danger, #d95353) !important;
+  background-color: var(--danger, #d95353) !important;
+  color: #fff !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-info {
@@ -7461,20 +7495,21 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-replace {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 0 34px;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
   min-height: 34px;
-  max-width: 98px;
-  padding: 0 3px;
+  max-width: 34px;
+  padding: 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 11px;
-  white-space: nowrap;
+  font-size: 0;
   box-shadow: none;
   cursor: pointer;
   appearance: none;

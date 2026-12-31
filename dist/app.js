@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1307';
+const APP_VERSION = '2.18.1308';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -6419,11 +6419,11 @@ function ticketWalletDetailInfoMarkup(record) {
     ? '<div class="ticket-wallet-notes-attachment">'
       + '<button type="button" class="ticket-wallet-notes-attachment-thumb-action" data-ticket-wallet-notes-attach aria-label="' + escapeHtml(attachmentActionLabel) + '" title="' + escapeHtml(attachmentActionLabel) + '">' + attachmentImage + '</button>'
       + '<button type="button" class="ticket-wallet-notes-attachment-main" data-ticket-wallet-original="' + id + '" aria-label="' + escapeHtml(english ? 'View original ticket' : '查看原始票据') + '"><span class="ticket-wallet-notes-attachment-copy"><strong>' + escapeHtml(english ? 'Original ticket' : '原始票据') + '</strong><small>' + escapeHtml(record.sourceImageName || (english ? 'Tap to view' : '点击查看原件')) + '</small></span></button>'
-      + '<button type="button" class="ticket-wallet-notes-attachment-replace" data-ticket-wallet-notes-attach aria-label="' + escapeHtml(attachmentActionLabel) + '" title="' + escapeHtml(attachmentActionLabel) + '">' + icon('<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path>') + '<span>' + escapeHtml(attachmentActionLabel) + '</span></button>'
+      + '<button type="button" class="ticket-wallet-notes-attachment-replace" data-ticket-wallet-notes-attach aria-label="' + escapeHtml(attachmentActionLabel) + '" title="' + escapeHtml(attachmentActionLabel) + '">' + icon('<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path>') + '</button>'
       + '<button type="button" class="ticket-wallet-notes-attachment-delete" data-ticket-wallet-attachment-delete="' + id + '" aria-label="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '" title="' + escapeHtml(english ? 'Delete attachment' : '删除附件') + '">' + icon('<path d="M5 7h14M9 7V4h6v3M7.5 7l.8 13h7.4l-.8-13M10 11v5M14 11v5"></path>') + '</button></div>'
     : '<div class="ticket-wallet-notes-attachment is-empty"><button type="button" class="ticket-wallet-notes-attach-action" data-ticket-wallet-notes-attach aria-label="' + escapeHtml(attachmentActionLabel) + '" title="' + escapeHtml(attachmentActionLabel) + '">' + icon('<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path>') + '<span>' + escapeHtml(attachmentActionLabel) + '</span></button></div>';
   const notesMarkup = '<div class="ticket-wallet-notes-compose"><textarea class="ticket-wallet-notes-editor" data-ticket-wallet-notes-editor="' + id + '" aria-label="' + escapeHtml(english ? 'Ticket notes' : '票据备注') + '" placeholder="' + escapeHtml(english ? 'Write a note about this ticket' : '记录这张票据的备注') + '">' + escapeHtml(record.notes || '') + '</textarea>' + attachmentMarkup + '</div>';
-  return '<section class="ticket-wallet-detail-info ticket-wallet-detail-utilities" aria-label="' + (english ? 'Ticket details' : '票据详情') + '"><section class="ticket-wallet-notes-panel is-editing" aria-label="' + (english ? 'Notes and attachments' : '备注和附件') + '"><div class="ticket-wallet-notes-heading"><strong>' + (english ? 'Notes' : '备注') + '</strong></div>' + notesMarkup + '</section></section>';
+  return '<section class="ticket-wallet-detail-info ticket-wallet-detail-utilities" aria-label="' + (english ? 'Ticket details' : '票据详情') + '"><section class="ticket-wallet-notes-panel is-editing" aria-label="' + (english ? 'Notes and attachments' : '备注和附件') + '">' + notesMarkup + '</section></section>';
 }
 function ticketWalletStackDensity(count) {
   const size = Math.max(1, Number(count) || 1);
@@ -6463,7 +6463,7 @@ function ticketWalletDetailMarkup(record) {
   const cardMarkup = ticketWalletCardMarkup(record, 0, 'ticket-wallet-detail-row', '--ticket-stack-index:0;');
   const lastCardWrapperClose = cardMarkup.lastIndexOf('</div>');
   const cardWithDelete = lastCardWrapperClose < 0 ? cardMarkup : cardMarkup.slice(0, lastCardWrapperClose) + deleteAction + cardMarkup.slice(lastCardWrapperClose);
-  return '<div class="ticket-wallet-detail-view" data-ticket-wallet-detail="' + escapeHtml(record.id) + '" role="dialog" aria-modal="true" aria-label="' + escapeHtml(state.language === 'en' ? 'Ticket editor' : '票据编辑') + '"><div class="ticket-wallet-detail-sheet"><div class="ticket-wallet-detail-card-shell">' + closeAction + cardWithDelete + '</div>' + ticketWalletDetailInfoMarkup(record) + '</div></div>';
+  return '<div class="ticket-wallet-detail-view" data-ticket-wallet-detail="' + escapeHtml(record.id) + '" role="dialog" aria-modal="true" aria-label="' + escapeHtml(state.language === 'en' ? 'Ticket editor' : '票据编辑') + '"><div class="ticket-wallet-detail-sheet"><div class="ticket-wallet-detail-card-shell">' + cardWithDelete + '</div>' + ticketWalletDetailInfoMarkup(record) + '<div class="ticket-wallet-detail-close-row">' + closeAction + '</div></div></div>';
 }
 function ticketWalletStackMarkup(records) {
   return ticketWalletDateGroupedPackMarkup(records);
@@ -17118,7 +17118,7 @@ function updateTicketWalletDetailSwipeGesture(gesture) {
   const dy = Number(gesture.dy) || 0;
   if (Math.abs(dx) < 7 || Math.abs(dx) <= Math.abs(dy) + 8) return false;
   const wasOpen = Boolean(gesture.detailSwipeWasOpen);
-  const offset = Math.max(0, Math.min(78, (wasOpen ? 78 : 0) + dx));
+  const offset = Math.max(-78, Math.min(0, (wasOpen ? -78 : 0) + dx));
   row.classList.add('ticket-wallet-detail-dragging');
   row.style.setProperty('--ticket-wallet-detail-swipe-offset', offset.toFixed(1) + 'px');
   return true;
@@ -17142,7 +17142,7 @@ function finishTicketWalletHorizontalGesture(gesture) {
   if (gesture?.row?.hasAttribute('data-ticket-wallet-detail-swipe')) {
     const isOpen = gesture.row.classList.contains('ticket-wallet-detail-delete-revealed');
     const horizontal = Math.abs(gesture.dx) > 14 && Math.abs(gesture.dx) > Math.abs(gesture.dy) + 10;
-    const shouldOpen = horizontal ? (isOpen ? gesture.dx > -34 : gesture.dx >= 34) : isOpen;
+    const shouldOpen = horizontal ? (isOpen ? gesture.dx < 34 : gesture.dx <= -34) : isOpen;
     gesture.row.classList.remove('ticket-wallet-detail-dragging');
     gesture.row.style.removeProperty('--ticket-wallet-detail-swipe-offset');
     gesture.row.classList.toggle('ticket-wallet-detail-delete-revealed', shouldOpen);
