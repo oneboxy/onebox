@@ -7334,3 +7334,197 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
     animation: none !important;
   }
 }
+
+/* Keep ticket editing controls and attachment actions inside the visible card bounds. */
+#workspace[data-tool="mine"] .ticket-wallet-detail-card-shell {
+  position: relative;
+  overflow: visible;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-card-shell > .ticket-wallet-detail-page-close {
+  top: 6px;
+  right: 7px;
+  width: 34px;
+  height: 34px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-sheet {
+  overflow: visible;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row {
+  overflow: hidden !important;
+  touch-action: pan-y;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row > .swipe-content {
+  position: relative;
+  z-index: 1;
+  transform: translate3d(var(--ticket-wallet-detail-swipe-offset, 0px), 0, 0) !important;
+  transition: transform .2s cubic-bezier(.22, .61, .36, 1);
+  will-change: transform;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-dragging > .swipe-content {
+  transition: none !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-delete-revealed > .swipe-content {
+  --ticket-wallet-detail-swipe-offset: 78px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-delete-action {
+  z-index: 0;
+  width: 78px;
+  visibility: hidden;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-dragging .ticket-wallet-detail-delete-action,
+#workspace[data-tool="mine"] .ticket-wallet-detail-row.ticket-wallet-detail-delete-revealed .ticket-wallet-detail-delete-action {
+  visibility: visible;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-delete-action button {
+  border-radius: 0;
+  background: var(--danger, #d95353);
+  color: #fff;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-info {
+  border-radius: 0 0 18px 18px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose {
+  overflow: visible;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose .ticket-wallet-notes-editor {
+  display: block;
+  max-width: 100%;
+  resize: vertical;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-compose .ticket-wallet-notes-attachment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 12px;
+  overflow: visible;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+  padding: 4px 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-main:hover,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-main:focus-visible {
+  background: transparent !important;
+  color: var(--ink);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-thumb-action {
+  display: grid;
+  flex: 0 0 50px;
+  width: 50px;
+  height: 42px;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--line) 55%, var(--panel));
+  box-shadow: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-thumb-action .ticket-wallet-notes-attachment-thumb,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-thumb-action .ticket-wallet-notes-attachment-icon {
+  width: 100%;
+  height: 100%;
+  flex: none;
+  border-radius: 0;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-replace {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  max-width: 98px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-replace svg,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attach-action svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment-delete {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 36px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment.is-empty {
+  justify-content: flex-start;
+  padding: 7px 12px;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-notes-attachment.is-empty .ticket-wallet-notes-attach-action {
+  min-height: 34px;
+}
+
+/* iOS Safari otherwise paints focused inputs inside SVG foreignObject as opaque dark tiles. */
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-inline-editor,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-inline-editor:focus,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-inline-editor:focus-visible {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  color-scheme: light !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-type-badge,
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-train-type-badge > * {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
