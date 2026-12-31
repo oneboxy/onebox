@@ -7257,9 +7257,11 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-row .ticket-wallet-train-ticket,
 #workspace[data-tool="mine"] .ticket-wallet-detail-row .ticket-wallet-physical-ticket {
+  position: relative;
+  z-index: 4;
   border: 0 !important;
   border-radius: 17px 17px 0 0 !important;
-  box-shadow: none !important;
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--ink) 12%, transparent) !important;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-info {
@@ -7282,7 +7284,7 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   margin: 0 !important;
   padding: 12px 14px 14px;
   border: 0 !important;
-  border-top: 1px solid var(--line) !important;
+  border-top: 0 !important;
   border-radius: 0 !important;
   background: var(--panel) !important;
 }
