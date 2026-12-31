@@ -6787,67 +6787,6 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   overflow: hidden;
 }
 
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-head {
-  display: none !important;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-stage {
-  position: fixed !important;
-  inset: var(--app-header-height, 56px) 0 0 !important;
-  z-index: 1205 !important;
-  display: block !important;
-  width: auto !important;
-  min-width: 0 !important;
-  box-sizing: border-box;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  padding: 0 14px calc(24px + env(safe-area-inset-bottom)) !important;
-  background: var(--bg) !important;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-panel {
-  width: min(720px, 100%) !important;
-  max-width: 720px;
-  min-width: 0;
-  margin-inline: auto;
-  overflow: visible;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-detail-view {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 100%;
-  min-height: 100%;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 10px 0;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-stage {
-  display: flex !important;
-  align-items: stretch;
-  justify-content: center;
-  overflow-y: auto !important;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) !important;
-  background: color-mix(in srgb, var(--bg) 70%, transparent) !important;
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-panel {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: stretch;
-  width: min(720px, 100%) !important;
-  height: auto;
-  min-height: 100%;
-  max-height: none;
-  margin: 0 auto;
-}
-
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view {
   isolation: isolate;
   flex: 1 1 auto;
@@ -6933,10 +6872,6 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 }
 
 @media (max-height: 620px) {
-  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-stage {
-    align-items: flex-start;
-  }
-  #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-panel,
   #workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-detail-view {
     min-height: 0;
   }
@@ -7159,38 +7094,6 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   overflow: hidden;
 }
 
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-head {
-  display: none !important;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-stage {
-  position: static !important;
-  inset: auto !important;
-  z-index: auto !important;
-  display: block !important;
-  width: auto !important;
-  min-width: 0 !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: visible !important;
-  background: transparent !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-
-#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-page-swipe-panel {
-  display: block !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  margin: 0 !important;
-  overflow: visible !important;
-}
-
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view {
   position: fixed !important;
   inset: var(--app-header-height, 56px) 0 0 !important;
@@ -7209,9 +7112,28 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  background: var(--bg, #fff) !important;
+  background: transparent !important;
   isolation: isolate;
   animation: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: var(--bg, #000);
+  opacity: var(--ticket-wallet-detail-backdrop-opacity, .82);
+  transition: opacity 280ms cubic-bezier(.2,.8,.2,1);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view.is-card-dragging::before {
+  transition: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-view.is-card-closing::before {
+  opacity: 0;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-sheet {
@@ -7514,4 +7436,66 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   background-color: transparent !important;
   box-shadow: none !important;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep the ticket pack mounted and animate one ticket between its two bounds. */
+#workspace[data-tool="mine"] .ticket-wallet-page:has(.ticket-wallet-detail-view) .ticket-wallet-stack [data-ticket-wallet-card].ticket-wallet-card-selected-source,
+#workspace[data-tool="mine"] .ticket-wallet-transition-hidden {
+  visibility: hidden !important;
+}
+
+.ticket-wallet-card-flight {
+  z-index: 1225 !important;
+  pointer-events: none !important;
+  overflow: visible !important;
+  transform-origin: top left !important;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-sheet {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+  box-shadow: none;
+  background: transparent;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-settled .ticket-wallet-detail-sheet,
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-closing .ticket-wallet-detail-sheet {
+  animation: none !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-row {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-transitioning .ticket-wallet-detail-info,
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-settled:not(.is-card-info-visible) .ticket-wallet-detail-info {
+  opacity: 0;
+  transform: translate3d(0,8px,0);
+  transition: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-settled .ticket-wallet-detail-info {
+  transition: opacity 180ms ease-out, transform 220ms cubic-bezier(.2,.8,.2,1);
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-closing {
+  pointer-events: none;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-closing .ticket-wallet-detail-info {
+  opacity: 0;
+  transform: translate3d(0,8px,0);
+  transition: opacity 150ms ease-out, transform 190ms cubic-bezier(.2,.8,.2,1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #workspace[data-tool="mine"] .ticket-wallet-detail-view::before,
+  #workspace[data-tool="mine"] .ticket-wallet-detail-view .ticket-wallet-detail-info {
+    transition-duration: 0s !important;
+  }
 }
