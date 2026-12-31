@@ -7519,6 +7519,9 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"], [data-theme="light"]
   flex-wrap: wrap;
   overflow: visible;
 }
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page .ticket-wallet-add-types .ticket-wallet-add-type-option[hidden] {
+  display: none !important;
+}
 @media (max-width: 350px) {
   #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-add-page :is(.ticket-wallet-add-type-option, .ticket-wallet-add-category) {
     padding-inline: 5px;
