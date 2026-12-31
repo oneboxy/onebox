@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1313';
+const APP_VERSION = '2.18.1314';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -17114,11 +17114,12 @@ function openTicketWalletCardDetail(id, preferredSourceCard = null) {
       cancelTicketWalletCardTransitionForRender();
       return;
     }
+    detail.classList.remove('is-card-transitioning');
     detail.classList.add('is-card-info-opening');
     ticketWalletRunCardTransition(targetCard, sourceRect, targetRect, () => {
       if (!detail.isConnected || state.ticketWalletSelectedId !== recordId) return;
       cardShell?.style.removeProperty('height');
-      detail.classList.remove('is-card-transitioning', 'is-card-info-opening');
+      detail.classList.remove('is-card-info-opening');
       detail.classList.add('is-card-settled', 'is-card-info-visible');
     });
   });

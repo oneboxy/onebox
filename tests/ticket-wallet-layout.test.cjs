@@ -278,16 +278,16 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1313'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1314'/);
   assert.match(index, /style\.css\?v=2\.18\.1305/);
-  assert.match(index, /app\.js\?v=2\.18\.1313/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.318/);
+  assert.match(index, /app\.js\?v=2\.18\.1314/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.319/);
   assert.match(index, /track-module\.css\?v=1\.0\.22/);
   assert.match(index, /track-module\.js\?v=1\.0\.25/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1638'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1639'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.1305/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1313/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.318/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1314/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.319/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.22/);
   assert.match(serviceWorker, /track-module\.js\?v=1\.0\.25/);
 });
@@ -552,11 +552,11 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /app\.js\?v=2\.18\.1313/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.318/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1638'/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1313/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.318/);
+  assert.match(index, /app\.js\?v=2\.18\.1314/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.319/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1639'/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1314/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.319/);
 });
 
 test('ticket detail is one swipeable editor, exits from blank space or pull-down, and has no close button', () => {
@@ -597,6 +597,7 @@ test('ticket detail is one swipeable editor, exits from blank space or pull-down
   assert.match(transition, /element\.animate\(/);
   assert.match(transition, /ticketWalletCardTransitionTransform\(from, target\)/);
   assert.match(open, /detail\.classList\.add\('is-card-info-opening'\)/);
+  assert.match(open, /detail\.classList\.remove\('is-card-transitioning'\)[\s\S]*?detail\.classList\.add\('is-card-info-opening'\)/);
   assert.match(horizontal, /classList\.toggle\('ticket-wallet-detail-delete-revealed', shouldOpen\)/);
   assert.match(horizontal, /if \(gesture\?\.detailBlank\)/);
   assert.match(app, /function updateTicketWalletDetailSwipeGesture\([\s\S]*?ticket-wallet-detail-swipe-offset/);
@@ -614,7 +615,11 @@ test('ticket detail is one swipeable editor, exits from blank space or pull-down
   assert.match(surface, /ticket-wallet-detail-view\.is-card-closing \{\s*pointer-events: none/);
   assert.match(surface, /ticket-wallet-card-transition \{[\s\S]*?will-change: transform/);
   assert.match(surface, /ticket-wallet-detail-view\.is-card-info-opening \.ticket-wallet-detail-info \{[\s\S]*?animation: ticket-wallet-detail-info-enter 220ms/);
-  assert.match(surface, /ticket-wallet-detail-view:is\(\.is-card-transitioning, \.is-card-closing\) \.ticket-wallet-detail-row \{\s*overflow: visible !important/);
+  assert.match(surface, /ticket-wallet-detail-sheet \{[\s\S]*?transition: background-color 240ms cubic-bezier\(\.2,\.8,\.2,1\), box-shadow 240ms/);
+  assert.match(surface, /ticket-wallet-detail-view\.is-card-info-opening \.ticket-wallet-detail-sheet \{[\s\S]*?background: var\(--panel\) !important;[\s\S]*?box-shadow:/);
+  assert.match(surface, /ticket-wallet-detail-view\.is-card-closing \.ticket-wallet-detail-sheet \{[\s\S]*?background: transparent !important;[\s\S]*?box-shadow: none !important/);
+  assert.match(surface, /ticket-wallet-detail-view\.is-card-closing \.ticket-wallet-detail-row > \.swipe-content \{[\s\S]*?background: transparent !important/);
+  assert.match(surface, /ticket-wallet-detail-view:is\(\.is-card-transitioning, \.is-card-info-opening, \.is-card-closing\) \.ticket-wallet-detail-row \{\s*overflow: visible !important/);
   assert.match(surface, /ticket-wallet-stack \[data-ticket-wallet-card\]\.ticket-wallet-card-selected-source/);
   assert.doesNotMatch(surface, /ticket-wallet-page:has\(\.ticket-wallet-detail-view\) \.ticket-wallet-page-head \{\s*display: none/);
   assert.match(surface, /ticket-wallet-detail-sheet \{[\s\S]*?width: min\(648px, calc\(100vw - 32px\)\) !important/);
