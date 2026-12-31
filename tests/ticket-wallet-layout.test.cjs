@@ -283,16 +283,16 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1320'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1321'/);
   assert.match(index, /style\.css\?v=2\.18\.1305/);
-  assert.match(index, /app\.js\?v=2\.18\.1320/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.325/);
+  assert.match(index, /app\.js\?v=2\.18\.1321/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.326/);
   assert.match(index, /track-module\.css\?v=1\.0\.22/);
   assert.match(index, /track-module\.js\?v=1\.0\.25/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1645'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1646'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.1305/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1320/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.325/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1321/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.326/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.22/);
   assert.match(serviceWorker, /track-module\.js\?v=1\.0\.25/);
 });
@@ -561,11 +561,11 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /app\.js\?v=2\.18\.1320/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.325/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1645'/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1320/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.325/);
+  assert.match(index, /app\.js\?v=2\.18\.1321/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.326/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1646'/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1321/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.326/);
 });
 
 test('ticket detail is one swipeable editor, exits from blank space or pull-down, and has no close button', () => {
@@ -631,7 +631,14 @@ test('ticket detail is one swipeable editor, exits from blank space or pull-down
   assert.match(finalDetailRules, /ticket-wallet-detail-delete-action \{\s*top: -1px;\s*right: -1px;\s*bottom: -1px;[\s\S]*?height: auto/);
   assert.match(finalDetailRules, /ticket-wallet-detail-row > \.swipe-content \{[\s\S]*?width: 100%;[\s\S]*?transform: translate3d/);
   assert.match(surface, /ticket-wallet-detail-row \{[\s\S]*?border: 1px solid var\(--line\) !important;[\s\S]*?border-radius: 18px !important/);
-  assert.match(surface, /ticket-wallet-detail-row \.ticket-wallet-train-ticket,[\s\S]*?z-index: 4;[\s\S]*?border-radius: 17px 17px 0 0 !important;[\s\S]*?box-shadow: 0 5px 12px color-mix\(in srgb, var\(--ink\) 12%, transparent\) !important/);
+  const editorSurfaceRules = surface.slice(surface.lastIndexOf('/* Blend the ticket face into its editing surface without adding another frame. */'));
+  assert.match(editorSurfaceRules, /--ticket-wallet-editor-surface: color-mix\(in srgb, var\(--bg\) 92%, var\(--ink\)\)/);
+  assert.match(editorSurfaceRules, /ticket-wallet-detail-sheet \{\s*box-shadow: 0 12px 32px rgba\(0, 0, 0, \.2\) !important/);
+  assert.match(editorSurfaceRules, /ticket-wallet-detail-info \{[\s\S]*?background: linear-gradient\(180deg, var\(--panel\) 0, var\(--ticket-wallet-editor-surface\) 26px\) !important/);
+  assert.match(editorSurfaceRules, /ticket-wallet-detail-info \.ticket-wallet-notes-panel \{[\s\S]*?background: transparent !important/);
+  assert.match(editorSurfaceRules, /ticket-wallet-detail-row :is\([\s\S]*?box-shadow: 0 2px 7px rgba\(0, 0, 0, \.12\) !important/);
+  assert.match(editorSurfaceRules, /ticket-wallet-notes-compose \.ticket-wallet-notes-editor \{[\s\S]*?min-height: 88px !important/);
+  assert.match(editorSurfaceRules, /ticket-wallet-notes-compose \.ticket-wallet-notes-attachment \{[\s\S]*?padding: 6px 12px 8px !important/);
   assert.match(surface, /ticket-wallet-detail-info \.ticket-wallet-notes-panel \{[\s\S]*?border-top: 0 !important/);
   assert.match(finalDetailRules, /ticket-wallet-detail-info \{\s*border-radius: 0 !important/);
   assert.match(finalDetailRules, /ticket-wallet-notes-compose \{[\s\S]*?border: 0 !important;[\s\S]*?border-radius: 0 !important/);

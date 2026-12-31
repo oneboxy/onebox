@@ -7527,3 +7527,45 @@ html:is([data-theme="dark"], [data-theme-mode="dark-gray"], [data-theme="light"]
     padding-inline: 5px;
   }
 }
+
+/* Blend the ticket face into its editing surface without adding another frame. */
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) {
+  --ticket-wallet-editor-surface: color-mix(in srgb, var(--bg) 92%, var(--ink));
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-detail-sheet,
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-detail-row,
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-detail-row > .swipe-content {
+  background: var(--ticket-wallet-editor-surface) !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-detail-sheet {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .2) !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-detail-row :is(.ticket-wallet-train-ticket, .ticket-wallet-physical-ticket) {
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .12) !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-detail-info {
+  background: linear-gradient(180deg, var(--panel) 0, var(--ticket-wallet-editor-surface) 26px) !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-detail-info .ticket-wallet-notes-panel {
+  padding: 8px 14px 10px;
+  background: transparent !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-notes-compose {
+  background: transparent !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-notes-compose .ticket-wallet-notes-editor {
+  min-height: 88px !important;
+  padding: 10px 12px 8px !important;
+}
+
+#workspace[data-tool="mine"] .ticket-wallet-detail-view:not(.is-card-flight) .ticket-wallet-notes-compose .ticket-wallet-notes-attachment {
+  padding: 6px 12px 8px !important;
+  background: transparent !important;
+}
