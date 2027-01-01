@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1322';
+const APP_VERSION = '2.18.1323';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5820,11 +5820,18 @@ function renderTicketWalletEditor() {
   const recognitionMarkup = recognition.status !== 'idle' ? '<div class="ticket-wallet-recognition ' + escapeHtml(recognition.status) + '" role="status"><div><strong>' + escapeHtml(recognition.message) + '</strong><span>' + Math.round(Number(recognition.progress || 0)) + '%</span></div><div class="ticket-wallet-recognition-track"><i style="width:' + Math.min(100, Math.max(0, Number(recognition.progress || 0))) + '%"></i></div></div>' : '';
   const typeMeta = TICKET_TYPES[draft.type] || TICKET_TYPES.other;
   const isCafe = draft.type === 'dining';
-  const originalTitle = isCafe ? (state.language === 'en' ? 'Photo / receipt' : '照片 / 小票') : '原始票据';
-  const originalEmpty = isCafe ? (state.language === 'en' ? 'No photo or receipt yet' : '尚未添加照片或小票') : '尚未导入';
+  const importOriginalLabel = state.language === 'en' ? 'Click to import original ticket' : '点击导入原始票据';
+  const viewOriginalLabel = state.language === 'en' ? 'View original ticket' : '查看原始票据';
+  const replaceOriginalLabel = state.language === 'en' ? 'Replace original ticket' : '替换原始票据';
+  const importedFileName = String(draft.sourceImageName || image?.name || '').trim();
   const originalMarkup = image?.src
-    ? '<button type="button" class="ticket-wallet-add-original is-ready" data-ticket-wallet-original-draft="' + escapeHtml(draft.sourceImageId) + '"><img src="' + escapeHtml(image.src) + '" alt=""><span><strong>' + originalTitle + '</strong><small>' + escapeHtml(draft.sourceImageName || (state.language === 'en' ? 'Open original' : '点击查看原图')) + '</small></span><b aria-hidden="true">›</b></button>'
-    : '<div class="ticket-wallet-add-original"><span class="ticket-wallet-original-icon">' + typeMeta.icon + '</span><span><strong>' + originalTitle + '</strong><small>' + originalEmpty + '</small></span></div>';
+    ? '<button type="button" class="ticket-wallet-add-original is-ready" data-ticket-wallet-original-draft="' + escapeHtml(draft.sourceImageId) + '" aria-label="' + escapeHtml(viewOriginalLabel) + '"><img src="' + escapeHtml(image.src) + '" alt=""><span>' + (importedFileName ? '<small>' + escapeHtml(importedFileName) + '</small>' : '') + '</span><b aria-hidden="true">›</b></button>'
+    : draft.sourceImageId
+      ? '<div class="ticket-wallet-add-original is-imported"><span class="ticket-wallet-original-icon">' + typeMeta.icon + '</span><span>' + (importedFileName ? '<small>' + escapeHtml(importedFileName) + '</small>' : '') + '</span></div>'
+      : '<button type="button" class="ticket-wallet-add-original is-empty" data-ticket-wallet-import-image aria-label="' + escapeHtml(importOriginalLabel) + '">' + importOriginalLabel + '</button>';
+  const originalRow = draft.sourceImageId
+    ? '<div class="ticket-wallet-add-original-row">' + originalMarkup + '<button type="button" class="ticket-wallet-add-original-replace" data-ticket-wallet-import-image aria-label="' + escapeHtml(replaceOriginalLabel) + '" title="' + escapeHtml(replaceOriginalLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 14v5h14v-5"/></svg></button></div>'
+    : originalMarkup;
   const imageIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.4"/><path d="m6 16 4-4 3 3 2-2 3 3"/></svg>';
   const closeLabel = state.language === 'en' ? 'Close ticket editor' : '关闭添加票据';
   const closeIcon = LUCIDE_X_MARKUP;
@@ -5838,12 +5845,12 @@ function renderTicketWalletEditor() {
   const selectionActions = '<div class="ticket-wallet-create-options" role="group" aria-label="' + (state.language === 'en' ? 'Choose how to start' : '选择添加方式') + '"><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-import-image><span class="ticket-wallet-create-option-icon" aria-hidden="true">' + imageIcon + '</span><strong>' + importLabel + '</strong></button><button type="button" class="ticket-wallet-create-option" data-ticket-wallet-create-empty="blank"><span class="ticket-wallet-create-option-icon ticket-wallet-create-option-plus" aria-hidden="true">＋</span><strong>' + createLabel + '</strong></button></div>';
   const currentTypeLabel = isCafe ? TICKET_WALLET_DINING_KINDS[normalizeTicketWalletDiningKind(draft.diningKind, 'drink')].label[state.language === 'en' ? 1 : 0] : (TICKET_TYPE_LABELS[draft.type] || TICKET_TYPE_LABELS.other)[state.language === 'en' ? 1 : 0];
   const currentTypeSummary = isCafe ? ticketWalletDiningKindFilterMarkup(draft) : '';
-  const editActions = '<div class="ticket-wallet-editor-actions ticket-wallet-add-stage-actions"><button type="button" class="primary" data-ticket-wallet-save>' + (state.language === 'en' ? 'Save to wallet' : '保存到卡包') + '</button></div>';
+  const editActions = '<div class="ticket-wallet-editor-actions ticket-wallet-add-stage-actions"><button type="button" class="primary" data-ticket-wallet-save>' + (state.language === 'en' ? 'Save ticket' : '保存到票据') + '</button></div>';
   const backLabel = state.language === 'en' ? 'Back to ticket type' : '返回选择票据类型';
   const backIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   const backMarkup = stage === 'details' ? '<button type="button" class="ticket-wallet-add-back" data-ticket-wallet-stage-back aria-label="' + escapeHtml(backLabel) + '" title="' + escapeHtml(backLabel) + '">' + backIcon + '</button>' : '';
   const detailMarkup = stage === 'details'
-    ? recognitionMarkup + currentTypeSummary + ticketWalletAddTemplateMarkup(draft) + ticketWalletAddFieldsMarkup(draft) + '<div class="ticket-wallet-add-original-field"><div class="ticket-wallet-add-original-heading"><span class="ticket-wallet-add-field-label">' + originalTitle + '</span><button type="button" class="ghost" data-ticket-wallet-import-image>' + (state.language === 'en' ? 'Add / replace' : '添加 / 更换') + '</button></div>' + originalMarkup + '</div>' + editActions
+    ? recognitionMarkup + currentTypeSummary + ticketWalletAddTemplateMarkup(draft) + ticketWalletAddFieldsMarkup(draft) + '<div class="ticket-wallet-add-original-field">' + originalRow + '</div>' + editActions
     : ticketWalletAddTypeSelectorMarkup(draft) + selectionActions;
   return '<section class="ticket-wallet-editor ticket-wallet-add-page" data-ticket-wallet-add-sheet role="dialog" aria-modal="true" aria-labelledby="ticketWalletAddSheetTitle" tabindex="-1"><div class="ticket-wallet-editor-head">' + backMarkup + '<h2 id="ticketWalletAddSheetTitle">' + stageTitle + '</h2><button type="button" class="ticket-wallet-detail-close ticket-wallet-add-close" data-ticket-wallet-cancel aria-label="' + escapeHtml(closeLabel) + '">' + closeIcon + '</button></div>' + detailMarkup + '</section>';
 }

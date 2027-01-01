@@ -206,6 +206,25 @@ test('ticket creation opens as a theme-neutral bottom sheet above the wallet', (
   assert.match(app, /function cancelTicketWalletAddSheetHeightTransition\([\s\S]*?animation\.cancel\(\)/);
 });
 
+test('ticket source copy and save action align to the active ticket face', () => {
+  const app = read('dist/app.js');
+  const css = read('dist/page-surface-flat.css');
+  const editor = app.match(/function renderTicketWalletEditor\(\)[\s\S]*?\n\}/)?.[0] || '';
+
+  assert.match(editor, /class="ticket-wallet-add-original is-empty" data-ticket-wallet-import-image/);
+  assert.match(editor, /点击导入原始票据/);
+  assert.match(editor, /class="ticket-wallet-add-original is-ready" data-ticket-wallet-original-draft/);
+  assert.match(editor, /ticket-wallet-add-original-replace" data-ticket-wallet-import-image/);
+  assert.doesNotMatch(editor, /ticket-wallet-add-original-heading|添加 \/ 更换|Add \/ replace|originalTitle/);
+  assert.match(editor, /保存到票据/);
+  assert.match(css, /ticket-wallet-add-original-field \{\s*width: 100%;\s*box-sizing: border-box;[\s\S]*?margin-inline: auto;/);
+  assert.match(css, /:has\(\.ticket-wallet-physical-ticket\.is-draft\) \.ticket-wallet-add-original-field \{\s*max-width: 620px;/);
+  assert.match(css, /:has\(\.ticket-wallet-cup-label\) \.ticket-wallet-add-original-field,[\s\S]*?max-width: 480px;/);
+  assert.match(css, /ticket-wallet-add-stage-actions \[data-ticket-wallet-save\] \{\s*width: 100%;\s*max-width: none;\s*box-sizing: border-box;/);
+  assert.match(css, /:has\(\.ticket-wallet-physical-ticket\.is-draft\) \.ticket-wallet-add-stage-actions \[data-ticket-wallet-save\] \{\s*max-width: 620px;/);
+  assert.doesNotMatch(css, /width: min\(100%, 320px\)/);
+});
+
 test('manual ticket creation keeps editable artwork readable and removes redundant layers', () => {
   const app = read('dist/app.js');
   const css = read('dist/page-surface-flat.css');
@@ -284,16 +303,16 @@ test('app and service worker cache keys are bumped with the app version', () => 
   const index = read('dist/index.html');
   const serviceWorker = read('dist/sw.js');
 
-  assert.match(app, /const APP_VERSION = '2\.18\.1322'/);
+  assert.match(app, /const APP_VERSION = '2\.18\.1323'/);
   assert.match(index, /style\.css\?v=2\.18\.1305/);
-  assert.match(index, /app\.js\?v=2\.18\.1322/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.327/);
+  assert.match(index, /app\.js\?v=2\.18\.1323/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.328/);
   assert.match(index, /track-module\.css\?v=1\.0\.22/);
   assert.match(index, /track-module\.js\?v=1\.0\.25/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1647'/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1648'/);
   assert.match(serviceWorker, /style\.css\?v=2\.18\.1305/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1322/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.327/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1323/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.328/);
   assert.match(serviceWorker, /track-module\.css\?v=1\.0\.22/);
   assert.match(serviceWorker, /track-module\.js\?v=1\.0\.25/);
 });
@@ -562,11 +581,11 @@ test('ticket wallet tabs, filters and empty state use light and dark theme color
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty \{\s*color: var\(--ink\);\s*border-color: var\(--line\);\s*background-color: color-mix\(in srgb, var\(--panel\) 96%, var\(--ink\)\)/);
   assert.match(neutralThemeRules, /ticket-wallet-filter-empty > span \{\s*color: var\(--muted\)/);
   assert.doesNotMatch(neutralThemeRules, /var\(--primary\)/);
-  assert.match(index, /app\.js\?v=2\.18\.1322/);
-  assert.match(index, /page-surface-flat\.css\?v=1\.0\.327/);
-  assert.match(serviceWorker, /const CACHE = 'onebox-v1647'/);
-  assert.match(serviceWorker, /app\.js\?v=2\.18\.1322/);
-  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.327/);
+  assert.match(index, /app\.js\?v=2\.18\.1323/);
+  assert.match(index, /page-surface-flat\.css\?v=1\.0\.328/);
+  assert.match(serviceWorker, /const CACHE = 'onebox-v1648'/);
+  assert.match(serviceWorker, /app\.js\?v=2\.18\.1323/);
+  assert.match(serviceWorker, /page-surface-flat\.css\?v=1\.0\.328/);
 });
 
 test('ticket detail is one swipeable editor, exits from blank space or pull-down, and has no close button', () => {
