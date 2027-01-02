@@ -1,6 +1,6 @@
 /* OneBox 2.0 — dependency-free, mobile-first PWA application layer. */
 /* Pages deployment marker: stable startup surface during app refresh. */
-const APP_VERSION = '2.18.1323';
+const APP_VERSION = '2.18.1324';
 // The OAuth secret stays in the Cloudflare Worker. The browser only knows the
 // public client id and receives the authorization result in the URL fragment,
 // which is consumed immediately and never sent to a server.
@@ -5330,21 +5330,51 @@ function applyTicketWalletField(record, field, value) {
 }
 let ticketWalletNotesAutosaveTimer = 0;
 let ticketWalletNotesAutosaveId = '';
-function saveTicketWalletNotes(id) {
+let ticketWalletNotesDeferredPersistId = '';
+let ticketWalletNotesDeferredPersistTimer = 0;
+function captureTicketWalletNotes(id) {
   const index = state.ticketWallet.findIndex((item) => item.id === id);
   const editor = document.querySelector('[data-ticket-wallet-notes-editor]');
-  if (index < 0) return;
-  if (editor?.dataset.ticketWalletNotesEditor && editor.dataset.ticketWalletNotesEditor !== id) return;
-  window.clearTimeout(ticketWalletNotesAutosaveTimer);
-  if (ticketWalletNotesAutosaveId === id) { ticketWalletNotesAutosaveTimer = 0; ticketWalletNotesAutosaveId = ''; }
+  if (index < 0) return false;
+  if (editor?.dataset.ticketWalletNotesEditor && editor.dataset.ticketWalletNotesEditor !== id) return false;
   const notes = String(editor?.value ?? state.ticketWallet[index].notes ?? '').trim();
-  if (notes === String(state.ticketWallet[index].notes || '').trim()) return;
+  if (notes === String(state.ticketWallet[index].notes || '').trim()) return false;
   state.ticketWallet[index] = normalizeTicketRecord({
     ...state.ticketWallet[index],
     notes,
     updatedAt: Date.now(),
   });
+  return true;
+}
+function clearTicketWalletNotesAutosave(id) {
+  window.clearTimeout(ticketWalletNotesAutosaveTimer);
+  if (!id || ticketWalletNotesAutosaveId === id) {
+    ticketWalletNotesAutosaveTimer = 0;
+    ticketWalletNotesAutosaveId = '';
+  }
+}
+function flushTicketWalletNotesDeferredPersist(id = ticketWalletNotesDeferredPersistId) {
+  if (!id || ticketWalletNotesDeferredPersistId !== id) return;
+  window.clearTimeout(ticketWalletNotesDeferredPersistTimer);
+  ticketWalletNotesDeferredPersistTimer = 0;
+  ticketWalletNotesDeferredPersistId = '';
   saveTicketWallet();
+}
+function saveTicketWalletNotes(id) {
+  clearTicketWalletNotesAutosave(id);
+  if (!captureTicketWalletNotes(id)) return;
+  saveTicketWallet();
+}
+function deferTicketWalletNotesSaveUntilAfterTransition(id) {
+  clearTicketWalletNotesAutosave(id);
+  if (!captureTicketWalletNotes(id)) return false;
+  ticketWalletNotesDeferredPersistId = id;
+  return true;
+}
+function scheduleTicketWalletNotesDeferredPersist(id) {
+  if (!id || ticketWalletNotesDeferredPersistId !== id) return;
+  window.clearTimeout(ticketWalletNotesDeferredPersistTimer);
+  ticketWalletNotesDeferredPersistTimer = window.setTimeout(() => flushTicketWalletNotesDeferredPersist(id), 100);
 }
 function queueTicketWalletNotesAutosave(id) {
   if (!id) return;
@@ -5358,7 +5388,10 @@ function queueTicketWalletNotesAutosave(id) {
     saveTicketWalletNotes(pendingId);
   }, 480);
 }
-window.addEventListener('pagehide', () => { if (ticketWalletNotesAutosaveTimer && ticketWalletNotesAutosaveId) saveTicketWalletNotes(ticketWalletNotesAutosaveId); });
+window.addEventListener('pagehide', () => {
+  if (ticketWalletNotesAutosaveTimer && ticketWalletNotesAutosaveId) saveTicketWalletNotes(ticketWalletNotesAutosaveId);
+  if (ticketWalletNotesDeferredPersistId) flushTicketWalletNotesDeferredPersist();
+});
 
 function deleteTicketWalletAttachment(id) {
   const index = state.ticketWallet.findIndex((item) => item.id === id);
@@ -17038,25 +17071,26 @@ function cancelTicketWalletCardTransitionForRender() {
   run.detail?.classList.remove('is-card-flight');
 }
 
-// The list stays mounted. Only reveal the strip not covered by the next ticket.
-function ticketWalletVisibleCardHeight(sourceCard, rect) {
-  const next = sourceCard.parentElement?.nextElementSibling?.querySelector('[data-ticket-wallet-card]');
-  if (!next) return rect.height;
-  const below = next.getBoundingClientRect();
-  if (below.left >= rect.right || below.right <= rect.left || below.top <= rect.top) return rect.height;
-  return Math.min(rect.height, below.top - rect.top);
+function ticketWalletTransformOffset(transform) {
+  const match = String(transform || 'none').match(/^matrix(3d)?\(([^)]+)\)$/);
+  if (!match) return { x: 0, y: 0 };
+  const values = match[2].split(',').map((value) => Number(value.trim()));
+  return match[1]
+    ? { x: values[12] || 0, y: values[13] || 0 }
+    : { x: values[4] || 0, y: values[5] || 0 };
 }
 
-function ticketWalletRunCardTransition(detail, sourceCard, opening) {
+function ticketWalletRunCardTransition(detail, sourceCard, opening, measuredSource = null) {
   const sheet = detail.querySelector('.ticket-wallet-detail-sheet');
-  const backdrop = detail.querySelector('.ticket-wallet-detail-backdrop');
   const face = sheet.querySelector('[data-ticket-wallet-card]');
   const info = sheet.querySelector('.ticket-wallet-detail-info');
   const finish = () => {
     cancelTicketWalletCardTransitionForRender();
     if (!detail.classList.contains('is-card-closing')) return;
+    const closingId = ticketWalletDetailClosingId;
     detail.remove();
     ticketWalletDetailClosingId = '';
+    scheduleTicketWalletNotesDeferredPersist(closingId);
   };
   if (!opening) detail.classList.add('is-card-closing');
   const active = ticketWalletCardTransition;
@@ -17065,48 +17099,39 @@ function ticketWalletRunCardTransition(detail, sourceCard, opening) {
     for (const animation of active.animations) animation.reverse();
     return;
   }
-  const source = sourceCard?.getBoundingClientRect();
+  const source = measuredSource || sourceCard?.getBoundingClientRect();
   if (source?.width) sheet.style.setProperty('--ticket-editor-width', (source.width + 2) + 'px');
   if (!source || !face || !info || !sheet.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     finish();
     return;
   }
-  const visible = ticketWalletVisibleCardHeight(sourceCard, source);
-  // Read the pull-down position before clearing the gesture's inline transform.
-  const start = getComputedStyle(sheet).transform;
-  sheet.style.transition = 'none';
-  sheet.style.removeProperty('transform');
+  // Keep the live gesture transform and derive its offset without a write/read layout cycle.
+  const start = opening ? 'none' : getComputedStyle(sheet).transform;
   const card = face.getBoundingClientRect();
   if (!source.width || !source.height || !card.width || !card.height) {
     finish();
     return;
   }
-  // The list remains mounted, with the selected face hidden during flight.
-  const x = source.left - card.left;
-  const y = source.top - card.top;
+  // The list stays fully covered while the selected face flies above its reserved slot.
+  const offset = ticketWalletTransformOffset(start);
+  const x = source.left - (card.left - offset.x);
+  const y = source.top - (card.top - offset.y);
   const packed = 'translate3d(' + x + 'px,' + y + 'px,0)';
   const speed = Number(detail.dataset.pullSpeed || 0);
-  const duration = opening ? 360 : 320 - Math.min(85, speed * 70);
-  const timing = { duration, fill: 'both' };
-  const movement = opening ? [packed, start] : [start, packed];
-  const covered = visible < source.height - 1;
+  const duration = opening ? 380 : 350 - Math.min(90, speed * 70);
+  const easing = speed > 0 && !opening ? 'cubic-bezier(.16,.45,.25,1)' : 'cubic-bezier(.22,.61,.36,1)';
+  const timing = { duration, easing, fill: 'both' };
+  const movement = opening ? [packed, 'none'] : [start, packed];
   const run = { detail, sourceCard, animations: [] };
   ticketWalletCardTransition = run;
   sourceCard.classList.add('ticket-wallet-transition-source');
   detail.classList.add('is-card-flight');
   try {
-    const easing = speed > 0 && !opening ? 'cubic-bezier(.16,.45,.25,1)' : 'cubic-bezier(.28,.08,.22,1)';
     run.animations.push(sheet.animate({ transform: movement }, { ...timing, easing }));
-    const reverseFrames = frames => opening ? [...frames].reverse().map(frame => ({ ...frame, offset: 1 - frame.offset })) : frames;
-    const backgroundFrames = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: .62 }, { opacity: 0, offset: 1 }];
-    const noteFrames = [{ opacity: 1, transform: 'translate3d(0,0,0)', offset: 0 }, { opacity: 1, transform: 'translate3d(0,0,0)', offset: .22 }, { opacity: 0, transform: 'translate3d(0,-8px,0)', offset: .72 }, { opacity: 0, transform: 'translate3d(0,-8px,0)', offset: 1 }];
-    run.animations.push(backdrop.animate(reverseFrames(backgroundFrames), timing));
-    run.animations.push(info.animate(reverseFrames(noteFrames), timing));
-    if (covered) {
-      const cut = Math.max(0, card.height - visible);
-      const faceFrames = [{ clipPath: 'inset(0 0 0 0 round 16px)', offset: 0 }, { clipPath: 'inset(0 0 0 0 round 16px)', offset: .62 }, { clipPath: 'inset(0 0 ' + cut + 'px 0 round 16px 16px 0 0)', offset: 1 }];
-      run.animations.push(face.animate(reverseFrames(faceFrames), timing));
-    }
+    const infoFrames = opening
+      ? [{ opacity: 0, transform: 'translate3d(0,4px,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }]
+      : [{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: 'translate3d(0,4px,0)' }];
+    run.animations.push(info.animate(infoFrames, timing));
     run.animations[0].onfinish = () => {
       if (ticketWalletCardTransition === run) finish();
     };
@@ -17122,6 +17147,7 @@ function openTicketWalletCardDetail(id, preferredSourceCard = null) {
   const sourceCard = preferredSourceCard?.dataset?.ticketWalletCard === recordId
     ? preferredSourceCard
     : ticketWalletPackCardForId(recordId);
+  const sourceRect = sourceCard?.isConnected ? sourceCard.getBoundingClientRect() : null;
   state.ticketWalletSelectedId = recordId;
   state.ticketWalletNotesEditingId = '';
   state.ticketWalletEditorOpen = false;
@@ -17129,20 +17155,21 @@ function openTicketWalletCardDetail(id, preferredSourceCard = null) {
   if (!page || !sourceCard?.isConnected || state.ticketWalletView !== 'tickets') { render(); return true; }
   page.insertAdjacentHTML('beforeend', ticketWalletDetailMarkup(record));
   const detail = page.querySelector('[data-ticket-wallet-detail]');
-  ticketWalletRunCardTransition(detail, sourceCard, true);
+  ticketWalletRunCardTransition(detail, sourceCard, true, sourceRect);
   return true;
 }
 function returnTicketWalletToPack(animate = true) {
   const selectedId = state.ticketWalletSelectedId;
   if (!selectedId || ticketWalletDetailClosingId) return false;
   workspace.querySelector('.ticket-wallet-inline-editor')?.blur();
-  saveTicketWalletNotes(selectedId);
+  const notesChanged = deferTicketWalletNotesSaveUntilAfterTransition(selectedId);
   cancelTicketWalletPanelChange();
   state.ticketWalletNotesEditingId = '';
   const detail = document.querySelector('[data-ticket-wallet-detail]');
   const sourceCard = ticketWalletPackCardForId(selectedId);
   state.ticketWalletSelectedId = '';
   if (!animate || !detail || !sourceCard) {
+    if (notesChanged) flushTicketWalletNotesDeferredPersist(selectedId);
     render();
     return true;
   }

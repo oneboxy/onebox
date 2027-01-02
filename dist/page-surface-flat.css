@@ -6950,7 +6950,6 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   background: var(--bg, #000);
   opacity: 1;
   pointer-events: none;
-  will-change: opacity;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-sheet {
@@ -6966,7 +6965,7 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   box-shadow: 0 16px 44px color-mix(in srgb, var(--ink) 16%, transparent);
   transform-origin: top left;
   animation: none;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 #workspace[data-tool="mine"] .ticket-wallet-detail-card-shell {
@@ -7312,6 +7311,9 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-row > .swipe-content {
   border-radius: 16px !important;
 }
+#workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-row {
+  transition: none !important;
+}
 #workspace[data-tool="mine"] .ticket-wallet-page .ticket-wallet-detail-row :is(.ticket-wallet-train-ticket, .ticket-wallet-physical-ticket) {
   border-radius: 16px 16px 0 0 !important;
 }
@@ -7329,6 +7331,7 @@ body:has(#workspace[data-tool="mine"] .ticket-wallet-detail-view) {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
+  transition: none !important;
 }
 #workspace[data-tool="mine"] .ticket-wallet-detail-view.is-card-flight .ticket-wallet-detail-info {
   background: var(--panel) !important;
